@@ -28,7 +28,7 @@
 |---|---|---|---|
 | GeekMagic SmallTV-Ultra | ESP8266 (ESP-12F, 4 MB) | `geekmagic_ultra-first`(첫 설치), `geekmagic_ultra`(업데이트) | 기본 기능 전부 |
 | JUZIPi-tech SD Pro (Smart Weather Clock) | ESP8266 (ESP-12F, 4 MB) | `juzipi_sdpro-first`(첫 설치), `juzipi_sdpro`(업데이트) | 기본 기능 전부 |
-| JUZIPi SD PRO, ESP32-C2 판(판매자 펌웨어 `SDC2 V1.2.x`) | ESP32-C2 | `juzipi_sdc2` | 날씨만. 판매자 펌웨어의 `/update_ota`에 `SDC2_smalltv.bin`으로 설치. 판매자 펌웨어를 다른 앱 슬롯에 두고 스스로 그쪽으로 돌아감. LAN 업데이트와 복구 모드 없음: 업데이트는 `POST /api/stock`으로 판매자 펌웨어로 돌아간 뒤, 판매자 업데이트 화면에 새 `SDC2_smalltv.bin`을 올림([ADR-0011](docs/adr/0011-sdc2-stock-slot-and-fs.md)) |
+| JUZIPi SD PRO, ESP32-C2 판(판매자 펌웨어 `SDC2 V1.2.x`) | ESP32-C2 | `juzipi_sdc2` | **시험 중, 설치하지 마세요.** 시험한 한 대는 kit 펌웨어로 자리 잡지 못했고, 판매자 펌웨어로 돌아간 뒤 화면이 깨지고 네트워크에 붙지 않았습니다. 날씨만. 판매자 펌웨어의 `/update_ota`에 `SDC2_smalltv.bin`으로 설치. 판매자 펌웨어를 다른 앱 슬롯에 두고 스스로 그쪽으로 돌아감. LAN 업데이트와 복구 모드 없음: 업데이트는 `POST /api/stock`으로 판매자 펌웨어로 돌아간 뒤, 판매자 업데이트 화면에 새 `SDC2_smalltv.bin`을 올림([ADR-0011](docs/adr/0011-sdc2-stock-slot-and-fs.md)) |
 
 세 보드 모두 쓸 수 있는 시리얼 포트가 없습니다. 자세한 내용은 [보드](docs/reference/boards.md), [하드웨어](docs/reference/hardware.md), [메모리 지도](docs/reference/memory-map.md)를 보세요. 새 보드를 붙이려면 [보드 이식](docs/make/porting.md)으로 가면 됩니다.
 
@@ -36,7 +36,7 @@
 
 - PlatformIO(`pio`), git, Python 3. 업데이트 순번이 커밋 시각이라 git 체크아웃에서 빌드해야 합니다. 전체 시험(`make check`)에는 zig, node, uv, 호스트 C++ 컴파일러도 듭니다.
 - 2.4 GHz 와이파이(ESP8266은 5 GHz를 못 씁니다).
-- 시리얼 케이블도, 케이스 열기도 필요 없습니다. 첫 설치는 순정 펌웨어의 웹 업데이트 화면으로 합니다(Ultra는 `http://<기기 주소>/update`, SD Pro와 SDC2는 `POST /update_ota`).
+- 시리얼 케이블도, 케이스 열기도 필요 없습니다. 첫 설치는 순정 펌웨어의 웹 업데이트 화면으로 합니다(Ultra는 `http://<기기 주소>/update`, SD Pro는 `POST /update_ota`).
 - 근처 보기와 차트를 쓰려면 중계를 돌릴 컴퓨터 한 대가 집에 늘 켜져 있어야 합니다. 리눅스나 맥이면 되고, 중계(`relay/relay.py`)는 Python 3.9+ 표준 라이브러리만 씁니다.
 
 ## 빠른 시작

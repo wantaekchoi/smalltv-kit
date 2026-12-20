@@ -28,7 +28,7 @@ The device's own text (settings page, screen labels) is in Korean. The full list
 |---|---|---|---|
 | GeekMagic SmallTV-Ultra | ESP8266 (ESP-12F, 4 MB) | `geekmagic_ultra-first` (first install), `geekmagic_ultra` (updates) | All default features |
 | JUZIPi-tech SD Pro (Smart Weather Clock) | ESP8266 (ESP-12F, 4 MB) | `juzipi_sdpro-first` (first install), `juzipi_sdpro` (updates) | All default features |
-| JUZIPi SD PRO, ESP32-C2 revision (seller firmware `SDC2 V1.2.x`) | ESP32-C2 | `juzipi_sdc2` | Weather only. Installed as `SDC2_smalltv.bin` on the seller firmware's `/update_ota`. Keeps the seller firmware in its other app slot and returns to it by itself. No LAN update and no recovery mode: to update, `POST /api/stock` (back to the seller firmware), then upload the new `SDC2_smalltv.bin` on the seller's update page ([ADR-0011](docs/adr/0011-sdc2-stock-slot-and-fs.md)) |
+| JUZIPi SD PRO, ESP32-C2 revision (seller firmware `SDC2 V1.2.x`) | ESP32-C2 | `juzipi_sdc2` | **Experimental, do not install.** The one device tried never settled on the kit firmware, and after it returned to the seller firmware its screen was garbled and it no longer joined the network. Weather only. Installed as `SDC2_smalltv.bin` on the seller firmware's `/update_ota`. Keeps the seller firmware in its other app slot and returns to it by itself. No LAN update and no recovery mode: to update, `POST /api/stock` (back to the seller firmware), then upload the new `SDC2_smalltv.bin` on the seller's update page ([ADR-0011](docs/adr/0011-sdc2-stock-slot-and-fs.md)) |
 
 None of the three boards has a usable serial port. Details: [boards](docs/reference/boards.md), [hardware](docs/reference/hardware.md), [memory map](docs/reference/memory-map.md). A new board: [port a board](docs/make/porting.md).
 
@@ -36,7 +36,7 @@ None of the three boards has a usable serial port. Details: [boards](docs/refere
 
 - PlatformIO (`pio`), git and Python 3. Build from a git checkout: the update sequence number is the commit time. The full test run (`make check`) also needs zig, node, uv and a host C++ compiler.
 - A 2.4 GHz Wi-Fi network (the ESP8266 has no 5 GHz).
-- No serial cable and no opened case: the first install goes through the stock firmware's own web updater (`http://<device address>/update` on the Ultra; `POST /update_ota` on the SD Pro and the SDC2).
+- No serial cable and no opened case: the first install goes through the stock firmware's own web updater (`http://<device address>/update` on the Ultra; `POST /update_ota` on the SD Pro).
 - For the nearby views and the charts: a Linux or Mac computer that stays on at home to run the relay (`relay/relay.py`, Python 3.9+ standard library only).
 
 ## Quick start
