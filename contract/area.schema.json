@@ -37,7 +37,8 @@
     "source": {
       "type": "object", "required": ["type"],
       "properties": {
-        "type": {"enum": ["gtfs", "gtfs-rt", "readsb", "readsb-file", "seoul", "korail", "kr-bus", "plugin"]},
+        "type": {"enum": ["gtfs", "gtfs-rt", "readsb", "readsb-file", "seoul", "korail", "kr-bus", "kr-bus-stop", "plugin"]},
+        "stops": {"type": "array", "items": {"type": "string"}, "description": "kr-bus-stop: the board stops this source asks about (default: the board stops of the modes that name it)."},
         "url": {"type": "string"}, "path": {"type": "string"},
         "vehicles": {"type": "string"}, "trips": {"type": "string"},
         "headers": {"type": "object", "additionalProperties": {"type": "string"}},

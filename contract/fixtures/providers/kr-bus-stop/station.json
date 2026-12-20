@@ -1,0 +1,15 @@
+{
+ "comMsgHeader": {"errMsg": null, "responseTime": null, "responseMsgID": null, "requestMsgID": null, "returnCode": null, "successYN": null},
+ "msgHeader": {"headerMsg": "정상적으로 처리되었습니다.", "headerCd": "0", "itemCount": 0},
+ "msgBody": {"itemList": [
+  {"stId": "900000004", "stNm": "Harbour", "arsId": "90004", "busRouteId": "100100118", "rtNm": "N12", "adirection": "QUAY",
+   "vehId1": "190000001", "traTime1": "95", "arrmsg1": "곧 도착", "isLast1": "0",
+   "vehId2": "190000002", "traTime2": "610", "arrmsg2": "10분후[5번째 전]", "isLast2": "0", "nxtStn": "Quay"},
+  {"stId": "900000004", "stNm": "Harbour", "arsId": "90004", "busRouteId": "100100777", "rtNm": "77", "adirection": "HILL",
+   "vehId1": "190000003", "traTime1": "200", "arrmsg1": "3분후[1번째 전]", "isLast1": "0",
+   "vehId2": "0", "traTime2": "0", "arrmsg2": "출발대기", "isLast2": "0", "nxtStn": "Quay"},
+  {"stId": "900000004", "stNm": "Harbour", "arsId": "90004", "busRouteId": "100100999", "rtNm": "N99", "adirection": "PARK",
+   "vehId1": "0", "traTime1": "0", "arrmsg1": "운행종료", "isLast1": "0",
+   "vehId2": "190000009", "traTime2": "45", "arrmsg2": "회차대기", "isLast2": "0", "nxtStn": "Quay"}
+ ]}
+}

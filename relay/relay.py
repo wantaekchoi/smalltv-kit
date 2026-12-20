@@ -28,7 +28,7 @@ Text keeps only what the device font has (DEVICE_GLYPHS), ASCII letters upper-ca
 """
 import hmac, http.client, importlib.util, ipaddress, json, math, os, re, sys, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.parse import parse_qs, quote, urlencode, urlparse
 
 # python3 -I (the hardened service) leaves this directory off sys.path: the relay's own modules are found from here.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -359,6 +359,8 @@ class Transit:
                 self.tick_korail(sid, src, now)
             elif kind == "kr-bus":
                 self.tick_bus(sid, src, now)
+            elif kind == "kr-bus-stop":
+                self.tick_stops(sid, src, now)
         air = (self.area.get("modes") or {}).get("air")
         if air and self.asked(("map", "air"), now) and now >= self.due.get("air", 0):
             srcs = [(self.area.get("sources") or {}).get(k, {}) for k in air.get("sources", [])]
@@ -534,6 +536,31 @@ class Transit:
                 st["pos"][key] = (now, got)
                 self.got[sid] = now
 
+    def tick_stops(self, sid, src, now):
+        """Each of the source's stops (its "stops", else the board stops of the modes that name it) every
+        plan.every_for(stops, active hours, per_day) seconds while the board is asked for. Keys go into the URL
+        encoded, as the provider issued them."""
+        modes = self.area.get("modes") or {}
+        stops = src.get("stops") or [b["id"] for b in self.built.get("board", [])
+                                     if sid in (modes.get(b.get("mode")) or {}).get("sources", [])]
+        if not stops or not self.asked(("board",), now) or plan.quiet(self.sec_of_day(now) // 3600, src.get("quiet")):
+            return
+        span = src.get("quiet")
+        active = 24 - ((span[1] - span[0]) % 24 if span else 0)
+        every = plan.every_for(len(stops), active, int(src.get("per_day", 0)), int(src.get("every", 60)))
+        st = self.region.setdefault(sid, {"arr": {}, "next": {}})
+        env = {k: quote(v, safe="") for k, v in self.r.env.items()}
+        for stop in stops:
+            if now < st["next"].get(stop, 0):
+                continue
+            st["next"][stop] = now + every
+            self.spend(sid, now)
+            code, body, _ = self.call(self.r.fetch_bytes, subst(src["url"], env).replace("{stop}", quote(stop, safe="")), {}, 9, 2_000_000)
+            got = kr_bus.arrivals(body, src) if code == 200 else None
+            if got is not None:
+                st["arr"][stop] = (now, got)
+                self.got[sid] = now
+
     def fetch_gtfs(self, sid, src, now):
         etag, lm = self.meta.get(sid, (None, None))
         hdr = {k: subst(v, self.r.env) for k, v in (src.get("headers") or {}).items()}
@@ -696,7 +723,7 @@ class Transit:
         if view in ("map", "board"):
             used += [sid for sid, _ in self.sources("seoul") if fresh(sid)]
         if view == "board":
-            used += [sid for sid, _ in self.sources("kr-bus") if fresh(sid)]
+            used += [sid for sid, _ in self.sources("kr-bus") + self.sources("kr-bus-stop") if fresh(sid)]
         if view in ("map", "air") and "air" in modes:
             used += [k for k in modes["air"].get("sources", []) if fresh(k)]
         age = max(0, min([now - self.got[k] for k in used] or [0]))
@@ -741,6 +768,19 @@ class Transit:
                     if now - pt > 600:
                         continue
                     for d in plan.bus_arrivals(self.built, {key: stops.get(key, [])}, {key: pos}, "kr-bus", float(s.get("kmh", 15))):
+                        d.due -= int(t0 - pt)
+                        buses.append(d)
+                if buses:
+                    src.append("BUS")
+                    dep = sorted(dep + [d for d in buses if d.due + d.delay >= 0], key=lambda d: (d.due + d.delay, d.stop))[:24]
+                events += list(st.get("next", {}).values())
+            for sid, s in self.sources("kr-bus-stop"):
+                st = self.region.get(sid) or {}
+                buses = []
+                for stop, (pt, rows) in st.get("arr", {}).items():   # each stop from its own answer's time
+                    if now - pt > 600:
+                        continue
+                    for d in plan.stop_arrivals(self.built, stop, rows, "kr-bus-stop"):
                         d.due -= int(t0 - pt)
                         buses.append(d)
                 if buses:

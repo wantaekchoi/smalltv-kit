@@ -578,7 +578,7 @@ def main(argv):
     area = json.load(open(a.area, encoding="utf-8"))
     area.pop("built", None)
     for sid, s in (area.get("sources") or {}).items():
-        if s.get("reveals") == "stop":
+        if s.get("reveals") == "stop" or s.get("type") == "kr-bus-stop":
             print("area: source %s is asked about the chosen stops: they leave the home network" % sid)
     refuse_tracked(a.outdir)
     os.makedirs(a.outdir, exist_ok=True)

@@ -322,10 +322,59 @@ class Relayed(unittest.TestCase):
         pos = [u for _, u in self.calls if "/pos" in u]
         self.assertLessEqual(len(pos), 3 * 3600 // 216 + 3)   # every = max(60, 3 x 20 h x 3600 / 1000) = 216 s a route
 
+    def stop_area(self, **src):
+        area = json.load(open(os.path.join(FIX, "area", "bus.json"), encoding="utf-8"))
+        area["sources"] = {"bus": {"type": "kr-bus-stop", "url": "http://bus.example.invalid/arr?key=${BUS_KEY}&stop={stop}",
+                                   "per_day": 1000, "every": 60, "quiet": [1, 5], **src}}
+        area["modes"]["bus"]["routes"] = [{"provider": {"kr-bus-stop": "N12"}, "name": "N12"}]
+        area["built"]["routes"][0]["provider"] = {"kr-bus-stop": "N12"}
+        return area
+
+    def test_bus_stop_board_golden(self):
+        at = datetime(2026, 12, 7, 8, 0, tzinfo=timezone.utc).timestamp()
+        r = self.make(self.stop_area(), lambda u: fx("kr-bus-stop", "station.json"), at)
+        r.env["BUS_KEY"] = "a+b/c="   # issued keys carry + / =: the URL gets them encoded
+        self.get(r, "board", 77)
+        r.transit.tick(self.now[0])
+        doc = self.check(r, self.get(r, "board", 77)[2])
+        self.golden("bus-stop-board.json", json.dumps(doc, separators=(",", ":")))
+        self.assertEqual(doc["dep"], [[0, 2, 0, 95, 0, 1], [0, 2, 0, 610, 0, 1]])   # route 77 is not in the area, N99 has no bus
+        self.assertEqual([u for _, u in self.calls], ["http://bus.example.invalid/arr?key=a%2Bb%2Fc%3D&stop=90004"])
+        self.now[0] += 30
+        doc = json.loads(self.get(r, "board", 77)[2])
+        self.assertEqual((doc["age"], [d[3] - doc["age"] for d in doc["dep"]]), (30, [65, 580]))   # true at now - age, counted once
+
+    def test_bus_stop_calls_by_stop_and_budget(self):
+        area = self.stop_area(per_day=500, every=240)
+        area["built"]["board"].append({"id": "90005", "label": 2, "mode": "bus"})
+        area["sources"]["rare"] = dict(area["sources"]["bus"], stops=["90006"], per_day=150, every=480)
+        at = datetime(2026, 12, 7, 8, 0, tzinfo=timezone.utc).timestamp()
+        r = self.make(area, lambda u: fx("kr-bus-stop", "station.json"), at)
+        for t in range(3600):
+            self.now[0] = at + t
+            if t % 60 == 0:
+                self.get(r, "board", 77)
+            r.transit.tick(self.now[0])
+        per = {s: len([u for _, u in self.calls if u.endswith("stop=" + s)]) for s in ("90004", "90005", "90006")}
+        self.assertEqual(per, {"90004": 13, "90005": 13, "90006": 8})   # every max(240, 2 x 20 h x 3600 / 500) = 288 s; 480 s
+
+    def test_stop_arrivals_heads_and_the_rest_route(self):
+        built = {"board": [{"id": "S1", "label": 1}, {"id": "S2", "label": 2}], "labels": ["N12", "S1", "S2", "QUAY"],
+                 "routes": [{"provider": {"x": "N12"}}, {"provider": {"x": "*"}}]}
+        rows = [("N12", "QUAY", 60), ("N12", "UNKNOWN", 90), ("77", "HILL", 30)]
+        got = [(d.route, d.head, d.stop, d.due, d.flags) for d in plan.stop_arrivals(built, "S2", rows, "x")]
+        self.assertEqual(got, [(0, 3, 1, 60, 1), (0, 2, 1, 90, 1), (1, "77", 1, 30, 1)])   # no pack label: the stop's
+        built["routes"].pop()
+        self.assertEqual(len(plan.stop_arrivals(built, "S2", rows, "x")), 2)   # no "*": 77 is left out
+        self.assertEqual(plan.stop_arrivals(built, "S9", rows, "x"), [])
+
     def test_parsers_reject_other_shapes(self):
         self.assertIsNone(kr_bus.positions(b"<xml/>", {}, "r"))
         self.assertEqual(kr_bus.positions(b'{"msgBody": {"itemList": null}}', {}, "r"), [])
         self.assertEqual(len(kr_bus.stops(json.dumps(fx("kr-bus", "route-stops.json")), {})), 6)
+        self.assertIsNone(kr_bus.arrivals(b"<xml/>"))
+        self.assertEqual(kr_bus.arrivals(b'{"msgBody": {"itemList": null}}'), [])
+        self.assertEqual(kr_bus.arrivals(json.dumps(fx("kr-bus-stop", "station.json"))), [("N12", "QUAY", 95), ("N12", "QUAY", 610), ("77", "HILL", 200)])
 
 
 if __name__ == "__main__":

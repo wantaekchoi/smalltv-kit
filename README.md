@@ -67,7 +67,7 @@ What leaves the house:
 
 - Open-Meteo gets the weather place rounded to 0.01° (about 1.1 km).
 - adsb.lol or adsb.fi (whichever the area names) gets the area's point and radius at 0.01°; hexdb.io gets a callsign only.
-- GTFS feeds get the feed URL only; the filtering happens inside the relay. The Korean sources get line names (Seoul subway), main station names (Korail) or route ids (`kr-bus`), never the stops you picked. The map is made on your computer from a country-wide OpenStreetMap extract.
+- GTFS feeds get the feed URL only; the filtering happens inside the relay. The Korean sources get line names (Seoul subway), main station names (Korail) or route ids (`kr-bus`), never the stops you picked, unless the area names a `kr-bus-stop` source: that one asks about each chosen stop. The map is made on your computer from a country-wide OpenStreetMap extract.
 - The example chart adapter `pm25` sends `PLACE_LAT` and `PLACE_LON` from the relay's `secrets.env` to air-quality-api.open-meteo.com every 30 minutes, **not rounded**. The relay loads every file in `relay/adapters/` and polls each one whether or not a device asks; with `PLACE_LAT` and `PLACE_LON` empty the request still goes out, with no place in it. Remove `pm25.json` if you do not want it.
 - The relay keeps its cache in memory; on disk it keeps only the GTFS static zips and their index (public data) and the area file (mode 600). It logs method, path and status code only: no query, place or token.
 

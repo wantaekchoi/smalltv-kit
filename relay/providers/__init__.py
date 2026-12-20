@@ -11,4 +11,5 @@ PARSE = {
     "seoul": seoul.parse,
     "korail": korail.records,
     "kr-bus": kr_bus.positions,
+    "kr-bus-stop": kr_bus.arrivals,
 }
