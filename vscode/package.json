@@ -1,0 +1,127 @@
+{
+  "name": "smalltv-studio",
+  "displayName": "SmallTV Studio",
+  "description": "SmallTV: 보드(env) 고르기, 빌드 + 크기 게이트, LAN 업로드, 진단·디버그, 미리보기, 시뮬레이터, 스토리보드, 레이아웃 편집기, 픽셀 편집기·그림 올리기, 기능 고르기, 데이터 어댑터(자기 서버 중계)",
+  "version": "0.0.1",
+  "publisher": "wantaek",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wantaekchoi/smalltv-kit"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "workspaceContains:platformio.ini"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "smalltv.selectEnv",
+        "title": "SmallTV: 보드 고르기"
+      },
+      {
+        "command": "smalltv.build",
+        "title": "SmallTV: 빌드"
+      },
+      {
+        "command": "smalltv.upload",
+        "title": "SmallTV: 업로드"
+      },
+      {
+        "command": "smalltv.debugTest",
+        "title": "SmallTV: native 테스트 디버그"
+      },
+      {
+        "command": "smalltv.diag",
+        "title": "SmallTV: 진단"
+      },
+      {
+        "command": "smalltv.preview",
+        "title": "SmallTV: 미리보기"
+      },
+      {
+        "command": "smalltv.simulate",
+        "title": "SmallTV: 시뮬레이터"
+      },
+      {
+        "command": "smalltv.storyboard",
+        "title": "SmallTV: 스토리보드"
+      },
+      {
+        "command": "smalltv.screenEditor",
+        "title": "SmallTV: 레이아웃 편집기"
+      },
+      {
+        "command": "smalltv.pixelEditor",
+        "title": "SmallTV: 픽셀 편집기"
+      },
+      {
+        "command": "smalltv.features",
+        "title": "SmallTV: 기능 고르기"
+      },
+      {
+        "command": "smalltv.uploadAsset",
+        "title": "SmallTV: 그림 올리기"
+      },
+      {
+        "command": "smalltv.adapter",
+        "title": "SmallTV: 데이터 어댑터"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "smalltv.screenEditor",
+        "displayName": "SmallTV 레이아웃 편집기",
+        "selector": [
+          {
+            "filenamePattern": "*.json"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "configuration": {
+      "title": "SmallTV",
+      "properties": {
+        "smalltv.host": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "업로드 대상 기기 주소(IP 또는 호스트 이름). 「SmallTV: 업로드」 가 물어본 값을 작업공간 설정에 적는다."
+        },
+        "smalltv.relayHost": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "중계(relay/)를 돌릴 리눅스(systemd) 호스트의 ssh 이름. 비어 있으면 「중계로 배포」 가 묻는다. 「SmallTV: 데이터 어댑터」 의 「중계로 배포」 가 relay/deploy.sh 에 넘긴다."
+        }
+      }
+    },
+    "taskDefinitions": [
+      {
+        "type": "smalltv",
+        "properties": {
+          "action": {
+            "type": "string"
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "test": "tsc -p . && node --test test/*.test.mjs",
+    "test:integration": "tsc -p . && vscode-test"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "1.85.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.1.0",
+    "mocha": "^12.0.3",
+    "typescript": "^5.0.0"
+  }
+}

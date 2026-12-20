@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bundle.schema.json",
+  "title": "One bundle: the relay's answer to GET /t?v=&view=map|board&k=",
+  "description": "Everything near the device for one view, true at the moment the relay answers minus age. The device counts departures down and moves vehicles on by itself until next. Labels are ids into the area pack, or a short text in the device font for a name the pack lacks. A body is at most x-device.bodyMax bytes; the relay drops the farthest rows first. tools/contract.py makes the device's constants (contract_limits.h) from x-device and the maxItems below.",
+  "x-device": {"bodyMax": 2048, "textSlots": 8, "nextMinS": 10, "nextMaxS": 300, "nextDefaultS": 120, "routeMax": 16},
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "age", "next"],
+  "properties": {
+    "v": {"type": "integer", "minimum": 1, "maximum": 65535, "description": "The area pack's version: the device asked with the same v (else the relay answers 409)."},
+    "age": {"type": "integer", "minimum": 0, "maximum": 900, "description": "Seconds the newest data was old when the relay answered."},
+    "next": {"type": "integer", "minimum": 10, "maximum": 300, "description": "Seconds until the bundle's content changes (a new upstream answer, a departure leaving the board, a timetabled vehicle entering the window)."},
+    "src": {"type": "string", "maxLength": 15, "pattern": "^[A-Z0-9 ./+-]*$", "description": "The sources behind the bundle, for the screen's band."},
+    "veh": {
+      "type": "array", "maxItems": 24,
+      "description": "Vehicles on a route's track, nearest first: route, headsign, from stop a to stop b (indexes in the route's stops; a == b: standing at a), p/255 of the way, s seconds to b, flags (1 real time, 2 estimated).",
+      "items": {"type": "array", "prefixItems": [
+        {"$ref": "#/$defs/route"}, {"$ref": "#/$defs/label"},
+        {"type": "integer", "minimum": 0, "maximum": 39}, {"type": "integer", "minimum": 0, "maximum": 39},
+        {"type": "integer", "minimum": 0, "maximum": 255}, {"type": "integer", "minimum": 0, "maximum": 65535},
+        {"$ref": "#/$defs/flags"}], "minItems": 7, "maxItems": 7}
+    },
+    "air": {
+      "type": "array", "maxItems": 8,
+      "description": "Aircraft in the air, nearest first: metres east and north of the area's origin, altitude (ft), ground speed (kt), track (deg, -1 none), callsign, route (ICAO or IATA pair, \"\" none).",
+      "items": {"type": "array", "prefixItems": [
+        {"type": "integer", "minimum": -50000, "maximum": 50000}, {"type": "integer", "minimum": -50000, "maximum": 50000},
+        {"type": "integer", "minimum": 0, "maximum": 60000}, {"type": "integer", "minimum": 0, "maximum": 1000},
+        {"type": "integer", "minimum": -1, "maximum": 359},
+        {"type": "string", "maxLength": 8, "pattern": "^[A-Z0-9]*$"},
+        {"type": "string", "maxLength": 9, "pattern": "^([A-Z0-9]{3,4}-[A-Z0-9]{3,4})?$"}], "minItems": 7, "maxItems": 7}
+    },
+    "dep": {
+      "type": "array", "maxItems": 24,
+      "description": "Departures from the board's stops, soonest first: route, headsign, board stop index, the timetable's time (seconds after the bundle was true), predicted delay (s), flags (1 real time, 2 estimated, 4 cancelled).",
+      "items": {"type": "array", "prefixItems": [
+        {"$ref": "#/$defs/route"}, {"$ref": "#/$defs/label"},
+        {"type": "integer", "minimum": 0, "maximum": 3},
+        {"type": "integer", "minimum": -3600, "maximum": 14400}, {"type": "integer", "minimum": -3600, "maximum": 3600},
+        {"$ref": "#/$defs/flags"}], "minItems": 6, "maxItems": 6}
+    }
+  },
+  "$defs": {
+    "route": {"type": "integer", "minimum": 0, "maximum": 15},
+    "label": {"oneOf": [
+      {"type": "integer", "minimum": 0, "maximum": 239, "description": "A label id in the area pack."},
+      {"type": "string", "maxLength": 8, "pattern": "^[A-Z0-9 ./-]*$", "description": "A name the pack lacks, in the device font."}]},
+    "flags": {"type": "integer", "minimum": 0, "maximum": 7}
+  }
+}

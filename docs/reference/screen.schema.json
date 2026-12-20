@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "screen.schema.json",
+  "title": "SmallTV screen file v1",
+  "description": "The device parser is the authority; this schema is for documentation and the studio. Limits a schema cannot express: the whole file is at most 2048 bytes; the case covers the bottom rows when the screen is seen from above, so text, numbers and anything else that must be read keeps to rows 0..229 (y+h <= 230; every layout slot ends there) and only pictures and backgrounds run on below; every item must lie inside the 240x240 screen (x >= 0, y >= 0, x+w <= 240, y+h <= 240; a clock is 216 x 54 px at size 88, so its x is 0..24 and its y is 0..186, and 180 x 45 px at size 76, x 0..60, y 0..195; the Chuva 12h components are full-width boxes of fixed height: datetemp 16 (y 0..224), rainmsg 32 (y 0..208), rainbars 64 (y 0..176), status 16 (x 100..239, y 0..224), forecast 56 (y 0..184); the companion is a 36 x 36 px sprite that walks round the screen edge, always inside it); datetemp, rainmsg, rainbars, status, forecast, companion, jelly, the generated backgrounds (fish, birds, ridges, lenia, sand, fire, aurora) and picture each appear at most once; numbers (v, x, y, w, h, size) are plain integer literals: 1.0, 1e2 and leading zeros such as 01 are rejected even where JSON Schema counts them as integers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "bg", "items"],
+  "properties": {
+    "v": { "const": 1 },
+    "bg": { "$ref": "#/$defs/color", "description": "Theme (settings, light now: fixed light, or auto between sunrise and sunset): a screen of rect, clock and colour-role components (weather, charts) whose bg and colours are all colour roles (the dark column of docs/reference/design-tokens.md) is drawn with each role's light value; one colour of its own keeps the whole screen as written. On a face with a light picture (fish, sand, birds by day) a clock draws in the light fg." },
+    "layout": { "$ref": "#/$defs/layout" },
+    "h12": { "type": "boolean", "inherits": "system", "description": "The face's 12-hour setting for its clocks that give no h12 of their own. Left out: the system setting h12 (POST /api/settings, default false)." },
+    "c": { "$ref": "#/$defs/color", "description": "The face's colour for its items that must have one (rect, clock) and give none." },
+    "items": { "type": "array", "maxItems": 16, "items": { "oneOf": [{ "$ref": "#/$defs/rect" }, { "$ref": "#/$defs/clock" }, { "$ref": "#/$defs/datetemp" }, { "$ref": "#/$defs/rainmsg" }, { "$ref": "#/$defs/rainbars" }, { "$ref": "#/$defs/status" }, { "$ref": "#/$defs/forecast" }, { "$ref": "#/$defs/transit_map" }, { "$ref": "#/$defs/board" }, { "$ref": "#/$defs/companion" }, { "$ref": "#/$defs/jelly" }, { "$ref": "#/$defs/fish" }, { "$ref": "#/$defs/birds" }, { "$ref": "#/$defs/ridges" }, { "$ref": "#/$defs/lenia" }, { "$ref": "#/$defs/sand" }, { "$ref": "#/$defs/fire" }, { "$ref": "#/$defs/aurora" }, { "$ref": "#/$defs/series" }, { "$ref": "#/$defs/grid" }, { "$ref": "#/$defs/radial" }, { "$ref": "#/$defs/text" }, { "$ref": "#/$defs/picture" }] } }
+  },
+  "$defs": {
+    "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "#RRGGBB, stored as RGB565 (low bits dropped)." },
+    "coord": { "type": "integer", "minimum": 0, "maximum": 239 },
+    "layout": { "enum": ["full", "halves", "bands"], "slots": {"full": {"main": [0, 0, 240, 230]}, "halves": {"top": [0, 0, 240, 115], "bottom": [0, 115, 240, 115]}, "bands": {"top": [0, 0, 240, 32], "main": [0, 32, 240, 166], "bottom": [0, 198, 240, 32]}}, "description": "A built-in layout: named slots [x, y, w, h] (slots). An item's slot then names one of them instead of x, y; full: main; halves: top, bottom; bands: a top band, main, a bottom band." },
+    "slot": { "enum": ["bottom", "main", "top"], "description": "A slot of the face's layout (it must have one): the item's box is centred in it and must fit it; a rect (and a chart) without w, h fills it; a picture goes to its top-left. Not with x or y." },
+    "src": { "type": "string", "pattern": "^[a-z0-9_-]{1,11}$", "description": "A data source by name (a relay adapter, docs/make/adapters.md); at most 3 different names on one screen." },
+    "rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "anyOf": [{ "required": ["x", "y", "w", "h"] }, { "required": ["slot"] }],
+      "properties": {
+        "t": { "const": "rect" },
+        "slot": { "$ref": "#/$defs/slot" },
+        "x": { "$ref": "#/$defs/coord" },
+        "y": { "$ref": "#/$defs/coord" },
+        "w": { "type": "integer", "minimum": 1, "maximum": 240 },
+        "h": { "type": "integer", "minimum": 1, "maximum": 240 },
+        "c": { "$ref": "#/$defs/color", "inherits": "face", "description": "Left out: the face's c (the device refuses it when the face has none)." }
+      }
+    },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "anyOf": [{ "required": ["x", "y"] }, { "required": ["slot"] }],
+      "properties": {
+        "t": { "const": "clock" },
+        "slot": { "$ref": "#/$defs/slot" },
+        "x": { "$ref": "#/$defs/coord" },
+        "y": { "$ref": "#/$defs/coord" },
+        "c": { "$ref": "#/$defs/color", "inherits": "face", "description": "Left out: the face's c (the device refuses it when the face has none)." },
+        "h12": { "type": "boolean", "inherits": "face, system", "description": "true: 1-12 hours, blank instead of a leading zero. false: 0-23. Left out: the face's h12, else the system setting h12 (POST /api/settings, default false)." },
+        "size": { "enum": [76, 88], "description": "Digit font: 88 (default, the 16 px digits 6x) or 76 (5x, the smaller clock of the Chuva 12h screen); the numbers are names kept from the first font, not heights. An unsynced clock shows --:-- in grey #4A5563 whatever c is." }
+      }
+    },
+    "datetemp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "anyOf": [{ "required": ["y"] }, { "required": ["slot"] }],
+      "description": "Date line, centred: \"MM/DD DOW 23°\" (English, temperature rounded, left out without a forecast) in #8A96A3; before the clock is set, \"시간 맞추는 중\" instead. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.md), the icons in a darker palette.",
+      "properties": { "t": { "const": "datetemp" }, "slot": { "$ref": "#/$defs/slot" }, "y": { "$ref": "#/$defs/coord" } }
+    },
+    "rainmsg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "anyOf": [{ "required": ["y"] }, { "required": ["slot"] }],
+      "description": "Rain sentence, centred: \"<N>시간 비 없어요\" (#9BE37A, N = bars with a value from the front of the window), \"<H>시부터 비\" (#5FB3FF), \"예보 없음\" without a forecast or when the first bar has no value; nothing before the clock is set. Half towards bg when Wi-Fi is lost. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.md), the icons in a darker palette.",
+      "properties": { "t": { "const": "rainmsg" }, "slot": { "$ref": "#/$defs/slot" }, "y": { "$ref": "#/$defs/coord" } }
+    },
+    "rainbars": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "anyOf": [{ "required": ["y"] }, { "required": ["slot"] }],
+      "description": "Twelve hourly rain bars (18 px pitch from x 12, 44 px tall at 100%, #3D8BFD from 50%, else #2A3540) with every third hour below; nothing without a forecast or before the clock is set. Half towards bg when Wi-Fi is lost. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.md), the icons in a darker palette.",
+      "properties": { "t": { "const": "rainbars" }, "slot": { "$ref": "#/$defs/slot" }, "y": { "$ref": "#/$defs/coord" } }
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "anyOf": [{ "required": ["y"] }, { "required": ["slot"] }],
+      "description": "Top-right warning in #D08A3A, right edge at x 228: \"와이파이 끊김\", else \"예보 N시간 전\" for a forecast 3 hours old or more. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.md), the icons in a darker palette.",
+      "properties": { "t": { "const": "status" }, "slot": { "$ref": "#/$defs/slot" }, "y": { "$ref": "#/$defs/coord" } }
+    },
+    "forecast": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "anyOf": [{ "required": ["y"] }, { "required": ["slot"] }],
+      "description": "Up to five days from today, one 48 px column each from x 0: weekday (일..토, today #F2F2F2 when the clock is set, else #6B7785), a 20 px weather icon (clear, some cloud, overcast, fog, rain, shower, snow, thunder), high in #8A96A3 and \"/low\" in #4A5563; a day leaves at local midnight. Nothing without a forecast. Half towards bg when Wi-Fi is lost. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.md), the icons in a darker palette.",
+      "properties": { "t": { "const": "forecast" }, "slot": { "$ref": "#/$defs/slot" }, "y": { "$ref": "#/$defs/coord" } }
+    },
+    "transit_map": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Everything moving near the area's origin on its near map (25 m/px, the origin at the centre of a 240 x 190 window, rows 20..209): the area's routes bold, their stops with names, vehicles on them as dots in the route colour (real time) or faded dashed rings (estimated from the timetable), each with a wedge pointing the way it goes and its label. Aircraft inside the window as the takeover's icon, small, turned to their track with a tick ahead of the nose, in their altitude colour, with the callsign. Vehicles move on along the track and aircraft along their track between polls. A top band (rows 0..19: the time, the sources) and a bottom band (rows 210..229: \"와이파이 끊김\", a pack problem or the data's age from 5 minutes). The map and labels are the device's /area.pack (studio/area.py, POST /api/area-pack). Once a second while a vehicle is shown. One generated background a screen. Theme (settings): a dark map at night, a paper map by day.",
+      "properties": { "t": { "const": "transit_map" } }
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Departures from the area's board stops, soonest first, counted down on the device every second: a bar in the route colour, the route's and the headsign's labels, and the time left (\"12 MIN\", \"45 S\", \"NOW\"; an estimate in the muted colour, a cancelled one \"X\"). The same bands as transit_map. One generated background a screen.",
+      "properties": { "t": { "const": "board" } }
+    },
+    "companion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Animated companion character (the TV buddy, a small walking television), 36 x 36 px, no position: it walks counter-clockwise round the screen edge, feet to the edge (every 200 ms 2 px, 10 px above the bottom edge, a lap in 80 s, standing at the bottom left in the studio), idle bobbing and blinking, and about every 40 s a wave, a jump, arms out; it moves also before the clock is set. Transparent pixels show what is under it; items listed after it draw over it (the built-in screen lists it last, so it walks in front of everything, the clock too). Theme (settings): on a light screen its body is #D98A2B (a deeper amber, to stand off white).",
+      "properties": { "t": { "enum": ["companion", "tomato"], "description": "\"tomato\" is the old name, read as \"companion\"." } }
+    },
+    "jelly": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Glowing jellyfish, no position: fills rows 0..231 with its own navy-to-violet background (bg shows only in the hidden rows 232..239) and swims across it diagonally, bottom left to top right, one pulse every 1.2 s, a crossing every 14.4 s (about 4 s of it off screen), drifting plankton; drawn at half resolution (2 x 2 px), redrawn every 100 ms, also before the clock is set. Mid screen in the studio. Items listed after it draw over it. Theme (settings): a deep sea, the same in every theme.",
+      "properties": { "t": { "const": "jelly" } }
+    },
+    "fish": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "School of fish (boids: separation, alignment, cohesion) in an aquarium, no position: fills rows 0..231 with its own water (caustic light, kelp, a sandy floor, bubbles; bg shows only in the hidden rows 232..239) at half resolution (2 x 2 px), redrawn every 100 ms, also before the clock is set. Every 3 min a new school swims in, each a species of its own (body length and height, outline, fins, tail, pattern and colours drawn from the epoch, after fishdraw); from 1:00 to 1:30 into each 3 min food sinks from the top and the school gathers on it; from 2:40 it scatters off the screen. Items listed after it draw over it. One generated background a screen: a second one draws its plain background. Theme (settings): deep water when dark, a sunlit shallow when light; auto follows the sun. A clock on this face draws in the light theme's fg while light.",
+      "properties": { "t": { "const": "fish" } }
+    },
+    "birds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Murmuration of birds (boids) over a sky that follows the local time, no position: fills rows 0..231 (bg shows only in the hidden rows 232..239) at half resolution (2 x 2 px), redrawn every 100 ms and when the minute changes. Night (stars, the moon), dawn round sunrise, day (the sun on its arc), dusk round sunset; sunrise and sunset come from the device place and the date (06:00 and 18:00 without a place, the studio has none), day before the clock is set. Every 3 min the flock flies off and a new one comes in. Items listed after it draw over it. One generated background a screen: a second one draws its plain background. Theme (settings): auto follows the time as above; fixed dark is the night sky all day, fixed light the day sky all night. A clock on this face draws in the light theme's fg while the theme is light.",
+      "properties": { "t": { "const": "birds" } }
+    },
+    "ridges": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Endless ink-wash landscape (산수화) after shan-shui-inf (LingDong-, MIT), no position: mountains where value noise peaks, one to three rows deep, low flat-topped hills, boats and water lines in the gaps, pale distant ranges behind at half speed; each mountain an outline of varying width, texture strokes on its flanks, trees on its rim, top, middle and foot, a house by its foot and now and then a pagoda on top. Scrolls left one pixel every 400 ms. Fills rows 0..231 (bg shows only in the hidden rows 232..239) at full resolution, also before the clock is set; the same time always draws the same picture. Items listed after it draw over it. Theme (settings): ink on paper, already light: the same in every theme.",
+      "properties": { "t": { "const": "ridges" } }
+    },
+    "lenia": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Continuous cellular life (Lenia), no position: a 42 x 40 torus of cells (about 6 px each, kernel radius 9 cells), drawn smooth in a deep-sea palette over rows 0..223 (bg shows in rows 224..239), one step every 150 ms, also before the clock is set. Every 60 s, and whenever life dies out, one Orbium (a gliding Lenia creature) is set down again at a new place and heading. Items listed after it draw over it. One generated background a screen: a second one draws its plain background. Theme (settings): a deep sea, the same in every theme.",
+      "properties": { "t": { "const": "lenia" } }
+    },
+    "sand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Falling sand, no position: a 60 x 57 grid of 4 x 4 px cells over rows 0..227 (bg shows in rows 228..239). A stream wanders along the top pouring grains whose colour changes every 12 s; a grain falls, else slides down a diagonal, so the pile builds in coloured bands. Every 2 min the floor opens at 1:40 and the pile runs out before the next pour. One step every 100 ms, also before the clock is set. Items listed after it draw over it. One generated background a screen: a second one draws its plain background. Theme (settings): a dark glass when dark, a pale sky (the pale grain a shade deeper) when light; auto follows the sun. A clock on this face draws in the light theme's fg while light.",
+      "properties": { "t": { "const": "sand" } }
+    },
+    "fire": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Cellular fire, no position: a 60 x 57 grid of 4 x 4 px cells over rows 0..227 (bg shows in rows 228..239), black to red to yellow to white. Every step each cell takes the mean of the cells below it less a cooling map that scrolls up with the flames, so tongues come and go; the embers at the bottom go cold where slow noise says, and the flames lean now and then. One step every 80 ms, also before the clock is set; the same time always draws the same picture. Items listed after it draw over it. One generated background a screen: a second one draws its plain background. Theme (settings): a fire in the dark, the same in every theme.",
+      "properties": { "t": { "const": "fire" } }
+    },
+    "aurora": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Northern lights over a snowy ridge, no position: curtains hang from a wavy lower edge and fade upward, their green-teal-violet palette turning with time, over stars. One noise field made at build time is read at drifting offsets. Fills rows 0..231 (bg shows only in the hidden rows 232..239) at half resolution (2 x 2 px), redrawn every 200 ms, also before the clock is set; the same time always draws the same picture. Items listed after it draw over it. Theme (settings): a night sky, the same in every theme.",
+      "properties": { "t": { "const": "aurora" } }
+    },
+    "series": {"type": "object", "additionalProperties": false, "required": ["t", "src"], "anyOf": [{"required": ["x", "y", "w", "h"]}, {"required": ["slot"]}], "description": "A relay adapter's value rows (d=, bytes 0..255 bottom to top, up to 240 a row, up to 4 rows) across the box: line, area (a faint fill under the first row), step, dot, bar (several rows stack), candle (rows open, high, low, close; up #9BE37A, down #FF6B6B). The first row in c (default #5FB3FF), then #F2B84B, #9BE37A, #C08BFF; the last point of a line marked in #F2F2F2; b= a faint base line; r= \"low|high\" labels at the left. A grey base line until an answer comes. Theme (settings): its colour roles and the face's bg follow the theme when every colour on the screen is a role's (docs/reference/design-tokens.md); the series colours have a light set.", "properties": {"t": {"const": "series"}, "slot": {"$ref": "#/$defs/slot"}, "x": {"$ref": "#/$defs/coord"}, "y": {"$ref": "#/$defs/coord"}, "w": {"type": "integer", "minimum": 1, "maximum": 240}, "h": {"type": "integer", "minimum": 1, "maximum": 240}, "src": {"$ref": "#/$defs/src"}, "mark": {"enum": ["line", "area", "step", "bar", "dot", "candle"], "description": "How it draws; left out: the answer's k=, else line."}, "c": {"$ref": "#/$defs/color"}}},
+    "grid": {"type": "object", "additionalProperties": false, "required": ["t", "src"], "anyOf": [{"required": ["x", "y", "w", "h"]}, {"required": ["slot"]}], "description": "The first row as cells, g= columns a row (row after row; one row when g= is missing): 0 a dark cell, else c (default #9BE37A) brighter with the value; 1 px apart when cells are 4 px or more. Theme (settings): its colour roles and the face's bg follow the theme when every colour on the screen is a role's (docs/reference/design-tokens.md); the series colours have a light set.", "properties": {"t": {"const": "grid"}, "slot": {"$ref": "#/$defs/slot"}, "x": {"$ref": "#/$defs/coord"}, "y": {"$ref": "#/$defs/coord"}, "w": {"type": "integer", "minimum": 1, "maximum": 240}, "h": {"type": "integer", "minimum": 1, "maximum": 240}, "src": {"$ref": "#/$defs/src"}, "mark": {"enum": ["heat"], "description": "How it draws; left out: the answer's k=, else heat."}, "c": {"$ref": "#/$defs/color"}}},
+    "radial": {"type": "object", "additionalProperties": false, "required": ["t", "src"], "anyOf": [{"required": ["x", "y", "w", "h"]}, {"required": ["slot"]}], "description": "gauge: a half ring (radius the lesser of w/2 and h-2) filled from the left by the first byte; ring: a full ring filled clockwise from the top; donut, pie: one slice per byte of the first row (c, then #F2B84B, #9BE37A, #C08BFF), clockwise from the top. Track #2A3540; the big text (t) and label (l) in the middle (not on a pie). Theme (settings): its colour roles and the face's bg follow the theme when every colour on the screen is a role's (docs/reference/design-tokens.md); the series colours have a light set.", "properties": {"t": {"const": "radial"}, "slot": {"$ref": "#/$defs/slot"}, "x": {"$ref": "#/$defs/coord"}, "y": {"$ref": "#/$defs/coord"}, "w": {"type": "integer", "minimum": 1, "maximum": 240}, "h": {"type": "integer", "minimum": 1, "maximum": 240}, "src": {"$ref": "#/$defs/src"}, "mark": {"enum": ["gauge", "ring", "donut", "pie"], "description": "How it draws; left out: the answer's k=, else gauge."}, "c": {"$ref": "#/$defs/color"}}},
+    "text": {"type": "object", "additionalProperties": false, "required": ["t", "src"], "anyOf": [{"required": ["x", "y", "w", "h"]}, {"required": ["slot"]}], "description": "big: label (l, 16 px, #8A96A3), big text (t, 32 px, c default #F2F2F2) with its unit (u) after it, then a triangle and the change (c; up #9BE37A, down #FF6B6B when it starts with '-'), 72 px tall for all; ticker: m (else label, big text, change) moving left 40 px a second, centred in the box; table: m as rows \"left;right|...\", up to 6, 18 px apart, left in #8A96A3, right aligned in c. Theme (settings): its colour roles and the face's bg follow the theme when every colour on the screen is a role's (docs/reference/design-tokens.md); the series colours have a light set.", "properties": {"t": {"const": "text"}, "slot": {"$ref": "#/$defs/slot"}, "x": {"$ref": "#/$defs/coord"}, "y": {"$ref": "#/$defs/coord"}, "w": {"type": "integer", "minimum": 1, "maximum": 240}, "h": {"type": "integer", "minimum": 1, "maximum": 240}, "src": {"$ref": "#/$defs/src"}, "mark": {"enum": ["big", "ticker", "table"], "description": "How it draws; left out: the answer's k=, else big."}, "c": {"$ref": "#/$defs/color"}}},
+    "picture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Frame 0 of the picture file /picture.stv (docs/reference/asset-format.md, made in studio/pixel.html) with its top-left at x, y (default 0, 0), clipped to the screen; without the file it draws nothing. List it first to use it as the face's background.",
+      "properties": { "t": { "const": "picture" }, "slot": { "$ref": "#/$defs/slot" }, "x": { "type": "integer", "minimum": 0, "maximum": 240 }, "y": { "type": "integer", "minimum": 0, "maximum": 240 } }
+    }
+  }
+}

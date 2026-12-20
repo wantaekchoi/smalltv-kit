@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Draw the forecast row's weather icons into features/weather/sprite_wx.h (stdlib only).
+
+  python3 tools/gen_wx_icons.py features/weather [preview.ppm]
+
+Not part of the build: the generated header is committed. Each icon is PX x PX pixel art from discs, boxes
+and lines tested at pixel centres (no antialiasing), 2 bits per pixel: 0 transparent, 1..3 the icon's own
+palette (RGB565, kWxIconPal). Order is WxIcon in rain.h. A preview argument writes the icons side by side,
+8x, on black.
+"""
+import os
+import sys
+
+PX = 20                       # keep in step with kWxIconPx in render.cpp (a multiple of 4)
+REGEN = "// Regenerate: python3 tools/gen_wx_icons.py features/weather"
+
+SUN, SUN_RIM = 0xFFD34D, 0xF5A623
+CLOUD, CLOUD_SH, CLOUD_DK = 0xE4E9EE, 0xA7B1BC, 0x6B7785
+DROP, FLAKE, BOLT = 0x5FB3FF, 0xFFFFFF, 0xFFD34D
+# The light theme's palette (kWxIconPalLight, a light screen's bg is white): pale cloud and white snow would vanish, so
+# each colour a step darker; the drawing stays the same.
+LIGHT = {SUN: 0xF5B700, SUN_RIM: 0xD98200, CLOUD: 0xB8C2CC, CLOUD_SH: 0x8C959F, CLOUD_DK: 0x59636E, DROP: 0x0969DA,
+         FLAKE: 0x58A6FF}
+
+
+def disc(cx, cy, r):
+    return lambda x, y: (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r * r
+
+
+def box(x0, y0, x1, y1):
+    return lambda x, y: x0 <= x + .5 <= x1 and y0 <= y + .5 <= y1
+
+
+def union(*fs):
+    return lambda x, y: any(f(x, y) for f in fs)
+
+
+def cloud(dx=0, dy=0):
+    return union(disc(6 + dx, 12 + dy, 3.6), disc(10.5 + dx, 9 + dy, 4.6), disc(14.5 + dx, 12 + dy, 3.6),
+                 box(4 + dx, 12 + dy, 17 + dx, 15.6 + dy))
+
+
+def sun_px(cx, cy, r, rays=True):
+    core = disc(cx, cy, r)
+    out = {}
+    for y in range(PX):
+        for x in range(PX):
+            if core(x, y):
+                out[x, y] = "core"
+    if rays:   # 8 rays, two pixels each, a gap off the disc
+        for ux, uy in ((1, 0), (-1, 0), (0, 1), (0, -1), (.71, .71), (-.71, .71), (.71, -.71), (-.71, -.71)):
+            for d in (r + 1.8, r + 2.8):
+                x, y = int(cx + ux * d), int(cy + uy * d)
+                if 0 <= x < PX and 0 <= y < PX:
+                    out[x, y] = "ray"
+    return out
+
+
+def canvas():
+    return [[0] * PX for _ in range(PX)]
+
+
+def paint(c, f, v):
+    for y in range(PX):
+        for x in range(PX):
+            if f(x, y):
+                c[y][x] = v
+
+
+def paint_cloud(c, dx, dy, top, shade):
+    f = cloud(dx, dy)
+    for y in range(PX):
+        for x in range(PX):
+            if f(x, y):
+                c[y][x] = shade if y >= 14 + dy else top
+
+
+def dots(c, pts, v):
+    for x, y in pts:
+        c[y][x] = v
+
+
+def clear():
+    c = canvas()
+    for (x, y), k in sun_px(10, 10, 4.6).items():
+        c[y][x] = 1 if k == "core" else 2
+    return c, (SUN, SUN_RIM, 0)
+
+
+def cloudy():
+    c = canvas()
+    for (x, y), k in sun_px(7, 7, 3.4).items():
+        c[y][x] = 3
+    paint_cloud(c, 2, 2, 1, 2)
+    return c, (CLOUD, CLOUD_SH, SUN)
+
+
+def overcast():
+    c = canvas()
+    paint(c, cloud(2, -3), 3)
+    paint_cloud(c, -1, 2, 1, 2)
+    return c, (CLOUD, CLOUD_SH, CLOUD_DK)
+
+
+def fog():
+    c = canvas()
+    for y, x0, x1, v in ((5, 4, 15, 1), (9, 2, 17, 2), (13, 3, 16, 1), (17, 5, 14, 2)):
+        paint(c, box(x0, y, x1, y + 2), v)
+    return c, (CLOUD, CLOUD_SH, 0)
+
+
+def drops(c, v, n=3):
+    for i in range(n):
+        x = 6 + 4 * i
+        dots(c, [(x, 15), (x, 16), (x - 1, 17), (x - 1, 18)], v)
+
+
+def rain():
+    c = canvas()
+    paint_cloud(c, 0, -3, 1, 2)
+    drops(c, 3)
+    return c, (CLOUD_SH, CLOUD_DK, DROP)
+
+
+def shower():
+    c = canvas()
+    for (x, y), k in sun_px(14, 6, 3.8).items():
+        c[y][x] = 3
+    paint(c, cloud(-2, -1), 1)
+    for x in (6, 11):
+        dots(c, [(x, 16), (x, 17), (x - 1, 18), (x - 1, 19)], 2)
+    return c, (CLOUD_SH, DROP, SUN)
+
+
+def snow():
+    c = canvas()
+    paint_cloud(c, 0, -3, 1, 2)
+    for x, y in ((5, 17), (10, 16), (15, 17)):
+        dots(c, [(x, y), (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)], 3)
+    return c, (CLOUD, CLOUD_SH, FLAKE)
+
+
+def thunder():
+    c = canvas()
+    paint_cloud(c, 0, -3, 1, 2)
+    dots(c, [(11, 11), (12, 11), (10, 12), (11, 12), (9, 13), (10, 13), (9, 14), (10, 14), (11, 14), (12, 14), (11, 15),
+              (10, 16), (11, 16), (10, 17), (9, 18), (9, 19)], 3)
+    return c, (CLOUD_SH, CLOUD_DK, BOLT)
+
+
+ICONS = (("clear", clear), ("cloudy", cloudy), ("overcast", overcast), ("fog", fog), ("rain", rain),
+         ("shower", shower), ("snow", snow), ("thunder", thunder))
+
+
+def rgb565(c):
+    return ((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c & 0xFF) >> 3)
+
+
+def main(outdir, preview=None):
+    drawn = [(n, *f()) for n, f in ICONS]
+    bits = bytearray()
+    for _, c, _ in drawn:
+        for row in c:
+            b = bytearray(PX // 4)
+            for x, v in enumerate(row):
+                b[x // 4] |= v << (6 - 2 * (x % 4))
+            bits += b
+    L = ["// sprite_wx.h - GENERATED by tools/gen_wx_icons.py; do not edit.",
+         f"// {len(ICONS)} weather icons ({', '.join(n for n, _ in ICONS)}; WxIcon order), {PX}x{PX}, 2 bits per pixel:",
+         "// 0 transparent, 1..3 kWxIconPal[icon * 3 + v - 1] (kWxIconPalLight on a light screen).", REGEN, "// Include from render.cpp only (defines data).",
+         "#pragma once", '#include "weather.h"', "", f"static const uint8_t kWxIconBits[{len(bits)}] PROGMEM = {{"]
+    L += ["  " + ", ".join(f"0x{b:02X}" for b in bits[i:i + 20]) + "," for i in range(0, len(bits), 20)]
+    L += ["};", f"static const uint16_t kWxIconPal[{len(ICONS) * 3}] PROGMEM = {{"]
+    L += [f"  {', '.join(f'0x{rgb565(p):04X}' for p in pal)},  // {n}" for n, _, pal in drawn]
+    L += ["};", f"static const uint16_t kWxIconPalLight[{len(ICONS) * 3}] PROGMEM = {{"]
+    L += [f"  {', '.join(f'0x{rgb565(LIGHT.get(p, p)):04X}' for p in pal)},  // {n}" for n, _, pal in drawn]
+    L += ["};", ""]
+    open(os.path.join(outdir, "sprite_wx.h"), "w").write("\n".join(L))
+    if preview:
+        S, W = 8, (PX + 4) * len(drawn)
+        img = bytearray(W * S * PX * S * 3)
+        for i, (_, c, pal) in enumerate(drawn):
+            for y in range(PX):
+                for x in range(PX):
+                    if c[y][x]:
+                        p = pal[c[y][x] - 1]
+                        for yy in range(y * S, y * S + S):
+                            for xx in range(((PX + 4) * i + x) * S, ((PX + 4) * i + x) * S + S):
+                                o = (yy * W * S + xx) * 3
+                                img[o:o + 3] = bytes(((p >> 16) & 255, (p >> 8) & 255, p & 255))
+        with open(preview, "wb") as f:
+            f.write(f"P6 {W * S} {PX * S} 255\n".encode() + img)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:3])

@@ -1,0 +1,122 @@
+{
+ "name": "example-seoul",
+ "origin": {
+  "lat": 37.5665,
+  "lon": 126.978
+ },
+ "tz": "Asia/Seoul",
+ "sources": {
+  "seoul": {
+   "type": "seoul",
+   "url": "http://swopenapi.seoul.go.kr/api/subway/${SEOUL_SUBWAY_KEY}/json/realtimePosition/0/200/{route}",
+   "per_day": 900,
+   "every": 100,
+   "quiet": [
+    1,
+    5
+   ],
+   "aliases": {
+    "지제": "평택지제",
+    "서울": "서울역"
+   },
+   "leave_down": {
+    "구로": [
+     "구일",
+     "개봉",
+     "오류동",
+     "온수",
+     "역곡",
+     "소사",
+     "부천",
+     "중동",
+     "송내",
+     "부개",
+     "부평",
+     "백운",
+     "동암",
+     "간석",
+     "주안",
+     "도화",
+     "제물포",
+     "도원",
+     "동인천",
+     "인천"
+    ],
+    "금천구청": [
+     "광명"
+    ],
+    "병점": [
+     "서동탄"
+    ]
+   },
+   "merge_up": [
+    "구로",
+    "병점"
+   ]
+  },
+  "korail": {
+   "type": "korail",
+   "url": "https://apis.data.go.kr/B551457/run/v2",
+   "key": "${DATA_GO_KR_KEY}",
+   "stations": [
+    "서울",
+    "용산",
+    "영등포",
+    "안양",
+    "광명",
+    "수원",
+    "평택",
+    "천안"
+   ],
+   "anchors": {
+    "광명": {
+     "via": "금천구청",
+     "m": 5000
+    }
+   },
+   "quiet": [
+    1,
+    5
+   ],
+   "aliases": {
+    "서울": "서울역"
+   }
+  },
+  "adsb": {
+   "type": "readsb",
+   "upstream": "adsb.lol",
+   "headers": {
+    "x-api-key": "${ADSBLOL_KEY}"
+   },
+   "every": 60
+  }
+ },
+ "modes": {
+  "subway": {
+   "sources": [
+    "seoul",
+    "korail"
+   ],
+   "routes": [
+    {
+     "osm": 8692707,
+     "from": "서울역",
+     "to": "천안",
+     "name": "1",
+     "color": "#0052A4",
+     "provider": {
+      "seoul": "1호선",
+      "korail": "경부선"
+     }
+    }
+   ]
+  },
+  "air": {
+   "sources": [
+    "adsb"
+   ],
+   "radius_km": 20,
+   "alt_max_ft": 6000
+  }
+ }
+}

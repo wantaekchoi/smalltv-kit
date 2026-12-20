@@ -1,0 +1,554 @@
+openapi: 3.1.0
+info:
+  title: SmallTV firmware HTTP API
+  version: t5
+  description: >
+    Served on port 80 in normal mode. Write endpoints (POST /api/settings, PUT /api/screen,
+    POST /update) need the header `X-SmallTV: 1` (a plain cross-site form cannot set it) and a
+    `Host` header that is the device's IP or its mDNS name `smalltv-xxxx.local` (xxxx = last four
+    hex digits of the station MAC, lower case), bare or with `:80` (a page reached through DNS
+    rebinding sends its own name): 403 `header` or `host` otherwise. Address the device by its
+    IP or that name; the name is announced (with `_http._tcp`) only while Wi-Fi is online. Neither check stops a program on the same network (ADR-0010 "Cost"). The Wi-Fi setup portal (`/`, `/wifi`) is
+    reachable only from the setup access point and is not described here.
+servers:
+  - url: 'http://{ip}'
+    variables:
+      ip: { default: 192.168.0.10, description: "the device's IP (/api/diag ip) or smalltv-xxxx.local; write endpoints refuse any other Host" }
+security: []
+tags:
+  - name: settings
+    description: Stored settings (two-sector flash record, ADR-0005)
+  - name: diag
+    description: Device health and Wi-Fi disconnect history (ADR-0006)
+  - name: screen
+    description: The screen file on LittleFS (ADR-0007, ADR-0008)
+  - name: update
+    description: Firmware update over the LAN, unsigned (ADR-0010)
+paths:
+  /:
+    get:
+      tags: [settings]
+      operationId: getPage
+      summary: Settings page (LAN side only; on the setup access point this is the Wi-Fi form)
+      description: One HTML page, no external resources. It fills its fields from /api/state and sends only the fields that changed to POST /api/settings; the face buttons PUT a built-in screen file to /api/screen.
+      responses:
+        '200':
+          description: HTML
+          content:
+            text/html:
+              schema: { type: string }
+  /api/state:
+    get:
+      tags: [settings]
+      operationId: getState
+      summary: Current settings and Wi-Fi state
+      responses:
+        '200':
+          description: Current state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/State' }
+        '500': { $ref: '#/components/responses/Overflow' }
+  /api/settings:
+    post:
+      tags: [settings]
+      operationId: postSettings
+      summary: Change settings; only the fields sent change
+      parameters:
+        - $ref: '#/components/parameters/XSmallTV'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                tz: { type: string, maxLength: 47, description: 'POSIX TZ, e.g. KST-9' }
+                lat: { type: integer, minimum: -90000000, maximum: 90000000, description: micro-degrees }
+                lon: { type: integer, minimum: -180000000, maximum: 180000000, description: micro-degrees }
+                city: { type: string, maxLength: 31 }
+                bri: { type: integer, minimum: 0, maximum: 255, description: 'backlight level by day; 0 = off' }
+                night_bri: { type: integer, minimum: 0, maximum: 255, description: 'backlight level inside the night hours; 0 = off at night' }
+                night_from: { type: integer, minimum: 0, maximum: 23, description: 'local hour the night starts' }
+                night_to: { type: integer, minimum: 0, maximum: 23, description: 'local hour the night ends; equal to night_from = no night; before night_from = wraps midnight' }
+                rotate_min: { type: integer, enum: [0, 255, 1, 5, 10, 30], description: '255 = every 30 seconds; face rotation: the built-in faces (with the default custom_features ten: weather, clock, jelly, fish, birds, ridges, lenia, sand, fire, aurora) in turn every this many minutes, swapped in RAM only (/screen.json is not written and is shown again at 0); none at night or while the flight view is up; 0 = off (default)' }
+                rotate_faces: { type: string, pattern: '^([a-z][a-z0-9_]*(,[a-z][a-z0-9_]*)*)?$', description: 'the faces rotate_min turns through, comma-separated built-in face names (/api/diag face, e.g. weather,clock,jelly), kept in the built-in order whatever order is sent; one face = that face stays; empty = every face (default, also a record from before the field). An unknown name or an empty item is refused with error rotate_faces' }
+                h12: { type: integer, enum: [0, 1], description: '1 = 12-hour clock (1-12, no leading zero), 0 = 24-hour (default). Clock items without their own h12 key follow it' }
+                theme: { type: integer, enum: [0, 1, 2], description: '0 = auto (default; also a record from before the field): light from sunrise to sunset at lat, lon (06:00 to 18:00 at 0, 0) and before the clock is set, 1 = dark, 2 = light. Light: screens of colour roles (weather, clock, charts) on white with the light colours of docs/reference/design-tokens.md, the flight screen and strip on a light map, fish, sand and birds as a light picture; aurora, fire, jelly, lenia and ridges are the same in every theme' }
+      responses:
+        '200':
+          description: Accepted. `saved` is false when the value did not change (nothing written).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved, seq]
+                properties:
+                  saved: { type: boolean }
+                  seq: { type: integer, minimum: 0 }
+        '400':
+          description: A field failed validation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, enum: [tz, lat, lon, city, bri, night_bri, night, rotate_min, h12, theme, rotate_faces] }
+        '403':
+          description: X-SmallTV header missing (header), or Host is neither the device's IP nor its .local name (host)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, enum: [header, host] }
+        '500':
+          description: Flash write failed; the previous settings are kept
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/screen:
+    get:
+      tags: [screen]
+      operationId: getScreen
+      summary: The screen file in use (the built-in default when no stored file is in use)
+      responses:
+        '200':
+          description: Screen file text, as stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScreenFile' }
+    put:
+      tags: [screen]
+      operationId: putScreen
+      summary: Replace the screen file; the device redraws at once and keeps it across restarts
+      description: >
+        The body is checked by the device parser before anything is written. It is stored as
+        `/screen.tmp`, then renamed to `/screen.json`, so a power cut leaves the old file or none.
+        Boot never formats LittleFS; when it is not mounted, this request formats it first.
+        The web server reads the whole body before the handler runs: a body larger than the free
+        heap closes the connection without a response.
+      parameters:
+        - $ref: '#/components/parameters/XSmallTV'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScreenFile' }
+      responses:
+        '200':
+          description: Stored and on screen
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved, fs]
+                properties:
+                  saved: { type: boolean, const: true }
+                  fs: { $ref: '#/components/schemas/FsState' }
+                  dropped: { type: array, maxItems: 4, items: { type: string, maxLength: 20 }, description: 'only when items were left out: the first four "t" values (cut to 20 characters) this build has no component for (custom_features, docs/adr/0005-feature-modules.md); the rest of the screen is stored and shown' }
+        '400':
+          description: Rejected by the parser; screen and stored file unchanged
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, enum: [syntax, version, too_many, type, field, color, bounds], description: 'type is no longer sent: an unknown "t" is left out (dropped)' }
+        '403':
+          description: X-SmallTV header missing (header), or Host is neither the device's IP nor its .local name (host)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, enum: [header, host] }
+        '413':
+          description: Body over 2048 bytes; nothing parsed or written
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, const: too_big }
+        '500':
+          description: LittleFS could not be mounted, formatted or written; screen unchanged
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, const: fs }
+  /update:
+    get:
+      tags: [update]
+      operationId: getUpdatePage
+      summary: Browser form for POST /update (normal mode)
+      description: >
+        One HTML page, no external resources. The user picks firmware.bin and the firmware.manifest
+        `tools/make_manifest.py` writes next to it (line 1 the manifest, line 2 the board); the page shows the
+        device board and the file board, sends nothing when they differ, and otherwise sends POST /update with
+        `X-SmallTV: 1`, `X-Manifest` and `X-Board` by fetch(), shows the answer and polls /api/diag `fw_seq` afterwards. It warns not
+        to cut the power and how to reach recovery. The recovery access point has its own /update page.
+      responses:
+        '200':
+          description: HTML
+          content:
+            text/html:
+              schema: { type: string }
+    post:
+      tags: [update]
+      operationId: postUpdate
+      summary: Install a firmware image described by a manifest (seq, size, SHA-256)
+      description: >
+        `scripts/lan-update.sh` builds, makes the manifest (`tools/make_manifest.py`) and sends this. The
+        manifest is not signed: anything on the LAN that sends `X-SmallTV: 1` and the device's IP as Host can
+        install an image, and that image need not contain recovery (ADR-0010 "Cost"). It is
+        checked (`X-Board` equal to this build's board, else 400 `board`; format, size, then seq > the running `fw_seq`) before anything is written to
+        flash. The image is committed only when the bytes received equal the manifest size, their SHA-256
+        equals the manifest digest and the image header is an ESP8266 one; then the device answers 200 and
+        restarts into it. Any other answer leaves the running firmware and keeps the device running
+        (no restart). A dropped connection aborts the same way, without an answer. `/api/diag`
+        `upd_last` keeps the last result. The recovery upload is a different path.
+      parameters:
+        - $ref: '#/components/parameters/XSmallTV'
+        - name: X-Manifest
+          in: header
+          required: true
+          description: 'standard base64 (padded) of the 52-byte manifest, fmt 2, ADR-0010'
+          schema: { type: string, minLength: 72, maxLength: 72 }
+        - name: X-Board
+          in: header
+          required: true
+          description: "the build's board (env custom_board, line 2 of firmware.manifest); must equal /api/diag board, checked first"
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [firmware]
+              properties:
+                firmware: { type: string, format: binary, description: 'raw .pio/build/<env>/firmware.bin' }
+      responses:
+        '200':
+          description: Committed; the device restarts into the new image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, seq]
+                properties:
+                  ok: { type: boolean, const: true }
+                  seq: { type: integer, description: the installed manifest seq }
+        '400':
+          description: >
+            Rejected, nothing committed. board (X-Board missing or not this build's board). Manifest: base64, length (not 52 bytes), magic, fmt (not 2),
+            flags, size (0 or over 1000000). Upload: no_file (no firmware part), image (not an ESP8266 header), size (bytes
+            received differ from the manifest), hash (SHA-256 differs).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, enum: [board, base64, length, magic, fmt, flags, size, no_file, image, hash] }
+        '403':
+          description: X-SmallTV header missing (header), Host is neither the device's IP nor its .local name (host), or a valid manifest whose seq is not newer than the running firmware (seq)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, enum: [header, host, seq] }
+        '500':
+          description: The core Updater could not start, write or finish; nothing committed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, const: flash }
+  /api/area-pack:
+    post:
+      tags: [screen]
+      operationId: postAreaPack
+      summary: Replace the area pack (studio/area.py --upload, or the settings page's area file form)
+      description: >
+        Multipart part `pack` = `area.pack` (features/transit/pack.h: 36 B head, two 320 x 320 2bpp maps, the route,
+        stop and point tables, the label bitmaps, crc32). Only the first part counts. Checked while it streams to
+        `/area.tmp` (head, size, crc), then renamed to `/area.pack`, so a power cut leaves the old file or none.
+        Never formats the volume.
+      parameters:
+        - $ref: '#/components/parameters/XSmallTV'
+      responses:
+        '200':
+          description: Stored; the screen uses it at once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved, v]
+                properties:
+                  saved: { type: boolean, const: true }
+                  v: { type: integer, minimum: 0, description: 'the pack''s version, the relay''s area version it must match' }
+        '400':
+          description: Refused file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, enum: [no_file, size, crc, magic, format, range, aborted] }
+        '403':
+          description: Missing X-SmallTV or wrong Host
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, enum: [header, host] }
+        '500':
+          description: Volume not mounted or write failed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, const: fs }
+  /api/asset:
+    post:
+      tags: [screen]
+      operationId: postAsset
+      summary: Replace the companion or the picture file (studio/pixel.html saves them)
+      description: >
+        Multipart part `companion` (36 x 36 at most) or `picture` = a `.stv` file (docs/reference/asset-format.md, at most
+        262,144 B). Only the first part counts. While it streams to `/asset.tmp` that file is off screen (the built-in
+        TV buddy, or no picture); checked (size, crc, head), then renamed to `/companion.stv` or `/picture.stv`.
+        A refused file leaves the old one. Never formats the volume unless the board allows it on a write.
+      parameters:
+        - $ref: '#/components/parameters/XSmallTV'
+      responses:
+        '200': { description: Stored; drawn at once, content: { application/json: { schema: { type: object, required: [saved], properties: { saved: { type: boolean, const: true } } } } } }
+        '400': { description: Refused file, content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string, enum: [name, no_file, size, crc, magic, version, range, aborted] } } } } } }
+        '403': { description: Missing X-SmallTV or wrong Host, content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string, enum: [header, host] } } } } } }
+        '500': { description: Volume not mounted or write failed, content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string, const: fs } } } } } }
+    delete:
+      tags: [screen]
+      operationId: deleteAsset
+      summary: Remove the companion or picture file (back to the built-in TV buddy / no picture)
+      parameters:
+        - $ref: '#/components/parameters/XSmallTV'
+        - { name: name, in: query, required: true, schema: { type: string, enum: [companion, picture] } }
+      responses:
+        '200': { description: Removed (or there was none), content: { application/json: { schema: { type: object, required: [saved], properties: { saved: { type: boolean, const: true } } } } } }
+        '400': { description: Unknown name, content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string, const: name } } } } } }
+        '403': { description: Missing X-SmallTV or wrong Host, content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string, enum: [header, host] } } } } } }
+        '500': { description: Volume not mounted or remove failed, content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string, const: fs } } } } } }
+  /api/diag:
+    get:
+      tags: [diag]
+      operationId: getDiag
+      summary: Build, reset, Wi-Fi and disconnect diagnostics
+      parameters:
+        - { name: frames, in: query, required: false, schema: { type: string, const: '1' }, description: 'only measurement mode and its frame ring (Frames); the rest is left out' }
+        - { name: ops, in: query, required: false, schema: { type: string, const: '1' }, description: 'with frames, while measuring: also the op microbench (Frames ops)' }
+      responses:
+        '200':
+          description: Diagnostics. `build`, `reset`, `boots`, `rp`, `dummy` are read by `scripts/gate.sh judge`. With `frames`, Frames instead.
+          content:
+            application/json:
+              schema: { oneOf: [{ $ref: '#/components/schemas/Diag' }, { $ref: '#/components/schemas/Frames' }] }
+        '500': { $ref: '#/components/responses/Overflow' }
+  /api/measure:
+    post:
+      tags: [diag]
+      operationId: postMeasure
+      summary: Measurement mode on (one built-in face held, no rotation, no polls, no feature over it) or off
+      description: RAM only; a reboot ends it. Off shows the saved screen and starts rotation over. docs/reference/face-budget.md.
+      parameters:
+        - $ref: '#/components/parameters/XSmallTV'
+        - { name: face, in: query, required: true, schema: { type: string }, description: "a built-in face's name (/api/diag face), or off" }
+      responses:
+        '200': { description: Now in force, content: { application/json: { schema: { type: object, required: [measure], properties: { measure: { type: string } } } } } }
+        '400': { description: Unknown face, content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string, const: face } } } } } }
+        '403': { description: Missing X-SmallTV or wrong Host, content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string, enum: [header, host] } } } } } }
+components:
+  parameters:
+    XSmallTV:
+      name: X-SmallTV
+      in: header
+      required: true
+      schema: { type: string, const: '1' }
+  responses:
+    Overflow:
+      description: Response did not fit the fixed buffer
+      content:
+        text/plain:
+          schema: { type: string }
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    WifiMode:
+      type: string
+      enum: [connecting, online, portal]
+    FsState:
+      type: string
+      enum: [mounted, none, formatted]
+      description: 'LittleFS: mounted at boot, not mounted (boot never formats), or formatted by a PUT /api/screen'
+    ScreenFile:
+      description: 'Screen file v1, defined by docs/reference/screen.schema.json; the device parser is the authority (ADR-0007)'
+      type: object
+    State:
+      type: object
+      required: [fw, tz, lat, lon, city, bri, night_bri, night_from, night_to, rotate_min, h12, theme, seq, slot, wifi]
+      properties:
+        fw: { type: string, const: t5 }
+        board: { type: string, description: "the build's board (platformio.ini custom_board); POST /update takes only an X-Board equal to it. Missing on firmware before the check" }
+        tz: { type: string }
+        lat: { type: integer, description: micro-degrees }
+        lon: { type: integer, description: micro-degrees }
+        city: { type: string }
+        bri: { type: integer, minimum: 0, maximum: 255 }
+        night_bri: { type: integer, minimum: 0, maximum: 255 }
+        night_from: { type: integer, minimum: 0, maximum: 23 }
+        night_to: { type: integer, minimum: 0, maximum: 23 }
+        rotate_min: { type: integer, enum: [0, 255, 1, 5, 10, 30], description: 'face rotation interval in minutes, 255 = 30 seconds, 0 = off' }
+        h12: { type: integer, enum: [0, 1], description: '12-hour clock for clock items without their own h12 key; 0 = 24-hour. Missing on firmware before it' }
+        theme: { type: integer, enum: [0, 1, 2], description: '0 = auto (light from sunrise to sunset), 1 = dark, 2 = light. Missing on firmware before it' }
+        rotate_faces: { type: string, description: 'the faces in the rotation, comma-separated names in the built-in order, of this build only; empty = every face, also for a selection saved by a firmware with another face list. Missing on firmware before it' }
+        seq: { type: integer, minimum: 0, description: sequence number of the stored record }
+        slot: { type: integer, enum: [-1, 0, 1], description: 'sector holding the record, -1 = none (defaults)' }
+        wifi: { $ref: '#/components/schemas/WifiMode' }
+    Frames:
+      type: object
+      required: [measure, cpu_mhz, up_ms, busy_pct, seq, cy_unit, frames]
+      properties:
+        measure: { type: string, description: 'face under measurement, or off' }
+        cpu_mhz: { type: integer }
+        up_ms: { type: integer, description: millis() at the reply }
+        busy_pct: { type: integer, description: 'as in Diag, the last 10 s window' }
+        seq: { type: integer, description: 'frames recorded since this face was put under measurement (0 again when another face is); frame k of n here is number seq - n + k' }
+        cy_unit: { type: integer, const: 256, description: cycles per step/draw/push unit }
+        frames:
+          type: array
+          maxItems: 20
+          description: 'oldest first: [step, draw, push, px, bands, rects, dt_ms]; step/draw/push in cy_unit, each saturating at 65535 (lib/core/src/frame_ring.h)'
+          items: { type: array, items: { type: integer }, minItems: 7, maxItems: 7 }
+        ops:
+          type: object
+          description: 'cycles per call, loop overhead taken out (src/net/diag_api.cpp addOps); loop is that overhead. mul64 is uint64 x uint64, compiled to __umulsidi3 and two mull. Interrupts are not masked: the least of 3 runs is kept'
+          properties: { udiv: { type: integer }, sdiv: { type: integer }, umod: { type: integer }, smod: { type: integer }, mul32: { type: integer }, mul64: { type: integer }, flash_hit: { type: integer }, flash_miss: { type: integer }, loop: { type: integer } }
+    Diag:
+      type: object
+      required: [fw, board, build, rev, boots, reset, up, heap, frag, vcc, bl, rssi, ch, ip, phy, strap, rp, dummy, seq, wifi, attempts, rst, soft, st, flags, drops, spi_hz, draw_ms_last, draw_ms_max, busy_pct, ntp, fs, screen, screen_dropped, spi20_full_ms, spi40_full_ms, wx_ok, wx_age_s, wx_fails, wx_err, wx_bytes, heap_min, fw_seq, upd_last, face, now, features]
+      properties:
+        fw: { type: string, const: t5 }
+        board: { type: string, description: "the build's board (platformio.ini custom_board); POST /update takes only an X-Board equal to it. Missing on firmware before the check" }
+        build: { type: string, description: compile date and time }
+        rev: { type: string, description: 'git short hash, "+" when built from a dirty tree' }
+        boots: { type: integer, description: boot ledger count this boot }
+        reset: { type: string, description: ESP.getResetReason() }
+        up: { type: integer, description: uptime in seconds }
+        heap: { type: integer, description: free heap bytes }
+        frag: { type: integer, minimum: 0, maximum: 100, description: heap fragmentation in percent }
+        vcc: { type: integer, description: supply voltage in mV (ADC_VCC) }
+        bl: { type: string, const: '1kHz', description: 'backlight PWM frequency (duty follows bri / night_bri)' }
+        rssi: { type: integer }
+        ch: { type: integer, description: Wi-Fi channel }
+        ip: { type: string }
+        phy: { type: integer, description: 'PHY mode (1 = b, 2 = g, 3 = n)' }
+        strap: { type: integer, description: boot strap pins (GPI >> 16) }
+        rp: { type: string, description: recovery password fingerprint }
+        dummy: { type: integer, description: non-zero when built with a public dummy password }
+        seq: { type: integer, minimum: 0, description: settings record sequence }
+        wifi: { $ref: '#/components/schemas/WifiMode' }
+        attempts: { type: integer, minimum: 0, maximum: 65535, description: 'WiFi.begin calls since the last Power On reset (saturates)' }
+        rst: { type: integer, minimum: 0, maximum: 6, description: 'SDK rst_info.reason of this boot (0 = Power On, 2 = exception, 4 = soft restart)' }
+        soft: { type: integer, minimum: 0, description: soft restarts since the last Power On }
+        st: { type: string, pattern: '^0x[0-9a-f]{8}$', description: 'boot flags << 16 | Wi-Fi flags, raw (ADR-0006)' }
+        flags:
+          type: array
+          description: names of the bits set in st
+          items:
+            type: string
+            enum: [SETTINGS_DEFAULTS, SETTINGS_SAVE_FAIL, DIAG_RESET, EXC_SAVED, PORTAL_OPENED, STA_EVER_ONLINE, NO_SAVED_NET]
+        exc:
+          type: object
+          description: 'last exception reset since Power On; present whenever EXC_SAVED is set, including later boots after soft restarts'
+          required: [cause, epc1, excvaddr]
+          properties:
+            cause: { type: integer, minimum: 0, maximum: 255, description: Xtensa EXCCAUSE }
+            epc1: { type: string }
+            excvaddr: { type: string }
+        drops:
+          type: array
+          maxItems: 16
+          description: 'recent disconnects, newest first: [uptime seconds mod 2^24, reason]'
+          items:
+            type: array
+            prefixItems:
+              - { type: integer }
+              - { type: integer }
+            minItems: 2
+            maxItems: 2
+        spi_hz: { type: integer, description: 'HSPI clock in use (build flag SPI_HZ)' }
+        draw_ms_last: { type: integer, minimum: 0, description: 'duration of the last draw (render + SPI), ms, rounded down' }
+        draw_ms_max: { type: integer, minimum: 0, description: 'longest draw since boot, ms, including the two boot full draws' }
+        busy_pct: { type: integer, minimum: 0, maximum: 100, description: 'share of the last full 10 s window spent outside the main loop''s sleep (delay to the next deadline, ADR-0005 decision 8); 0 until the first window closes' }
+        now: { type: integer, description: 'Unix seconds (UTC) when this answer was made, 0 before the clock is synced (ntp 0). The answer has no Date header' }
+        ntp: { type: integer, enum: [0, 1], description: '1 when the clock is at or after 2024-01-01 (synced); the screen shows --:-- otherwise' }
+        fs: { $ref: '#/components/schemas/FsState' }
+        screen: { type: string, enum: [file, default], description: 'file = /screen.json, default = built-in screen (Chuva 12h from T3, the big clock before)' }
+        screen_dropped: { type: integer, minimum: 0, maximum: 16, description: 'items of the screen in use left out because this build has no such component (custom_features)' }
+        spi20_full_ms: { type: integer, minimum: 0, description: 'full-screen draw at 20 MHz, timed once at boot' }
+        spi40_full_ms: { type: integer, minimum: 0, description: 'the same full-screen draw at 40 MHz, timed once at boot' }
+        tcp_active: { type: integer, minimum: 1, description: 'TCP connections lwIP has open now (tcp_active_pcbs), this request included. Missing on firmware before 2026-11-24' }
+        tcp_tw: { type: integer, minimum: 0, description: 'TCP connections in TIME-WAIT now (tcp_tw_pcbs): closed by the device, held 2 MSL. Missing on firmware before 2026-11-24' }
+        http_conn_fails: { type: integer, minimum: 0, description: 'connects of the shared HTTP client (weather, flight, feeds) that failed since boot: refused, timed out or no PCB (heap). DNS failures are not counted. Missing on firmware before 2026-11-24' }
+        gen_nomem: { type: integer, minimum: 0, description: 'faces entered whose generated background got no state block (heap short; it drew its plain background instead). Missing on firmware before 2026-11-22' }
+        wx_ok: { type: integer, enum: [0, 1], description: '1 when a forecast is shown (Open-Meteo, ADR-0009); 0 before the first good fetch or after the place changed' }
+        wx_age_s: { type: integer, minimum: -1, description: 'seconds since the last good fetch, -1 = none since boot' }
+        wx_fails: { type: integer, minimum: 0, description: 'failed fetches in a row (retry after 2, 4, 8, then 15 min)' }
+        wx_err: { type: string, enum: [none, ok, net, http, too_big, syntax, missing, length, range], description: 'outcome of the last fetch: net = DNS/connect/timeout/closed early, http = status not 200, the rest are the parser (ADR-0009)' }
+        wx_bytes: { type: integer, minimum: 0, description: 'body bytes of the last answer; the Content-Length when it was over 2048 and refused unread' }
+        fd_ok: { type: integer, minimum: 0, maximum: 3, description: 'feeds feature (when built in): src slots holding an answer from the relay (docs/reference/relay-api.md)' }
+        fd_err: { type: string, enum: [none, ok, net, http, too_big, moved, format, no_host], description: 'outcome of the last /d/<adapter> request: http = status not 200 (fd_code; the relay answers 503 before its first upstream answer, 403 for a wrong token, 429 over the adapter limit), moved = the screen changed while it was under way, format = no known key, no_host = built without RELAY_HOST/RELAY_TOKEN (or FEEDS_HOST/FEEDS_TOKEN)' }
+        fd_code: { type: integer, description: 'HTTP status of the last request, or the transport failure number (tr_code)' }
+        fd_fails: { type: integer, minimum: 0, description: 'failed requests in a row' }
+        fd_oks: { type: integer, minimum: 0, description: 'answers taken since boot' }
+        fd_bytes: { type: integer, minimum: 0, description: 'body bytes of the last answer' }
+        tr_v: { type: integer, minimum: 0, description: 'transit feature: version of the area pack in flash, 0 = no good pack' }
+        tr_err: { type: integer, enum: [-1, 0, 1, 2, 3], description: 'the transit view''s state: 0 ok, 1 no pack, 2 bad pack, 3 the relay''s area is another version, -1 no view shown' }
+        tr_view: { type: integer, minimum: 0, description: 'the view on screen (0 = none)' }
+        tr_oks: { type: integer, minimum: 0, description: 'relay polls (GET /t) answered since boot' }
+        tr_fails: { type: integer, minimum: 0, description: 'relay polls failed since boot' }
+        tr_code: { type: integer, description: 'HTTP status of the last failed poll, or a transport failure (negative, lib/core/src/http_get.h), 0 = none yet' }
+        tr_age_s: { type: integer, minimum: 0, description: 'age of the last good bundle when it arrived (relay cache age, s)' }
+        tr_veh: { type: integer, minimum: 0, description: 'vehicles in the last good bundle' }
+        tr_dep: { type: integer, minimum: 0, description: 'departures in the last good bundle' }
+        fl_mode: { type: integer, enum: [0, 1, 2], description: '0 clock, 1 preview strip over the clock, 2 aircraft takeover screen' }
+        fl_draw_ms: { type: integer, minimum: 0, description: 'last aircraft takeover frame: render + SPI push of the whole screen (redrawn once a second)' }
+        heap_min: { type: integer, minimum: 0, description: 'lowest free heap the loop has seen since boot' }
+        fw_seq: { type: integer, minimum: 0, description: 'update seq built into this firmware (its commit time in Unix seconds, kit ADR-0003); POST /update takes only a larger one' }
+        bin_max: { type: integer, minimum: 1, description: 'largest image POST /update takes (board.h kBinMax of the running firmware). Absent before 2026-11-21: scripts/lan-update.sh then assumes the board''s kFirstInstallMax when it has one (an SD Pro on the old 0x100000 layout)' }
+        upd_last: { type: string, enum: [none, ok, header, host, board, base64, length, magic, fmt, flags, size, seq, no_file, image, hash, flash, aborted], description: 'result of the last POST /update since boot: none = no request yet, aborted = connection lost mid-upload, the rest as in its answer' }
+        face: { type: string, description: 'what is on the glass: a built-in face by name (weather, clock, jelly, fish, birds, ridges, lenia, sand, fire, aurora with the default custom_features; the default screen, or face rotation is on), file = the saved screen file whatever it holds, flight = the aircraft takeover screen' }
+        features: { type: object, additionalProperties: { type: string, pattern: '^(ok|warning|error)(:.+)?$' }, description: 'each built feature with device code (custom_features, docs/adr/0005-feature-modules.md) and its status: ok, warning or error, then the reason after a colon' }

@@ -1,0 +1,9 @@
+{
+    "birds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Murmuration of birds (boids) over a sky that follows the local time, no position: fills rows 0..231 (bg shows only in the hidden rows 232..239) at half resolution (2 x 2 px), redrawn every 100 ms and when the minute changes. Night (stars, the moon), dawn round sunrise, day (the sun on its arc), dusk round sunset; sunrise and sunset come from the device place and the date (06:00 and 18:00 without a place, the studio has none), day before the clock is set. Every 3 min the flock flies off and a new one comes in. Items listed after it draw over it. One generated background a screen: a second one draws its plain background. Theme (settings): auto follows the time as above; fixed dark is the night sky all day, fixed light the day sky all night. A clock on this face draws in the light theme's fg while the theme is light.",
+      "properties": { "t": { "const": "birds" } }
+    }
+}

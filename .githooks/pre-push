@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# The CI build job's light steps before a push (no firmware build): a red CI from a step that runs in seconds here is
+# a push that should not have left (11-22: schemacheck 4 times, boundary twice). Skip: git push --no-verify.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+make -s schemacheck boundary lanuptest gatetest noalloc tokencheck doclinks >/dev/null
+echo "pre-push: schemacheck boundary lanuptest gatetest noalloc tokencheck doclinks ok"

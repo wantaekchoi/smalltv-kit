@@ -1,0 +1,15 @@
+{
+  "name": "usdkrw",
+  "about": "USD/KRW, last 30 days (Frankfurter, ECB reference rates, no key): bars of the daily rate",
+  "url": "https://api.frankfurter.dev/v1/${DAYS_AGO:30}..?base=USD&symbols=KRW",
+  "every": 3600,
+  "limit": 30,
+  "out": {
+    "k": "bar",
+    "l": "USD KRW",
+    "t": {"path": "$.rates[*].KRW", "dec": 1},
+    "c": {"path": "$.rates[*].KRW", "expr": "last-first", "dec": 1, "sign": true},
+    "d": {"path": "$.rates[*].KRW", "axis": true, "dec": 0},
+    "m": {"table": [["USD KRW", {"path": "$.rates[*].KRW", "dec": 1}], ["30D LOW", {"path": "$.rates[*].KRW", "expr": "min", "dec": 1}], ["30D HIGH", {"path": "$.rates[*].KRW", "expr": "max", "dec": 1}]]}
+  }
+}

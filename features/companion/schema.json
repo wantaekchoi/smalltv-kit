@@ -1,0 +1,9 @@
+{
+    "companion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Animated companion character (the TV buddy, a small walking television), 36 x 36 px, no position: it walks counter-clockwise round the screen edge, feet to the edge (every 200 ms 2 px, 10 px above the bottom edge, a lap in 80 s, standing at the bottom left in the studio), idle bobbing and blinking, and about every 40 s a wave, a jump, arms out; it moves also before the clock is set. Transparent pixels show what is under it; items listed after it draw over it (the built-in screen lists it last, so it walks in front of everything, the clock too). Theme (settings): on a light screen its body is #D98A2B (a deeper amber, to stand off white).",
+      "properties": { "t": { "enum": ["companion", "tomato"], "description": "\"tomato\" is the old name, read as \"companion\"." } }
+    }
+}

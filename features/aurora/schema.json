@@ -1,0 +1,9 @@
+{
+    "aurora": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Northern lights over a snowy ridge, no position: curtains hang from a wavy lower edge and fade upward, their green-teal-violet palette turning with time, over stars. One noise field made at build time is read at drifting offsets. Fills rows 0..231 (bg shows only in the hidden rows 232..239) at half resolution (2 x 2 px), redrawn every 200 ms, also before the clock is set; the same time always draws the same picture. Items listed after it draw over it. Theme (settings): a night sky, the same in every theme.",
+      "properties": { "t": { "const": "aurora" } }
+    }
+}

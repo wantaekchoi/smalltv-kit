@@ -1,0 +1,1 @@
+{"v":1,"bg":"#101820","layout":"bands","c":"#F2F2F2","h12":true,"items":[{"t":"rect","slot":"top","c":"#203040"},{"t":"datetemp","slot":"top"},{"t":"clock","slot":"main"},{"t":"rect","slot":"bottom","w":200,"h":4,"c":"#3D8BFD"}]}

@@ -1,0 +1,16 @@
+{
+    "transit_map": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Everything moving near the area's origin on its near map (25 m/px, the origin at the centre of a 240 x 190 window, rows 20..209): the area's routes bold, their stops with names, vehicles on them as dots in the route colour (real time) or faded dashed rings (estimated from the timetable), each with a wedge pointing the way it goes and its label. Aircraft inside the window as the takeover's icon, small, turned to their track with a tick ahead of the nose, in their altitude colour, with the callsign. Vehicles move on along the track and aircraft along their track between polls. A top band (rows 0..19: the time, the sources) and a bottom band (rows 210..229: \"와이파이 끊김\", a pack problem or the data's age from 5 minutes). The map and labels are the device's /area.pack (studio/area.py, POST /api/area-pack). Once a second while a vehicle is shown. One generated background a screen. Theme (settings): a dark map at night, a paper map by day.",
+      "properties": { "t": { "const": "transit_map" } }
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Departures from the area's board stops, soonest first, counted down on the device every second: a bar in the route colour, the route's and the headsign's labels, and the time left (\"12 MIN\", \"45 S\", \"NOW\"; an estimate in the muted colour, a cancelled one \"X\"). The same bands as transit_map. One generated background a screen.",
+      "properties": { "t": { "const": "board" } }
+    }
+}

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SmallTV pixel studio</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  /* Weight: the drawing grid, then its tools (palette, frames), then the device preview and output, import last. */
+  body { padding: var(--ui-s3) var(--ui-s4); display: grid; grid-template-columns: minmax(380px, 1fr) 300px; gap: 0 var(--ui-s5); align-items: start; }
+  section { margin-bottom: var(--ui-s4); }
+  section > h2:first-child { margin-top: 0; }
+  main > section + section, aside > section + section { padding-top: var(--ui-s3); border-top: 1px solid var(--ui-line); }
+  .row { margin-bottom: var(--ui-s2); }
+  #tools { gap: var(--ui-s3); }
+  #wrap { overflow: auto; max-height: calc(100vh - 300px); min-height: 240px; background: var(--ui-panel); border: 1px solid var(--ui-line); padding: var(--ui-s2); border-radius: var(--ui-radius); }
+  #edit { image-rendering: pixelated; cursor: crosshair; display: block; touch-action: none; }
+  #pos { font-family: var(--ui-mono); font-variant-numeric: tabular-nums; min-width: 7em; color: var(--ui-muted); }
+  #pal { display: flex; flex-wrap: wrap; gap: 4px; }
+  #pal button { width: 24px; height: 24px; min-height: 0; padding: 0; border: 1px solid var(--ui-input-border); }
+  #pal button.on { outline: 2px solid var(--ui-selected-line); outline-offset: 1px; }
+  #pal button.clear { background: repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
+  #frames { display: flex; gap: 6px; overflow-x: auto; padding: 3px 3px 6px; }
+  #frames canvas { image-rendering: pixelated; border: 1px solid var(--ui-input-border); background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px; cursor: pointer; flex: none; }
+  #frames canvas.on { outline: 2px solid var(--ui-selected-line); outline-offset: 1px; }
+  #fcount { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+  #device { width: 240px; height: 240px; margin-bottom: var(--ui-s2); }
+  #target { max-width: 100%; }
+  #stats { font-family: var(--ui-mono); font-size: 12px; white-space: pre-wrap; color: var(--ui-muted); margin-bottom: var(--ui-s2); }
+  #stats.bad, #msg.bad { color: var(--ui-err); font-weight: 600; }
+  #hint { font-size: var(--ui-text-s); color: var(--ui-muted); }
+  #imp { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: var(--ui-s1) var(--ui-s2); align-items: center; margin-top: var(--ui-s2); }
+  #imp input[type=number] { width: 4.5em; }
+  .help { color: var(--ui-muted); font-size: var(--ui-text-s); }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h2>Draw</h2>
+    <div class="row" id="tools">
+      <span class="group" role="group" aria-label="tool">
+      <button data-tool="pen" aria-pressed="true" title="B">Pen</button>
+      <button data-tool="erase" title="E">Erase</button>
+      <button data-tool="fill" title="G">Fill</button>
+      <button data-tool="pick" title="I">Pick</button>
+      </span>
+      <button id="undo" title="Ctrl+Z">Undo</button>
+      <label><input type="checkbox" id="onion"> onion skin</label>
+      <label><input type="checkbox" id="grid" checked> grid</label>
+      <label>zoom <input type="number" id="zoom" min="1" max="40" value="12"></label>
+    </div>
+    <div id="wrap"><canvas id="edit" aria-label="drawing grid (pointer: draw with the selected tool)"></canvas></div>
+    <div class="row" style="margin-top:var(--ui-s2)">
+      <span id="pos"></span>
+      <span class="help">new size</span> <label>w <input type="number" id="nw" min="1" max="240" value="36"></label>
+      <label>h <input type="number" id="nh" min="1" max="240" value="36"></label>
+      <button id="new">New</button>
+    </div>
+  </section>
+  <section>
+    <h2>Palette</h2>
+    <div class="row"><div id="pal"></div></div>
+    <div class="row">
+      <input type="color" id="color" title="colour of the selected swatch" aria-label="colour of the selected swatch">
+      <button id="padd">Add colour</button> <button id="pdel">Remove colour</button>
+      <label><input type="checkbox" id="transparent" checked> index 0 is transparent</label>
+    </div>
+  </section>
+  <section>
+    <h2>Frames</h2>
+    <div id="frames"></div>
+    <div class="row" style="margin-top:var(--ui-s1)">
+      <button id="fadd">Add</button> <button id="fdup">Duplicate</button> <button id="fdel">Delete</button>
+      <button id="fleft" class="icon" aria-label="move frame left">&larr;</button> <button id="fright" class="icon" aria-label="move frame right">&rarr;</button>
+      <span id="fcount"></span>
+    </div>
+  </section>
+</main>
+<aside>
+  <section>
+    <h2>On the device</h2>
+    <canvas id="device" class="device" width="240" height="240" aria-label="240 x 240, the device's own renderer"></canvas>
+    <div class="row">
+      <button id="play" aria-pressed="true">Play</button>
+      <label>fps <input type="number" id="fps" min="1" max="50" value="5"></label>
+      <label>as <select id="target"><option value="companion">companion (walks the edge, max 36 x 36)</option><option value="picture">picture (face background)</option></select></label>
+      <label>playback <select id="loop"><option>loop</option><option>pingpong</option><option>once</option></select></label>
+    </div>
+    <div class="row" id="picpos" hidden><label>picture x <input type="number" id="px" min="0" max="240" value="0"></label><label>y <input type="number" id="py" min="0" max="240" value="0"></label><label><input type="checkbox" id="clock" checked> clock over it</label></div>
+  </section>
+  <section>
+    <h2>Output</h2>
+    <div id="stats"></div>
+    <div class="row">
+      <label>other files on the FS <input type="number" id="other" min="0" max="2016" value="64"> KB</label>
+      <button id="save" class="primary">Save .stv</button> <button id="upload" hidden title="SmallTV: 그림 올리기 (smalltv.host)">Upload to device</button>
+    </div>
+    <div id="hint"></div>
+  </section>
+  <section>
+    <h2>Import</h2>
+    <div class="row">
+      <input type="file" id="file" multiple accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/apng,.json,.stv">
+      <button id="video" hidden title="tools/video_frames.sh (ffmpeg)">Import video</button>
+    </div>
+    <div class="row help">PNG, JPG, WebP, BMP, GIF, APNG; several PNGs = frames in name order; a PNG sheet + its Aseprite JSON; a .stv to edit again. Video: <code>tools/video_frames.sh in.mp4 out.png</code> then import out.png.</div>
+    <div class="row"><label>sheet cell w <input type="number" id="cellw" min="0" value="0"></label><label>h <input type="number" id="cellh" min="0" value="0"></label><span class="help">(0 = not a sheet)</span></div>
+    <div id="imp" hidden>
+      <span>source</span><span id="isrc" style="grid-column: 2 / 5"></span>
+      <label for="istart">frames</label><span><input type="number" id="istart" min="0" value="0"> to <input type="number" id="iend" min="0" value="0"></span>
+      <label for="ispeed">speed x</label><input type="number" id="ispeed" min="0.05" step="0.05" value="1">
+      <label for="ifps">fps</label><input type="number" id="ifps" min="1" max="50" value="10">
+      <label for="iloop">playback</label><select id="iloop"><option>loop</option><option>pingpong</option><option>once</option></select>
+      <label>crop x, y</label><span><input type="number" id="cx" min="0" value="0"> <input type="number" id="cy" min="0" value="0"></span>
+      <label>crop w, h</label><span><input type="number" id="cw" min="1" value="1"> <input type="number" id="ch" min="1" value="1"></span>
+      <label>size w, h</label><span><input type="number" id="iw" min="1" max="240" value="36"> <input type="number" id="ih" min="1" max="240" value="36"></span>
+      <button id="ifit" style="grid-column: 3 / 5">fit to target</button>
+      <label for="icolors">colours</label><input type="number" id="icolors" min="1" max="64" value="16">
+      <label><input type="checkbox" id="idither"> dither</label><span></span>
+      <label><input type="checkbox" id="itrans" checked> transparent</label><span></span>
+      <label for="ikey">key colour</label><span><input type="checkbox" id="ikeyon"> <input type="color" id="ikey" value="#00ff00"> tol <input type="number" id="itol" min="0" max="765" value="24"></span>
+      <button id="iapply" style="grid-column: 1 / 5">Apply import (replaces the drawing)</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </section>
+</aside>
+<script type="module" src="pixel.js"></script>
+</body>
+</html>

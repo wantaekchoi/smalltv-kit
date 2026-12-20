@@ -1,0 +1,9 @@
+{
+    "jelly": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Glowing jellyfish, no position: fills rows 0..231 with its own navy-to-violet background (bg shows only in the hidden rows 232..239) and swims across it diagonally, bottom left to top right, one pulse every 1.2 s, a crossing every 14.4 s (about 4 s of it off screen), drifting plankton; drawn at half resolution (2 x 2 px), redrawn every 100 ms, also before the clock is set. Mid screen in the studio. Items listed after it draw over it. Theme (settings): a deep sea, the same in every theme.",
+      "properties": { "t": { "const": "jelly" } }
+    }
+}

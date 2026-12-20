@@ -1,0 +1,49 @@
+# Show what moves nearby
+
+The `transit` feature shows the subway, trains, trams, buses, ferries and aircraft around one place: a map with the vehicles moving on it (`transit_map`), a departure board counted down on the device (`board`), and the aircraft takeover that replaces any face while one passes overhead. The device holds the place's map in an **area pack**; the relay answers with what moves there ([bundle format](../reference/relay-api.md)).
+
+You need a relay on the home network ([run the relay](relay.md)), a build with `RELAY_HOST` and `RELAY_TOKEN` ([build](../start/build.md)) and an area. The steps below make the area. The area tool runs with [uv](https://docs.astral.sh/uv/) (it fetches `osmium` and `pillow` for the run) and needs the network once, for the font.
+
+## 1. Write the area file
+
+An area file says where the place is (`origin`), what the sources are, and which modes to show. The format is [contract/area.schema.json](../../contract/area.schema.json); made-up examples are [relay/areas/example.json](../../relay/areas/example.json) (a GTFS feed, a GTFS real-time feed and adsb.lol) and [relay/areas/example-seoul.json](../../relay/areas/example-seoul.json) (Seoul subway and Korail).
+
+| Want | Write |
+|---|---|
+| A line on the map | a mode `subway`, `rail` or `tram` with up to 4 `routes`: an OpenStreetMap route relation (`"osm": <id>`, cut between `"from"` and `"to"`) or a GTFS route (`"gtfs": "<route_id>"`). Find the relation id on the OpenStreetMap website: open the line's route relation, the number in `/relation/<id>` is it. `from` and `to` are station names spelled exactly as the relation's stops are; a name that does not match is ignored without a message and the route runs to that end of the relation, so check `near.png` and `wide.png` |
+| A departure board | `"stops"`: up to 4 GTFS stop ids; or leave empty and use `--near` below with a GTFS feed (`--gtfs`). A source that is not GTFS (Seoul subway, Korail) gives no stop list: with no feed and no `stops` the pack has 0 board stops and the board stays empty |
+| Buses or ferries | a mode `bus` or `ferry` with `walk_m` (stops within walking distance) and the source that knows the arrivals |
+| Aircraft | the mode `air` with `radius_km` (up to 34) and `alt_max_ft`; sources `readsb` (adsb.lol or adsb.fi) or `readsb-file` (your own receiver's `aircraft.json`: `{"type": "readsb-file", "path": "<file on the relay host>", "every": 15}`, an absolute path or one relative to relay.py's directory). Optional `path` in the mode: `{"e": metres east, "n": metres north, "hdg": degrees}`, an approach line (a point on it, measured from `origin`, and the heading aircraft fly along it) |
+
+Keys of a source are `${NAME}` placeholders for the relay's `secrets.env`, never values. The area file names your place: keep it out of tracked paths (`personal/areas/` in a [personal copy](../make/personal.md)); the area tool refuses to write into a tracked directory.
+
+## 2. Build the pack
+
+```sh
+uv run --with osmium==4.0.2 --with pillow==13.0.0 studio/area.py AREA.json OUTDIR \
+  --pbf REGION.osm.pbf [--gtfs FEED.zip] [--near] [--upload <device address>]
+```
+
+- `REGION.osm.pbf` is a Geofabrik extract read locally, so no query carries the place. Download your country's file once (for example `https://download.geofabrik.de/asia/south-korea-latest.osm.pbf`, about 300 MB); reading a country takes about two minutes.
+- `--near` picks the nearest stops within the mode's walking distance when none are set. It works on GTFS stops, so it needs `--gtfs`; without a feed it picks none and the tool prints `0 board stops`.
+- Labels are drawn as 16 px bitmaps in Noto Sans KR (fetched once, version and checksum pinned); a character the font lacks stops the tool.
+- `OUTDIR` gets `area.json` (the area file with its built part, for the relay), `area.pack` (for the device) and the previews `near.png` and `wide.png`. The pack gives the place away: do not commit `OUTDIR`. The tool refuses a directory git tracks, so use a new one and ignore it, for example `personal/areas/out/` with `areas/out/` in `personal/.gitignore`.
+
+`--upload` sends `area.pack` to the device. Without it, upload from the settings page's 영역 파일 form ([settings](settings.md)).
+
+## 3. Give the relay its area
+
+Copy `area.json` into relay.py's directory on the relay host, set `RELAY_AREA=<its name, relative to that directory>` in the relay's `secrets.env`, and add the keys the area's sources name. Restart the relay ([run the relay](relay.md)). Make it mode 600. The isolated service (`/opt/smalltv-relay/`) is a throwaway user with no capabilities, so it cannot open a root-owned 600 file there; give it the file as a credential, the way `secrets.env` arrives: keep `area.json` root-owned 600 in `/etc/smalltv-relay/` and add `LoadCredential=area.json:/etc/smalltv-relay/area.json` to a drop-in ([run the relay](relay.md)); `RELAY_AREA=area.json`. A `readsb-file` `path` must be readable by that user (a world-readable file such as the receiver's `aircraft.json`). Check with `GET /t?v=<built.v from area.json>&view=map&k=<token>`: a bundle, not 404 (no `RELAY_AREA`) or 409 (another version).
+
+## 4. Check the device
+
+Pick the face 근처 on the settings page, or upload a screen with `{"t":"transit_map"}` or `{"t":"board"}` ([make a face](../make/face.md)). The band at the bottom says what is missing:
+
+| Text | Meaning |
+|---|---|
+| `NO MAP` | no area pack: upload one |
+| `BAD MAP` | the pack failed its check: make it again |
+| `MAP VER` | the relay's area is another version than the pack: build the pack again from the area file the relay reads, and upload it |
+| `와이파이 끊김` | the device is offline |
+
+`/api/diag` has `tr_v` (the pack's version), `tr_err` (0 ok, 1 no pack, 2 bad pack, 3 other version, -1 no view shown), `tr_oks`, `tr_fails`, `tr_code`, `tr_age_s`, `tr_veh` and `tr_dep` ([api.yaml](../reference/api.yaml)).

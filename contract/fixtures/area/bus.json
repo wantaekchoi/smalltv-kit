@@ -1,0 +1,67 @@
+{
+ "name": "test-bus",
+ "origin": {
+  "lat": 10.0,
+  "lon": 20.0
+ },
+ "tz": "UTC",
+ "sources": {
+  "bus": {
+   "type": "kr-bus",
+   "url": "http://bus.example.invalid/pos?route={route}&key=${BUS_KEY}",
+   "stops_url": "http://bus.example.invalid/stops?route={route}&key=${BUS_KEY}",
+   "per_day": 1000,
+   "every": 60,
+   "quiet": [
+    1,
+    5
+   ],
+   "kmh": 18
+  }
+ },
+ "modes": {
+  "bus": {
+   "sources": [
+    "bus"
+   ],
+   "stops": [
+    "90004"
+   ],
+   "routes": [
+    {
+     "provider": {
+      "kr-bus": "100100118"
+     },
+     "name": "N12"
+    }
+   ],
+   "horizon_min": 30
+  }
+ },
+ "built": {
+  "v": 77,
+  "routes": [
+   {
+    "mode": "bus",
+    "label": 0,
+    "color": "#3D5BAB",
+    "provider": {
+     "kr-bus": "100100118"
+    },
+    "stops": []
+   }
+  ],
+  "board": [
+   {
+    "id": "90004",
+    "label": 1,
+    "mode": "bus"
+   }
+  ],
+  "labels": [
+   "N12",
+   "HARBOUR",
+   "QUAY"
+  ]
+ }
+}

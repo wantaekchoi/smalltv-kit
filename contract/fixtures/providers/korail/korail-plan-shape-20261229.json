@@ -1,0 +1,5 @@
+{"_note":"travelerTrainRunPlan2 item shape as a real call returned it (asked on 2026-11-29; plan data for 20261129 itself is absent, future dates exist). The first row is verbatim; the other two are built in the same shape for trains in the 11-28 run-info fixtures.","response":{"header":{"resultCode":"0","resultMsg":"정상"},"body":{"dataType":"JSON","numOfRows":1000,"pageNo":1,"totalCount":3,"items":{"item":[
+{"arvl_stn_cd":"3900114","arvl_stn_nm":"부산","dptre_stn_cd":"3900023","dptre_stn_nm":"서울","run_ymd":"20261229","trn_no":"00001","trn_plan_arvl_dt":"2026-12-29 07:50:00.0","trn_plan_dptre_dt":"2026-12-29 05:13:00.0"},
+{"arvl_stn_cd":"BUILT","arvl_stn_nm":"목포","dptre_stn_cd":"BUILT","dptre_stn_nm":"용산","run_ymd":"20261229","trn_no":"00121","trn_plan_arvl_dt":"2026-12-29 11:00:00.0","trn_plan_dptre_dt":"2026-12-29 08:10:00.0"},
+{"arvl_stn_cd":"BUILT","arvl_stn_nm":"부산","dptre_stn_cd":"BUILT","dptre_stn_nm":"서울","run_ymd":"20261229","trn_no":"01003","trn_plan_arvl_dt":"2026-12-29 14:00:00.0","trn_plan_dptre_dt":"2026-12-29 09:00:00.0"}
+]}}}}

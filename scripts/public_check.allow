@@ -1,0 +1,50 @@
+# Deliberate examples for scripts/public_check.sh. One per line:  kind | path-glob | needle | reason
+# kind: tracked coord lan-ip mac host token tunnel. needle: a substring of the matched value ("*" = any); for host
+# a name, a name pattern (fnmatch) or a parent domain. Every field is required; an entry that matches nothing is a hit.
+#
+# hosts: public services the firmware or the relay calls, and licence texts
+host | * | api.open-meteo.com | the weather upstream (docs/reference/sources.md)
+host | * | open-meteo.com | the weather upstream (docs/reference/sources.md)
+host | * | hexdb.io | callsign route upstream (docs/reference/sources.md)
+host | * | data.go.kr | Korean public data portal, upstream of the example region adapters
+host | * | pool.ntp.org | public NTP pool (src/app/normal.cpp)
+host | * | time.google.com | public NTP server (src/app/normal.cpp)
+host | * | github.com | source links of the licensed third-party material
+host | licenses/DOSGothic-MIT.txt | gmail.com | the font author's address in his licence text
+host | * | eagle.app | ESP8266 SDK linker script names, not hosts
+host | * | chrome.app | the macOS Chrome path in tools/readme_shots.py
+host | * | self.dev | Python attribute (self.dev) in a test
+# hosts: the mDNS name of a device is smalltv-<last four of the MAC>; these are made-up suffixes
+host | * | smalltv-*.local | made-up mDNS names in docs and tests
+host | * | *.smalltv-*.local | negative test: a name under the device's name
+host | * | s.local | format string "%s.local" in the firmware
+# addresses
+lan-ip | * | 192.168.4.1 | the device's own access-point address, fixed by the firmware (setup and recovery)
+lan-ip | docs/reference/api.yaml | 192.168.0.10 | example value in the API reference
+lan-ip | docs/reference/release-checklist.md | 192.168 | the checklist explains this very rule
+lan-ip | test/test_upload_session/* | 192.168.1. | made-up addresses in the Host-header tests
+lan-ip | relay/test_relay.py | * | made-up client addresses in the LAN-only test
+lan-ip | relay/test_unit.py | * | the unit test names the private ranges the unit allows (a rule, not a host)
+lan-ip | relay/*.service | * | the unit denies the private ranges (a rule, not a host)
+# coordinates
+coord | contract/fixtures/area/seoul.json | * | the example region: public OSM station coordinates (docs/reference/release-checklist.md)
+coord | relay/areas/example-seoul.json | * | the example region: public OSM station coordinates (docs/reference/release-checklist.md)
+coord | docs/adr/0009-ports-and-adapters.md | * | the adapter format example with the first public station
+coord | docs/reference/release-checklist.md | * | the checklist explains this very rule
+coord | test/test_settings/test_main.cpp | * | the range limits +-90 / +-180 as E6 integers
+coord | tools/readme_shots.py | * | Seoul City Hall for the settings screenshot
+# tokens: hashes, alphabets and made-up data, not secrets
+token | boot.lock | * | sha256 of the locked files
+token | boards/*/boot.lock | * | sha256 of the locked files
+token | lib/core/src/font_*.h | * | sha256 of the font file
+token | licenses/* | * | sha256 or commit of the licensed material
+token | studio/area.py | * | sha256 pin of the font download
+token | studio/test_area.py | * | sha256 of a made-up pack
+token | test/data/manifest/* | * | made-up manifest, base64
+token | test/test_manifest/test_main.cpp | * | base64 alphabet
+token | relay/contract.py | * | the device's glyph alphabet
+token | relay/plan.py | * | the device's glyph alphabet
+token | tools/qrcodegen.py | * | QR alphanumeric alphabet
+token | vscode/src/screen.ts | * | made-up screen data in a demo
+# tunnel: the ADR says why they are gone
+tunnel | docs/adr/* | * | the decision records say what was removed and why

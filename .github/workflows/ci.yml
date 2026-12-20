@@ -1,0 +1,75 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+      - run: pip install platformio
+      - run: pio test -e native
+      - run: scripts/no_alloc_check.sh
+      - run: pip install opencv-python-headless==4.12.0.88 && python3 test/test_wifi_qr.py
+      - run: scripts/gate_selftest.sh
+      - run: make lanuptest   # lan-update.sh exit codes, board check and MAC header; make_manifest's project rev and MAC; the device's MAC rule on the host
+      - uses: mlugg/setup-zig@v2
+      - run: scripts/wasm_check.sh
+      - run: scripts/build_wasm.sh && scripts/wasm_golden.sh
+      - run: python3 -m unittest test/studio/test_studio_py.py
+      - run: pip install osmium==4.0.2 pillow==13.0.0 && python3 -m unittest studio/test_area.py   # make maptest
+      - run: cd relay && python3 -m unittest test_relay.py test_unit.py test_model.py test_providers.py test_transit.py test_regions.py
+      - run: make publiccheck   # nothing in the tracked files that must not be public (scripts/public_check.sh)
+        if: hashFiles('personal/README.md') == ''   # a private copy keeps personal/ on purpose (docs/make: private copy)
+      - run: make relaydeploytest   # relay/deploy.sh: user unit by default, the hardened system unit with --system
+      - run: node --test test/page/settings_page.test.mjs
+      - run: make schemacheck   # the generated schema is current, and ajv (strict) takes it and every screen file
+      - run: make schemacheck   # docs/reference/screen.schema.json is what tools/features.py makes for [kit] custom_features
+      - run: npx -y @redocly/cli@2.72.1 lint docs/reference/api.yaml
+      # CI images carry a public dummy password; secrets.py refuses it without ALLOW_DUMMY_PASS.
+      - name: Dummy location.env
+        run: printf "LAT=0\nLON=0\n" > location.env
+      - name: Dummy secrets.env
+        run: printf 'RECOVERY_AP_PASS=ci-dummy-pass\nSETUP_AP_PASS=ci-dummy-setup\n' > secrets.env
+      # Every env with a custom_board (platformio.ini), then its gate: hash locks, size budget, raw image,
+      # no stale .gz, _FS_end, ledger outside the FS. Also fails on a board macro outside boards/.
+      - name: Build and gate every board
+        run: make boards
+        env:
+          ALLOW_DUMMY_PASS: '1'
+      - run: make budgets ARGS=--check   # docs/reference/budgets.md "지금 크기" is the gate output of the images just built
+        if: hashFiles('personal/README.md') == ''   # a private copy builds its own images (personal/*.ini); the table is the kit's
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-dummy-pass-DO-NOT-FLASH
+          path: .pio/build/*/firmware.bin   # every board's image (make boards)
+  # The VS Code extension in a real VS Code (vscode/.vscode-test.mjs pins the version) on this checkout, under xvfb.
+  vscode-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: mlugg/setup-zig@v2
+      - run: scripts/build_wasm.sh   # studio/renderer.wasm (not committed), the pages' renderer
+      - uses: actions/cache@v4
+        with:
+          path: vscode/.vscode-test
+          key: vscode-test-${{ hashFiles('vscode/.vscode-test.mjs') }}
+      - run: npm ci
+        working-directory: vscode
+      - run: npm test
+        working-directory: vscode
+      - run: xvfb-run -a npm run test:integration
+        working-directory: vscode
+      - run: npx --yes @vscode/vsce package   # out/ was compiled by npm test; the webviews come from the opened kit repo
+        working-directory: vscode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smalltv-studio-vsix
+          path: vscode/*.vsix
+          if-no-files-found: error

@@ -1,0 +1,51 @@
+{
+ "msgHeader": {
+  "headerCd": "0"
+ },
+ "msgBody": {
+  "itemList": [
+   {
+    "seq": "1",
+    "arsId": "90001",
+    "stationNm": "Depot",
+    "gpsY": "10.0",
+    "gpsX": "20.0"
+   },
+   {
+    "seq": "2",
+    "arsId": "90002",
+    "stationNm": "Mill",
+    "gpsY": "10.004",
+    "gpsX": "20.0"
+   },
+   {
+    "seq": "3",
+    "arsId": "90003",
+    "stationNm": "Square",
+    "gpsY": "10.008",
+    "gpsX": "20.0"
+   },
+   {
+    "seq": "4",
+    "arsId": "90004",
+    "stationNm": "Harbour",
+    "gpsY": "10.012",
+    "gpsX": "20.0"
+   },
+   {
+    "seq": "5",
+    "arsId": "90005",
+    "stationNm": "Market",
+    "gpsY": "10.016",
+    "gpsX": "20.0"
+   },
+   {
+    "seq": "6",
+    "arsId": "90006",
+    "stationNm": "Quay",
+    "gpsY": "10.02",
+    "gpsX": "20.0"
+   }
+  ]
+ }
+}

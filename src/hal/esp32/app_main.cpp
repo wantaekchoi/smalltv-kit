@@ -1,0 +1,95 @@
+// ESP32 boards' boot (env build_src_filter puts this in place of src/app_main.cpp, src/boot/ and src/hal/esp8266/: the
+// ESP8266 recovery path, its ledger sector and raw /update have no meaning where the seller firmware stays in the
+// other app slot). The way back is the seller firmware itself (lib/core/src/stock_guard.h, docs/adr/0011).
+#include <Arduino.h>
+#include <WiFi.h>
+#include <esp_ota_ops.h>
+#include <time.h>
+#include "app_main.h"
+#include "app/normal.h"
+#include "feature_api.h"
+#include "net/write_guard.h"
+#include "stock_guard.h"
+
+namespace {
+struct OtaSlots : SlotPort {
+  // esp_ota_set_boot_partition verifies the image in the slot first, so a slot that does not hold a valid image is
+  // never named. Built without CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE (platformio.ini): the entry is written
+  // UNDEFINED, as the seller's updater writes it, so no bootloader ever aborts the seller's image.
+  bool bootStock() override {
+    const esp_partition_t* p = esp_ota_get_next_update_partition(nullptr);
+    return p && esp_ota_set_boot_partition(p) == ESP_OK;
+  }
+  bool bootSelf() override { return esp_ota_set_boot_partition(esp_ota_get_running_partition()) == ESP_OK; }
+};
+OtaSlots g_slots;
+StockGuard g_guard(g_slots);
+
+const char* stName() {
+  switch (g_guard.state()) {
+    case GuardSt::Trial: return "trial";
+    case GuardSt::Kept: return "kept";
+    case GuardSt::Leaving: return "leaving";
+    case GuardSt::Unarmed: break;
+  }
+  return "unarmed";
+}
+
+// GET /api/stock: the guard. POST /api/stock (write_guard.h): back to the seller firmware now.
+void handleGet() {
+  char b[96];
+  snprintf(b, sizeof b, "{\"guard\":\"%s\",\"ok_since_s\":%lu,\"confirm_s\":%lu}", stName(),
+           (unsigned long)g_guard.okSinceS(), (unsigned long)StockGuard::kConfirmS);
+  core::server().send(200, "application/json", b);
+}
+void handlePost() {
+  ESP8266WebServer& s = core::server();
+  if (denyWrite(s)) return;
+  if (!g_guard.toStock()) { s.send(500, "application/json", "{\"error\":\"stock_slot\"}"); return; }
+  s.send(200, "application/json", "{\"stock\":true}");
+  delay(200);
+  ESP.restart();
+}
+
+// Our own web server answers: a GET of /api/stock over the station address, one every kProbeMs. The TCP handshake
+// is lwIP's (the listen backlog), the answer comes from handleClient in a later loop, so nothing here waits on it.
+constexpr uint32_t kProbeMs = 20000, kProbeWaitMs = 5000;
+WiFiClient g_probe;
+bool g_probing, g_webOk;
+uint32_t g_probeMs;
+void probeStep() {
+  uint32_t now = millis();
+  if (g_probing) {
+    if (g_probe.available() >= 12) {
+      char h[12];
+      g_webOk = g_probe.read((uint8_t*)h, 12) == 12 && httpOk(h, 12);
+    } else if (now - g_probeMs < kProbeWaitMs) return;
+    else g_webOk = false;
+    g_probe.stop();
+    g_probing = false;
+    return;
+  }
+  if (g_guard.state() != GuardSt::Trial || !core::online() || now - g_probeMs < kProbeMs) return;
+  g_probeMs = now;
+  if (!g_probe.connect(WiFi.localIP(), 80, 1000)) { g_webOk = false; return; }
+  g_probe.print("GET /api/stock HTTP/1.0\r\n\r\n");
+  g_probing = true;
+}
+}  // namespace
+
+void appSetup() {
+  g_guard.boot();   // first: from here on any reset starts the seller firmware
+  enableLoopWDT();  // a hang is a reset too (CONFIG_ESP_TASK_WDT_PANIC, platformio.ini)
+  normalSetup(0);   // no boot ledger on this chip: /api/diag boots stays 0
+  core::server().on("/api/stock", HTTP_GET, handleGet);
+  core::server().on("/api/stock", HTTP_POST, handlePost);
+}
+
+void appLoop() {
+  normalLoop();
+  probeStep();
+  static uint32_t last;
+  if (millis() - last < 1000) return;
+  last = millis();
+  g_guard.step(GuardIn{last / 1000, core::online(), time(nullptr) >= core::kTimeValidFrom, g_webOk});
+}

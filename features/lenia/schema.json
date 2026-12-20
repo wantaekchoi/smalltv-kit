@@ -1,0 +1,9 @@
+{
+    "lenia": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Continuous cellular life (Lenia), no position: a 42 x 40 torus of cells (about 6 px each, kernel radius 9 cells), drawn smooth in a deep-sea palette over rows 0..223 (bg shows in rows 224..239), one step every 150 ms, also before the clock is set. Every 60 s, and whenever life dies out, one Orbium (a gliding Lenia creature) is set down again at a new place and heading. Items listed after it draw over it. One generated background a screen: a second one draws its plain background. Theme (settings): a deep sea, the same in every theme.",
+      "properties": { "t": { "const": "lenia" } }
+    }
+}

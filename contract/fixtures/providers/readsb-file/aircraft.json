@@ -1,0 +1,7 @@
+{"now": 1700000000.0, "messages": 1234, "aircraft": [
+ {"hex": "abc123", "flight": "TST101  ", "lat": 10.01, "lon": 20.0, "alt_baro": 2500, "gs": 160.2, "track": 91.4, "t": "A320", "seen_pos": 1.2, "seen": 0.4},
+ {"hex": "abc124", "flight": "TST102  ", "lat": 10.05, "lon": 20.03, "alt_baro": "ground", "gs": 12, "track": 270, "seen_pos": 3},
+ {"hex": "abc125", "lat": 10.2, "lon": 19.9, "alt_baro": 9000, "seen_pos": 0.5},
+ {"hex": "abc126", "flight": "TST104", "lat": 10.0, "lon": 20.1, "alt_baro": 3000, "seen_pos": 75},
+ {"hex": "abc127", "flight": "TST105", "alt_baro": 3000, "seen": 1}
+]}

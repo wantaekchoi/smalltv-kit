@@ -1,0 +1,14 @@
+{
+  "name": "btc",
+  "about": "Bitcoin in USD, last 24 h (CoinGecko, no key; 5-minute points): big number, change, an area line",
+  "url": "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=1",
+  "every": 300,
+  "limit": 30,
+  "out": {
+    "k": "area",
+    "l": "BTC USD",
+    "t": {"path": "$.prices[*][1]", "pre": "$", "dec": 0},
+    "c": {"path": "$.prices[*][1]", "expr": "(last-first)/first*100", "dec": 1, "suf": "%", "sign": true},
+    "d": {"path": "$.prices[*][1]", "n": 96, "base": "first", "axis": true, "dec": 0}
+  }
+}

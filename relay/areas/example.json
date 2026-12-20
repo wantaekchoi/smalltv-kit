@@ -1,0 +1,15 @@
+{
+  "name": "example",
+  "origin": {"lat": 0.0, "lon": 0.0},
+  "tz": "UTC",
+  "sources": {
+    "feed": {"type": "gtfs", "url": "https://transit.example.invalid/gtfs.zip"},
+    "live": {"type": "gtfs-rt", "trips": "https://transit.example.invalid/trip-updates.pb", "vehicles": "https://transit.example.invalid/vehicle-positions.pb"},
+    "adsb": {"type": "readsb", "upstream": "adsb.lol", "headers": {"x-api-key": "${ADSBLOL_KEY}"}, "every": 60}
+  },
+  "modes": {
+    "subway": {"sources": ["feed", "live"], "routes": [{"gtfs": "1"}], "stops": [], "horizon_min": 60},
+    "bus": {"sources": ["feed", "live"], "stops": [], "walk_m": 800, "horizon_min": 30},
+    "air": {"sources": ["adsb"], "radius_km": 20, "alt_max_ft": 6000}
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "screen.schema.json",
+  "title": "SmallTV screen file v1",
+  "description": "The device parser is the authority; this schema is for documentation and the studio. Limits a schema cannot express: the whole file is at most 2048 bytes; the case covers the bottom rows when the screen is seen from above, so text, numbers and anything else that must be read keeps to rows 0..229 (y+h <= 230; every layout slot ends there) and only pictures and backgrounds run on below; every item must lie inside the 240x240 screen (x >= 0, y >= 0, x+w <= 240, y+h <= 240; a clock is 216 x 54 px at size 88, so its x is 0..24 and its y is 0..186, and 180 x 45 px at size 76, x 0..60, y 0..195; the Chuva 12h components are full-width boxes of fixed height: datetemp 16 (y 0..224), rainmsg 32 (y 0..208), rainbars 64 (y 0..176), status 16 (x 100..239, y 0..224), forecast 56 (y 0..184); the companion is a 36 x 36 px sprite that walks round the screen edge, always inside it); datetemp, rainmsg, rainbars, status, forecast, companion, jelly, the generated backgrounds (fish, birds, ridges, lenia, sand, fire, aurora) and picture each appear at most once; numbers (v, x, y, w, h, size) are plain integer literals: 1.0, 1e2 and leading zeros such as 01 are rejected even where JSON Schema counts them as integers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "bg", "items"],
+  "properties": {
+    "v": { "const": 1 },
+    "bg": { "$ref": "#/$defs/color", "description": "Theme (settings, light now: fixed light, or auto between sunrise and sunset): a screen of rect, clock and colour-role components (weather, charts) whose bg and colours are all colour roles (the dark column of docs/reference/design-tokens.md) is drawn with each role's light value; one colour of its own keeps the whole screen as written. On a face with a light picture (fish, sand, birds by day) a clock draws in the light fg." },
+    "layout": { "$ref": "#/$defs/layout" },
+    "h12": { "type": "boolean", "inherits": "system", "description": "The face's 12-hour setting for its clocks that give no h12 of their own. Left out: the system setting h12 (POST /api/settings, default false)." },
+    "c": { "$ref": "#/$defs/color", "description": "The face's colour for its items that must have one (rect, clock) and give none." },
+    "items": { "type": "array", "maxItems": 16, "items": { "oneOf": [@ONEOF@] } }
+  },
+  "$defs": {
+    "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "#RRGGBB, stored as RGB565 (low bits dropped)." },
+    "coord": { "type": "integer", "minimum": 0, "maximum": 239 },
+    "layout": { "enum": @LAYOUTS@, "slots": @SLOTRECTS@, "description": "A built-in layout: named slots [x, y, w, h] (slots). An item's slot then names one of them instead of x, y; full: main; halves: top, bottom; bands: a top band, main, a bottom band." },
+    "slot": { "enum": @SLOTS@, "description": "A slot of the face's layout (it must have one): the item's box is centred in it and must fit it; a rect (and a chart) without w, h fills it; a picture goes to its top-left. Not with x or y." },
+    "src": { "type": "string", "pattern": "^[a-z0-9_-]{1,11}$", "description": "A data source by name (a relay adapter, docs/make/adapters.md); at most 3 different names on one screen." },
+    "rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "anyOf": [{ "required": ["x", "y", "w", "h"] }, { "required": ["slot"] }],
+      "properties": {
+        "t": { "const": "rect" },
+        "slot": { "$ref": "#/$defs/slot" },
+        "x": { "$ref": "#/$defs/coord" },
+        "y": { "$ref": "#/$defs/coord" },
+        "w": { "type": "integer", "minimum": 1, "maximum": 240 },
+        "h": { "type": "integer", "minimum": 1, "maximum": 240 },
+        "c": { "$ref": "#/$defs/color", "inherits": "face", "description": "Left out: the face's c (the device refuses it when the face has none)." }
+      }
+    },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "anyOf": [{ "required": ["x", "y"] }, { "required": ["slot"] }],
+      "properties": {
+        "t": { "const": "clock" },
+        "slot": { "$ref": "#/$defs/slot" },
+        "x": { "$ref": "#/$defs/coord" },
+        "y": { "$ref": "#/$defs/coord" },
+        "c": { "$ref": "#/$defs/color", "inherits": "face", "description": "Left out: the face's c (the device refuses it when the face has none)." },
+        "h12": { "type": "boolean", "inherits": "face, system", "description": "true: 1-12 hours, blank instead of a leading zero. false: 0-23. Left out: the face's h12, else the system setting h12 (POST /api/settings, default false)." },
+        "size": { "enum": [76, 88], "description": "Digit font: 88 (default, the 16 px digits 6x) or 76 (5x, the smaller clock of the Chuva 12h screen); the numbers are names kept from the first font, not heights. An unsynced clock shows --:-- in grey #4A5563 whatever c is." }
+      }
+    },
+@DEFS@    "picture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Frame 0 of the picture file /picture.stv (docs/reference/asset-format.md, made in studio/pixel.html) with its top-left at x, y (default 0, 0), clipped to the screen; without the file it draws nothing. List it first to use it as the face's background.",
+      "properties": { "t": { "const": "picture" }, "slot": { "$ref": "#/$defs/slot" }, "x": { "type": "integer", "minimum": 0, "maximum": 240 }, "y": { "type": "integer", "minimum": 0, "maximum": 240 } }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+    "fish": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "School of fish (boids: separation, alignment, cohesion) in an aquarium, no position: fills rows 0..231 with its own water (caustic light, kelp, a sandy floor, bubbles; bg shows only in the hidden rows 232..239) at half resolution (2 x 2 px), redrawn every 100 ms, also before the clock is set. Every 3 min a new school swims in, each a species of its own (body length and height, outline, fins, tail, pattern and colours drawn from the epoch, after fishdraw); from 1:00 to 1:30 into each 3 min food sinks from the top and the school gathers on it; from 2:40 it scatters off the screen. Items listed after it draw over it. One generated background a screen: a second one draws its plain background. Theme (settings): deep water when dark, a sunlit shallow when light; auto follows the sun. A clock on this face draws in the light theme's fg while light.",
+      "properties": { "t": { "const": "fish" } }
+    }
+}

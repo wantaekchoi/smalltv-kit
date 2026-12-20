@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "area.schema.json",
+  "title": "An area: the place a device shows, what it shows there and where the data comes from",
+  "description": "The owner writes origin, sources and modes. studio/area.py adds built (the routes, stops, track and labels it picked from OpenStreetMap and GTFS) and makes the device's area.pack from the same picks; the relay reads the whole file. Kept private (mode 600 on the relay host, personal/areas/ in a personal copy); the kit tracks only made-up examples under relay/areas/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["origin", "modes"],
+  "properties": {
+    "name": {"type": "string", "pattern": "^[a-z0-9_-]{1,23}$"},
+    "origin": {"$ref": "#/$defs/point", "description": "The base point: the map's centre and the place everything is measured from."},
+    "tz": {"type": "string", "description": "IANA time zone of the timetables (default UTC)."},
+    "sources": {
+      "type": "object", "description": "Data sources by id. Secrets are ${NAME} from the relay's secrets.env, never values.",
+      "propertyNames": {"pattern": "^[a-z0-9_-]{1,23}$"},
+      "additionalProperties": {"$ref": "#/$defs/source"}
+    },
+    "modes": {
+      "type": "object", "additionalProperties": false, "minProperties": 1,
+      "properties": {
+        "subway": {"$ref": "#/$defs/line_mode"}, "rail": {"$ref": "#/$defs/line_mode"}, "tram": {"$ref": "#/$defs/line_mode"},
+        "bus": {"$ref": "#/$defs/stop_mode"}, "ferry": {"$ref": "#/$defs/stop_mode"},
+        "air": {"$ref": "#/$defs/air_mode"}
+      }
+    },
+    "limit": {"type": "integer", "minimum": 1, "maximum": 600, "description": "Device requests a minute (default 60, then 429)."},
+    "built": {"$ref": "#/$defs/built"}
+  },
+  "$defs": {
+    "point": {"type": "object", "additionalProperties": false, "required": ["lat", "lon"],
+      "properties": {"lat": {"type": "number", "minimum": -90, "maximum": 90}, "lon": {"type": "number", "minimum": -180, "maximum": 180}}},
+    "budget": {
+      "every": {"type": "integer", "minimum": 10, "maximum": 86400, "description": "Seconds between upstream calls."},
+      "per_day": {"type": "integer", "minimum": 1, "description": "The key's daily cap: the relay spaces calls to stay under it."},
+      "quiet": {"type": "array", "prefixItems": [{"type": "integer", "minimum": 0, "maximum": 23}, {"type": "integer", "minimum": 0, "maximum": 24}], "minItems": 2, "maxItems": 2, "description": "Hours [from, to) with no calls (local time)."}
+    },
+    "source": {
+      "type": "object", "required": ["type"],
+      "properties": {
+        "type": {"enum": ["gtfs", "gtfs-rt", "readsb", "readsb-file", "seoul", "korail", "kr-bus", "plugin"]},
+        "url": {"type": "string"}, "path": {"type": "string"},
+        "vehicles": {"type": "string"}, "trips": {"type": "string"},
+        "headers": {"type": "object", "additionalProperties": {"type": "string"}},
+        "radius_km": {"type": "number", "minimum": 1, "maximum": 400},
+        "max_seen_s": {"type": "integer", "minimum": 1, "maximum": 600, "description": "readsb-file: a position older than this many seconds is dropped (default 60)."},
+        "every": {"$ref": "#/$defs/budget/every"}, "per_day": {"$ref": "#/$defs/budget/per_day"}, "quiet": {"$ref": "#/$defs/budget/quiet"},
+        "plugin": {"type": "string", "pattern": "^[a-z0-9_-]{1,11}$"},
+        "reveals": {"enum": ["stop"], "description": "The source is asked about the chosen stops: the area tool warns."}
+      }
+    },
+    "line_mode": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "sources": {"type": "array", "items": {"type": "string"}},
+        "routes": {"type": "array", "maxItems": 4, "items": {"type": "object", "additionalProperties": false,
+          "properties": {
+            "osm": {"type": "integer", "minimum": 1, "description": "An OpenStreetMap route relation id: the route's stops and track in order."},
+            "gtfs": {"type": "string", "description": "The GTFS route_id."},
+            "name": {"type": "string"}, "from": {"type": "string"}, "to": {"type": "string"},
+            "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+            "provider": {"type": "object", "description": "What a region source calls this route (its own ids)."}
+          }}},
+        "stops": {"$ref": "#/$defs/board_stops"},
+        "walk_m": {"type": "integer", "minimum": 100, "maximum": 1500, "description": "--near: stations of this mode's routes within this distance of origin go on the board (default 800)."},
+        "horizon_min": {"type": "integer", "minimum": 10, "maximum": 120}
+      }
+    },
+    "stop_mode": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "sources": {"type": "array", "items": {"type": "string"}},
+        "stops": {"$ref": "#/$defs/board_stops"},
+        "walk_m": {"type": "integer", "minimum": 100, "maximum": 1500},
+        "horizon_min": {"type": "integer", "minimum": 10, "maximum": 30},
+        "routes": {"type": "array", "items": {"type": "object"}, "description": "Routes a region source asks about (kr-bus: gtfs route_id and the provider's id)."}
+      }
+    },
+    "board_stops": {"type": "array", "maxItems": 4, "items": {"type": "string"}, "description": "GTFS stop_ids (or a source's own ids) on the board."},
+    "air_mode": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "sources": {"type": "array", "items": {"type": "string"}},
+        "radius_km": {"type": "number", "minimum": 1, "maximum": 34},
+        "alt_max_ft": {"type": "integer", "minimum": 500, "maximum": 45000},
+        "path": {"type": "object", "additionalProperties": false, "required": ["e", "n", "hdg"],
+          "description": "An approach line: a point on it (metres east and north of origin) and the heading aircraft fly along it.",
+          "properties": {"e": {"type": "integer"}, "n": {"type": "integer"}, "hdg": {"type": "integer", "minimum": 0, "maximum": 359}}}
+      }
+    },
+    "built": {
+      "type": "object", "additionalProperties": false, "required": ["v", "routes", "board", "labels"],
+      "properties": {
+        "v": {"type": "integer", "minimum": 1, "maximum": 65535, "description": "The pack's version: format number and content, hashed."},
+        "routes": {"type": "array", "maxItems": 16, "items": {"type": "object", "additionalProperties": false,
+          "required": ["mode", "label", "color", "stops"],
+          "properties": {
+            "mode": {"enum": ["tram", "subway", "rail", "bus", "ferry"]},
+            "gtfs": {"type": "string"}, "label": {"type": "integer", "minimum": 0, "maximum": 239},
+            "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+            "provider": {"type": "object"},
+            "stops": {"type": "array", "maxItems": 40, "items": {"type": "object", "additionalProperties": false, "required": ["id", "label", "m"],
+              "properties": {"id": {"type": "string"}, "label": {"type": "integer", "minimum": 0, "anyOf": [{"maximum": 239}, {"const": 255}],
+                  "description": "255: a station another line of the area already names (the map prints a name once)"},
+                "m": {"type": "integer", "minimum": 0}, "pt": {"type": "integer", "minimum": 0, "maximum": 249},
+                "e": {"type": "integer"}, "n": {"type": "integer"}}}},
+            "track": {"type": "array", "maxItems": 250, "items": {"type": "array", "prefixItems": [{"type": "integer"}, {"type": "integer"}, {"type": "integer", "minimum": 0}], "minItems": 3, "maxItems": 3},
+              "description": "[e, n, m]: metres east and north of origin, metres along the track."}
+          }}},
+        "board": {"type": "array", "maxItems": 4, "items": {"type": "object", "additionalProperties": false, "required": ["id", "label"],
+          "properties": {"id": {"type": "string"}, "label": {"type": "integer", "minimum": 0, "maximum": 239}, "mode": {"type": "string"}}}},
+        "labels": {"type": "array", "maxItems": 64, "items": {"type": "string"}}
+      }
+    }
+  }
+}

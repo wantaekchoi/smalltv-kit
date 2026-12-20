@@ -1,0 +1,9 @@
+{
+    "fire": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "description": "Cellular fire, no position: a 60 x 57 grid of 4 x 4 px cells over rows 0..227 (bg shows in rows 228..239), black to red to yellow to white. Every step each cell takes the mean of the cells below it less a cooling map that scrolls up with the flames, so tongues come and go; the embers at the bottom go cold where slow noise says, and the flames lean now and then. One step every 80 ms, also before the clock is set; the same time always draws the same picture. Items listed after it draw over it. One generated background a screen: a second one draws its plain background. Theme (settings): a fire in the dark, the same in every theme.",
+      "properties": { "t": { "const": "fire" } }
+    }
+}

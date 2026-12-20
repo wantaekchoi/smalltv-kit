@@ -1,0 +1,66 @@
+# The relay as a sandboxed system service (docs/use/relay.md "격리 서비스"): it answers the home network only and, if
+# relay.py is ever broken into, reaches no account, no home directory and no home-network machine beyond the ranges allowed below.
+#   sudo install -d /opt/smalltv-relay /etc/smalltv-relay
+#   sudo cp -r relay.py model.py plan.py contract.py providers adapters /opt/smalltv-relay/          (root-owned, read-only to the service)
+#   sudo install -m 600 secrets.env /etc/smalltv-relay/       (read only through LoadCredential below)
+#   sudo cp smalltv-relay.hardened.service /etc/systemd/system/smalltv-relay.service
+#   systemctl --user disable --now smalltv-relay.service 2>/dev/null; sudo systemctl enable --now smalltv-relay
+# Set the listen address and the LAN ranges in a drop-in (docs/use/relay.md "격리 서비스"); no router port is forwarded.
+# Check: systemd-analyze security smalltv-relay   (aim for an exposure under 2)
+[Unit]
+Description=SmallTV self-hosted relay (relay.py, sandboxed)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# The listen address: RELAY_HOST, the host's LAN address when set in /etc/smalltv-relay/relay.env (RELAY_HOST=192.168.x.y),
+# every interface otherwise (the address allowance below still limits who is answered).
+Environment=RELAY_HOST=0.0.0.0
+EnvironmentFile=-/etc/smalltv-relay/relay.env
+ExecStart=/usr/bin/python3 -I /opt/smalltv-relay/relay.py serve --host ${RELAY_HOST} --port 8090 --dir /opt/smalltv-relay
+Restart=on-failure
+RestartSec=10
+
+# A throwaway user made at start: no shell, no home, no files of anyone's.
+DynamicUser=yes
+# secrets.env appears read-only at $CREDENTIALS_DIRECTORY/secrets.env (relay.py reads it from there).
+LoadCredential=secrets.env:/etc/smalltv-relay/secrets.env
+# The one writable place (/var/lib/smalltv-relay). relay.py keeps nothing on disk today; it is the working directory.
+StateDirectory=smalltv-relay
+WorkingDirectory=/var/lib/smalltv-relay
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+
+# Home network and the internet, nothing else private. IPAddressAllow wins where both match, so the allowed ranges
+# below are the home network (the device and the router's DNS); every other private, link-local and carrier range stays denied.
+# Narrow the ranges to your LAN in a drop-in: an empty IPAddressAllow= first, then IPAddressAllow=localhost and your range.
+# Public addresses are not listed: the relay must reach its upstream APIs.
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10
+IPAddressAllow=localhost 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12
+
+[Install]
+WantedBy=multi-user.target

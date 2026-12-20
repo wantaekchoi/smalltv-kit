@@ -1,0 +1,178 @@
+{
+ "name": "test-line",
+ "origin": {
+  "lat": 10.0,
+  "lon": 20.0
+ },
+ "tz": "UTC",
+ "sources": {
+  "feed": {
+   "type": "gtfs",
+   "path": "feed.zip"
+  },
+  "live": {
+   "type": "gtfs-rt",
+   "trips": "http://rt.example.invalid/trips",
+   "vehicles": "http://rt.example.invalid/vehicles",
+   "static": "feed"
+  },
+  "rx": {
+   "type": "readsb-file",
+   "path": "aircraft.json",
+   "radius_km": 30
+  }
+ },
+ "modes": {
+  "subway": {
+   "sources": [
+    "feed",
+    "live"
+   ],
+   "routes": [
+    {
+     "gtfs": "R1",
+     "name": "R1"
+    }
+   ],
+   "stops": [
+    "S3"
+   ],
+   "horizon_min": 30
+  },
+  "bus": {
+   "sources": [
+    "feed",
+    "live"
+   ],
+   "stops": [
+    "S9"
+   ],
+   "walk_m": 800,
+   "horizon_min": 30
+  },
+  "air": {
+   "sources": [
+    "rx"
+   ],
+   "radius_km": 20,
+   "alt_max_ft": 6000
+  }
+ },
+ "built": {
+  "v": 15937,
+  "routes": [
+   {
+    "mode": "subway",
+    "label": 0,
+    "color": "#0052A4",
+    "stops": [
+     {
+      "id": "S1",
+      "label": 1,
+      "m": 0,
+      "pt": 0,
+      "e": 0,
+      "n": 2224
+     },
+     {
+      "id": "S2",
+      "label": 2,
+      "m": 1112,
+      "pt": 1,
+      "e": 0,
+      "n": 1112
+     },
+     {
+      "id": "S3",
+      "label": 3,
+      "m": 2224,
+      "pt": 2,
+      "e": 0,
+      "n": 0
+     },
+     {
+      "id": "S4",
+      "label": 4,
+      "m": 3336,
+      "pt": 3,
+      "e": 0,
+      "n": -1112
+     },
+     {
+      "id": "S5",
+      "label": 5,
+      "m": 4448,
+      "pt": 4,
+      "e": 0,
+      "n": -2224
+     }
+    ],
+    "track": [
+     [
+      0,
+      2224,
+      0
+     ],
+     [
+      0,
+      1112,
+      1112
+     ],
+     [
+      0,
+      0,
+      2224
+     ],
+     [
+      0,
+      -1112,
+      3336
+     ],
+     [
+      0,
+      -2224,
+      4448
+     ],
+     [
+      0,
+      -2224,
+      4448
+     ]
+    ],
+    "gtfs": "R1"
+   },
+   {
+    "mode": "bus",
+    "gtfs": "B7",
+    "label": 7,
+    "color": "#33A02C",
+    "stops": []
+   }
+  ],
+  "board": [
+   {
+    "id": "S3",
+    "label": 3,
+    "mode": "subway"
+   },
+   {
+    "id": "S9",
+    "label": 6,
+    "mode": "bus"
+   }
+  ],
+  "labels": [
+   "R1",
+   "Alpha",
+   "Bravo",
+   "Charlie",
+   "Delta",
+   "Echo",
+   "Harbour",
+   "B7",
+   "Quay",
+   "South End",
+   "North End"
+  ]
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "msgHeader": {
+  "headerCd": "0"
+ },
+ "msgBody": {
+  "itemList": [
+   {
+    "vehId": "1",
+    "plainNo": "TEST 1001",
+    "sectOrd": "1"
+   },
+   {
+    "vehId": "2",
+    "plainNo": "TEST 1002",
+    "sectOrd": "3"
+   },
+   {
+    "vehId": "3",
+    "plainNo": "TEST 1003",
+    "sectOrd": "5"
+   }
+  ]
+ }
+}

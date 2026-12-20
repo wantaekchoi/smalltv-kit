@@ -1,0 +1,1 @@
+{"v":1,"bg":"#000000","items":[{"t":"status","y":0},{"t":"clock","x":16,"y":30,"c":"#F2F2F2","size":76},{"t":"datetemp","y":101},{"t":"rainmsg","y":132},{"t":"forecast","y":166},{"t":"companion"}]}

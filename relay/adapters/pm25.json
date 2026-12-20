@@ -1,0 +1,14 @@
+{
+  "name": "pm25",
+  "about": "PM2.5 at PLACE_LAT/PLACE_LON, now and the next 24 h (Open-Meteo air quality, no key)",
+  "url": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${PLACE_LAT}&longitude=${PLACE_LON}&current=pm2_5&hourly=pm2_5&forecast_hours=24",
+  "every": 1800,
+  "limit": 30,
+  "out": {
+    "k": "gauge",
+    "l": "PM2.5",
+    "t": {"path": "$.current.pm2_5", "dec": 0},
+    "u": "UG/M3",
+    "d": {"path": "$.current.pm2_5", "min": 0, "max": 75}
+  }
+}

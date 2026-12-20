@@ -1,0 +1,337 @@
+// The transit feature's portable part on the contract's goldens (docs/adr/0010-one-model-clean-architecture.md 2.11):
+// the area pack contract/fixtures/pack/line.pack (studio/area.py's output, checked there byte for byte) and the relay's
+// golden bundles contract/fixtures/bundle/*.json. The pack streams through PackCheck in any chunking and loads into a
+// face block; every golden bundle parses for its own version and is refused for another; vehicles move on along the
+// track, departures count down, and the two views draw. TRANSIT_PPM=<dir> writes the frames.
+#include <unity.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "bundle.h"
+#include "crc32.h"
+#include "flight_render.h"
+#include "pack.h"
+#include "screen_file.h"
+#include "transit_view.h"
+
+void setUp() {}
+void tearDown() {}
+
+static uint8_t g_pack[kPackMaxB];
+static uint32_t g_packB;
+static uint16_t full[240 * 240], band[kTilePx];
+static PackHead g_head;
+
+static uint32_t readFile(const char* path, void* out, uint32_t cap) {
+  FILE* f = fopen(path, "rb");
+  TEST_ASSERT_NOT_NULL_MESSAGE(f, path);
+  uint32_t n = (uint32_t)fread(out, 1, cap, f);
+  fclose(f);
+  return n;
+}
+static void loadPack() {
+  g_packB = readFile("contract/fixtures/pack/line.pack", g_pack, sizeof g_pack);
+  TEST_ASSERT_EQUAL_STRING("ok", packHead(g_pack, g_packB, &g_head));
+}
+// The area version the area tool wrote (contract/fixtures/area/line.json built.v).
+static uint16_t areaV() {
+  static char b[16384];
+  uint32_t n = readFile("contract/fixtures/area/line.json", b, sizeof b - 1);
+  b[n] = 0;
+  const char* p = strstr(b, "\"v\": ");
+  TEST_ASSERT_NOT_NULL(p);
+  return (uint16_t)atoi(p + 5);
+}
+static bool rows(uint8_t zoom, int16_t y, int16_t n, uint8_t* out) {
+  if (y < 0 || y + n > kMapH) return false;
+  memcpy(out, g_pack + kPackHeadB + zoom * kPackMapB + (uint32_t)y * (kMapW / 4), (size_t)n * (kMapW / 4));
+  return true;
+}
+static uint32_t g_labelsOff;
+static bool label(uint8_t id, uint8_t r0, uint8_t n, uint8_t* out) {
+  const TransitState* s = transitState();
+  uint32_t stride = (s->labelW[id] + 7) / 8;
+  memcpy(out, g_pack + g_labelsOff + transitLabelOff(*s, id) + r0 * stride, n * stride);
+  return true;
+}
+static Screen face(const char* t) {
+  Screen s;
+  char js[96];
+  snprintf(js, sizeof js, "{\"v\":1,\"bg\":\"#000000\",\"items\":[{\"t\":\"%s\"}]}", t);
+  TEST_ASSERT_EQUAL_INT((int)ScrErr::Ok, (int)screenParse(js, (uint32_t)strlen(js), &s));
+  return s;
+}
+static Frame frameAt(uint32_t ms) {
+  Frame f = {}; f.ms = ms; f.timeValid = true; f.hh = 8; f.mm = 3; f.mon = 12; f.mday = 7; f.nowUtc = 1796630600;
+  return f;
+}
+static void leave() {
+  Screen e;
+  const char* js = "{\"v\":1,\"bg\":\"#000000\",\"items\":[]}";
+  TEST_ASSERT_EQUAL_INT((int)ScrErr::Ok, (int)screenParse(js, (uint32_t)strlen(js), &e));
+  screenRender(e, frameAt(0), {0, 0, 1, 1}, band);
+}
+// What feature.cpp load() does, from the golden pack.
+static TransitState* enter(const Screen& s) {
+  leave();
+  screenRender(s, frameAt(0), {0, 0, 1, 1}, band);   // the block is taken on the first draw
+  GenHead* h = transitBlock();
+  TEST_ASSERT_NOT_NULL(h);
+  TransitState& st = *genBody<TransitState>(h);
+  memset(&st, 0, sizeof st);
+  uint32_t bits = packTables(st, g_head, g_pack + packTablesOff());
+  g_labelsOff = packTablesOff() + packTablesB(g_head);
+  TEST_ASSERT_EQUAL_UINT32(g_packB - 4, g_labelsOff + bits);   // the tables and labels are the whole file
+  st.rows = rows;
+  st.label = label;
+  h->ready = kTransitReady;
+  return &st;
+}
+static void draw(const Screen& s, const Frame& f) {
+  for (int16_t y = 0; y < 240; y += kTileRows) {
+    screenRender(s, f, {0, y, 240, kTileRows}, band);
+    memcpy(&full[y * 240], band, sizeof band);
+  }
+}
+static void ppm(const char* name) {
+  const char* dir = getenv("TRANSIT_PPM");
+  if (!dir) return;
+  char path[512];
+  snprintf(path, sizeof path, "%s/%s.ppm", dir, name);
+  FILE* fp = fopen(path, "wb");
+  if (!fp) return;
+  fprintf(fp, "P6 240 240 255\n");
+  for (int i = 0; i < 240 * 240; i++) {
+    uint16_t p = full[i];
+    uint8_t rgb[3] = {(uint8_t)((p >> 11) << 3), (uint8_t)(((p >> 5) & 63) << 2), (uint8_t)((p & 31) << 3)};
+    fwrite(rgb, 1, 3, fp);
+  }
+  fclose(fp);
+}
+static uint32_t bundle(const char* name, char* out, uint32_t cap) {
+  char path[128];
+  snprintf(path, sizeof path, "contract/fixtures/bundle/%s", name);
+  return readFile(path, out, cap);
+}
+
+// The pack streams in any chunking: the head, the size and the crc are checked as it comes.
+static void pack_streams_and_checks() {
+  loadPack();
+  TEST_ASSERT_EQUAL_UINT16(areaV(), g_head.v);
+  TEST_ASSERT_EQUAL_UINT8(2, g_head.routes);
+  TEST_ASSERT_EQUAL_UINT8(2, g_head.board);
+  const uint32_t chunks[] = {1u, 7u, 1460u, 70000u};
+  for (uint32_t chunk : chunks) {
+    PackCheck c;
+    for (uint32_t o = 0; o < g_packB; o += chunk) c.add(g_pack + o, g_packB - o < chunk ? g_packB - o : chunk);
+    PackHead h{};
+    TEST_ASSERT_EQUAL_STRING("ok", c.end(&h));
+    TEST_ASSERT_EQUAL_UINT16(g_head.v, h.v);
+  }
+  PackCheck bad;
+  g_pack[1000] ^= 1;
+  bad.add(g_pack, g_packB);
+  g_pack[1000] ^= 1;
+  PackHead h{};
+  TEST_ASSERT_EQUAL_STRING("crc", bad.end(&h));
+  PackCheck cut;
+  cut.add(g_pack, 100);
+  TEST_ASSERT_EQUAL_STRING("size", cut.end(&h));
+  uint8_t head[kPackHeadB];
+  memcpy(head, g_pack, sizeof head);
+  head[4] = 9;
+  TEST_ASSERT_EQUAL_STRING("format", packHead(head, g_packB, &h));
+}
+
+static void tables_load() {
+  loadPack();
+  TransitState& s = *enter(face("transit_map"));
+  TEST_ASSERT_EQUAL_UINT8(kTransitOk, s.err);
+  TEST_ASSERT_EQUAL_UINT8(5, s.rStopN[0]);   // R1: five stops
+  TEST_ASSERT_EQUAL_UINT8(0, s.rStopN[1]);   // B7: a board route, no track
+  TEST_ASSERT_EQUAL_UINT8(kModeSubway, s.route[0].mode);
+  for (uint8_t i = 1; i < 5; i++) TEST_ASSERT_TRUE(s.ptM[s.stop[i].pt] > s.ptM[s.stop[i - 1].pt]);
+  TEST_ASSERT_EQUAL_INT16(160, s.ptX[s.stop[2].pt]);   // Charlie is the origin: the map's centre
+  TEST_ASSERT_EQUAL_INT16(160, s.ptY[s.stop[2].pt]);
+  for (uint8_t i = 0; i < s.nLabel; i++) TEST_ASSERT_TRUE(s.labelW[i] >= 1 && s.labelW[i] <= kLabelW);
+}
+
+// Every golden bundle parses for its own version and is refused for another; the rows land in the block.
+static void goldens_parse() {
+  loadPack();
+  static char b[4096];
+  const char* names[] = {"map.json", "board.json", "empty.json", "gtfs-map.json", "gtfs-board.json", "seoul-map.json", "bus-board.json"};
+  for (const char* n : names) {
+    uint32_t len = bundle(n, b, sizeof b);
+    const char* p = strstr(b, "\"v\":");
+    uint16_t v = (uint16_t)atoi(p + 4);
+    TransitState s = {};
+    BundleOut o{};
+    FlightFix fx[kAirMax];
+    TEST_ASSERT_TRUE_MESSAGE(bundleParse(b, len, v, 100000, &s, fx, kAirMax, &o) >= 0, n);
+    TEST_ASSERT_TRUE_MESSAGE(o.nextS >= kNextMinS && o.nextS <= kNextMaxS, n);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-2, bundleParse(b, len, (uint16_t)(v + 1), 100000, &s, fx, kAirMax, &o), n);
+  }
+  TransitState s = {};
+  FlightFix fx[kAirMax];
+  BundleOut o{};
+  uint32_t len = bundle("map.json", b, sizeof b);
+  TEST_ASSERT_EQUAL_INT(5, bundleParse(b, len, 4660, 100000, &s, fx, kAirMax, &o));
+  TEST_ASSERT_EQUAL_UINT8(3, s.nVeh);
+  TEST_ASSERT_EQUAL_UINT8(2, s.nAir);
+  TEST_ASSERT_EQUAL_UINT8(2, o.fxN);
+  TEST_ASSERT_EQUAL_STRING("KAL123", fx[0].call);
+  TEST_ASSERT_EQUAL_STRING("RKPC-RKSS", fx[0].route);
+  TEST_ASSERT_EQUAL_INT32(1200, fx[0].e);
+  TEST_ASSERT_EQUAL_INT32(-3400, fx[0].n);
+  TEST_ASSERT_EQUAL_INT16(-1, fx[1].trk);
+  TEST_ASSERT_EQUAL_UINT8(kLabelText, s.veh[2].head);   // "X 9": a text slot
+  TEST_ASSERT_EQUAL_STRING("X 9", transitText(s, s.veh[2].head));
+  TEST_ASSERT_EQUAL_UINT32(88000, s.atMs);   // age 12 s
+  TEST_ASSERT_EQUAL_STRING("GTFS-RT", s.src);
+  len = bundle("board.json", b, sizeof b);
+  TEST_ASSERT_EQUAL_INT(4, bundleParse(b, len, 4660, 100000, &s, nullptr, 0, &o));
+  TEST_ASSERT_EQUAL_UINT8(4, s.nDep);
+  TEST_ASSERT_EQUAL_UINT8(1, s.nText);   // "N12"
+  TEST_ASSERT_EQUAL_UINT8(kFlagLive | kFlagCancel, s.dep[3].flags);
+  // a cut body: refused, and no half-written rows stay
+  TEST_ASSERT_EQUAL_INT(-1, bundleParse(b, len - 9, 4660, 100000, &s, nullptr, 0, &o));
+  TEST_ASSERT_EQUAL_UINT8(0, s.nDep);
+  TEST_ASSERT_EQUAL_INT(-1, bundleParse("[1,2]", 5, 4660, 0, &s, nullptr, 0, &o));
+  TEST_ASSERT_EQUAL_INT(-1, bundleParse("{\"age\":1}", 9, 4660, 0, &s, nullptr, 0, &o));   // no v
+}
+
+// A vehicle moves on along the track from where the bundle put it; a departure counts down.
+static void vehicles_move_departures_count() {
+  loadPack();
+  static char b[4096];
+  TransitState& s = *enter(face("transit_map"));
+  uint32_t len = bundle("gtfs-map.json", b, sizeof b);
+  BundleOut o{};
+  TEST_ASSERT_TRUE(bundleParse(b, len, g_head.v, 50000, &s, nullptr, 0, &o) > 0);
+  TEST_ASSERT_EQUAL_UINT8(2, s.nVeh);
+  const Vehicle& v = s.veh[0];   // southbound, Bravo -> Charlie, 153/255, 100 s to go
+  int32_t x0, y0, x1, y1, dx, dy;
+  TEST_ASSERT_TRUE(transitPos(s, v, 50000, &x0, &y0, &dx, &dy));
+  TEST_ASSERT_TRUE(dy > 0);   // heading south: down the map
+  TEST_ASSERT_TRUE(transitPos(s, v, 100000, &x1, &y1));
+  TEST_ASSERT_TRUE(y1 > y0);
+  TEST_ASSERT_TRUE(transitPos(s, v, 500000, &x1, &y1));
+  TEST_ASSERT_EQUAL_INT32(s.ptY[s.stop[2].pt], y1);   // there, and it stays
+  len = bundle("gtfs-board.json", b, sizeof b);
+  TEST_ASSERT_TRUE(bundleParse(b, len, g_head.v, 50000, &s, nullptr, 0, &o) > 0);
+  TEST_ASSERT_EQUAL_INT32(130, transitLeftS(s, s.dep[0], 50000));
+  TEST_ASSERT_EQUAL_INT32(100, transitLeftS(s, s.dep[0], 80000));
+  TEST_ASSERT_EQUAL_INT32(640, transitLeftS(s, s.dep[2], 50000));   // 700 s, a minute early
+}
+
+static uint32_t count(uint16_t c, Rect r) {
+  uint32_t n = 0;
+  for (int y = r.y; y < r.y + r.h; y++)
+    for (int x = r.x; x < r.x + r.w; x++) n += full[y * 240 + x] == c;
+  return n;
+}
+
+// The two views draw: the map with the route's colour on the vehicles, the board's rows with the route's bar.
+static void views_draw() {
+  loadPack();
+  static char b[4096];
+  for (uint8_t th = 0; th < 2; th++) {
+    uiTheme(th ? kThemeLight : kThemeDark);
+    Screen m = face("transit_map");
+    TransitState& s = *enter(m);
+    uint32_t len = bundle("gtfs-map.json", b, sizeof b);
+    BundleOut o{};
+    TEST_ASSERT_TRUE(bundleParse(b, len, g_head.v, 0, &s, nullptr, 0, &o) > 0);
+    draw(m, frameAt(1000));
+    ppm(th ? "map_light" : "map_dark");
+    uint16_t c = th ? s.route[0].light : s.route[0].dark;
+    TEST_ASSERT_TRUE(count(c, {0, 20, 240, 190}) > 20);   // the live vehicle's dot
+    Screen bd = face("board");
+    TransitState& t = *enter(bd);
+    len = bundle("gtfs-board.json", b, sizeof b);
+    TEST_ASSERT_TRUE(bundleParse(b, len, g_head.v, 0, &t, nullptr, 0, &o) > 0);
+    draw(bd, frameAt(1000));
+    ppm(th ? "board_light" : "board_dark");
+    TEST_ASSERT_TRUE(count(th ? t.route[0].light : t.route[0].dark, {6, 20, 4, 190}) >= 16 * 5);   // a bar a row
+    TEST_ASSERT_TRUE(count(th ? t.route[1].light : t.route[1].dark, {6, 20, 4, 190}) >= 16 * 2);
+  }
+  uiTheme(kThemeNone);
+  leave();
+}
+
+// A frame's whole second just before the bundle came (atMs 5500, the frame at 5600 counts from 5000): no wrap.
+static void countdown_before_the_bundle() {
+  TransitState s = {};
+  s.atMs = 5500;
+  Departure d = {0, 0, 0, kFlagLive, 100, 0};
+  TEST_ASSERT_EQUAL_INT32(100, transitLeftS(s, d, 5600 / 1000 * 1000));
+  TEST_ASSERT_EQUAL_INT32(99, transitLeftS(s, d, 6600));
+}
+
+// An unknown key's value nested deeper than a bundle ever is: refused, no deep recursion.
+static void deep_nesting_refused() {
+  static char b[2200];
+  int n = 0;
+  n += snprintf(b, sizeof b, "{\"v\":1,\"x\":");
+  for (int i = 0; i < 1000; i++) b[n++] = '[';
+  for (int i = 0; i < 1000; i++) b[n++] = ']';
+  b[n++] = '}';
+  TransitState s = {};
+  BundleOut o{};
+  TEST_ASSERT_EQUAL_INT(-1, bundleParse(b, (uint32_t)n, 1, 0, &s, nullptr, 0, &o));
+  TEST_ASSERT_EQUAL_INT(0, bundleParse("{\"v\":1,\"x\":[[[1]]]}", 21, 1, 0, &s, nullptr, 0, &o));   // three deep is fine
+}
+
+// Aircraft on the map view: the bundle's air rows projected onto the near map (25 m/px, the origin at its centre),
+// moved on along their track for at most kAirDrMs, off the map refused; the one inside the window is drawn with its
+// callsign (a text slot), in its altitude colour.
+static void aircraft_on_the_map() {
+  loadPack();
+  char b[400];
+  int n = snprintf(b, sizeof b, "{\"v\":%u,\"age\":0,\"next\":30,\"air\":[[1000,500,3000,180,90,\"TST1\",\"\"],"
+                   "[-1000,-4500,3000,180,90,\"FAR1\",\"\"],[0,0,3000,10,0,\"\",\"\"],[300,300,3000,200,-1,\"\",\"\"]]}", g_head.v);
+  Screen m = face("transit_map");
+  TransitState& s = *enter(m);
+  BundleOut o{};
+  TEST_ASSERT_EQUAL_INT(4, bundleParse(b, (uint32_t)n, g_head.v, 0, &s, nullptr, 0, &o));
+  TEST_ASSERT_EQUAL_UINT8(4, s.nAir);
+  TEST_ASSERT_EQUAL_STRING("TST1", transitText(s, s.air[0].head));
+  TEST_ASSERT_EQUAL_UINT8(kLabelNone, s.air[2].head);   // no callsign: no label
+  int32_t x, y;
+  TEST_ASSERT_TRUE(transitAirPos(s, s.air[0], 0, &x, &y));
+  TEST_ASSERT_EQUAL_INT32(160 + 40, x);   // 1,000 m east
+  TEST_ASSERT_EQUAL_INT32(160 - 20, y);   // 500 m north
+  TEST_ASSERT_TRUE(transitAirPos(s, s.air[0], 10000, &x, &y));
+  TEST_ASSERT_EQUAL_INT32(160 + 77, x);   // 180 kt east for 10 s: 926 m more
+  TEST_ASSERT_FALSE(transitAirPos(s, s.air[0], 60000, &x, &y));   // 6.6 km east: off the near map
+  TEST_ASSERT_FALSE(transitAirPos(s, s.air[1], 0, &x, &y));       // 4.5 km south: off it
+  int32_t y2;
+  TEST_ASSERT_TRUE(transitAirPos(s, s.air[2], kAirDrMs, &x, &y));
+  TEST_ASSERT_TRUE(transitAirPos(s, s.air[2], kAirDrMs * 5, &x, &y2));
+  TEST_ASSERT_EQUAL_INT32(160 - 25, y);   // 10 kt north for 120 s: 617 m, then it stops
+  TEST_ASSERT_EQUAL_INT32(y, y2);
+  TEST_ASSERT_TRUE(transitAirPos(s, s.air[3], 60000, &x, &y));   // no track: it stays
+  TEST_ASSERT_EQUAL_INT32(160 + 12, x);
+  // the window shows near-map x 40..279, y 65..254 from screen (0, 20): TST1 at screen (160, 95)
+  draw(m, frameAt(0));
+  ppm("map_air");
+  const uint16_t c = flightAltColor(3000, false);
+  TEST_ASSERT_TRUE(count(c, {150, 85, 21, 21}) > 10);   // the icon
+  TEST_ASSERT_TRUE(count(c, {170, 87, 50, 16}) > 10);   // its callsign to the right
+  TEST_ASSERT_EQUAL_UINT32(0, count(c, {0, 200, 240, 10}));   // FAR1 is not drawn at the window's edge
+  leave();
+}
+
+int main() {
+  UNITY_BEGIN();
+  RUN_TEST(pack_streams_and_checks);
+  RUN_TEST(tables_load);
+  RUN_TEST(goldens_parse);
+  RUN_TEST(vehicles_move_departures_count);
+  RUN_TEST(views_draw);
+  RUN_TEST(countdown_before_the_bundle);
+  RUN_TEST(deep_nesting_refused);
+  RUN_TEST(aircraft_on_the_map);
+  return UNITY_END();
+}

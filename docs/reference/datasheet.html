@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmallTV 데이터시트</title>
+<meta name="description" content="smalltv-kit 두 보드(GeekMagic Ultra, JUZIPi SD Pro)의 핀맵·부트·플래시·RAM·주변장치 정리">
+<style>
+:root{--bg:#f7f6f2;--paper:#ffffff;--ink:#1d2230;--muted:#5b6475;--line:#d9d6cc;--head:#22304a;--accent:#b4441c;
+--spi:#2f6fb3;--ctl:#7a4bb0;--strap:#c0392b;--flash:#8a6d1f;--pwr:#3d7a46;--na:#8b929e;
+--s-boot:#6b7a99;--s-app:#2f6fb3;--s-free:#e6e3da;--s-ota:#d9902f;--s-fs:#3d8a6a;--s-set:#7a4bb0;--s-ledger:#c0392b;--s-eeprom:#a07a2a;--s-sdk:#55606f;
+--mod:#2b3140;--modt:#e9ecf2;--seg-t:#ffffff;--code:#efece4;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--paper:#1b1f27;--ink:#e3e6ec;--muted:#9aa3b2;--line:#323846;--head:#c9d6ee;--accent:#f08a5d;
+--spi:#6aa6e8;--ctl:#b08ae0;--strap:#f07467;--flash:#d6b25a;--pwr:#7cc489;--na:#7d8592;
+--s-free:#2a2f3a;--mod:#0e1015;--modt:#cfd5e0;--code:#252a34;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171d;--paper:#1b1f27;--ink:#e3e6ec;--muted:#9aa3b2;--line:#323846;--head:#c9d6ee;--accent:#f08a5d;
+--spi:#6aa6e8;--ctl:#b08ae0;--strap:#f07467;--flash:#d6b25a;--pwr:#7cc489;--na:#7d8592;--s-free:#2a2f3a;--mod:#0e1015;--modt:#cfd5e0;--code:#252a34;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:16px}
+header.top{border-bottom:3px solid var(--head);padding-bottom:10px;margin-bottom:8px}
+header.top .kicker{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:26px;margin:6px 0 2px;color:var(--head);letter-spacing:-.01em}
+h2{font-size:18px;margin:34px 0 10px;color:var(--head);border-bottom:1px solid var(--line);padding-bottom:6px}
+h2 .no{font-family:ui-monospace,Menlo,monospace;color:var(--accent);margin-right:8px}
+h3{font-size:15px;margin:18px 0 6px;color:var(--head)}
+p{margin:6px 0}
+.sub{color:var(--muted);font-size:13px;margin:0}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+code{background:var(--code);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:10px 0 0}
+nav.toc a{color:var(--accent);text-decoration:none}
+a{color:var(--accent)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:10px 0}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--paper)}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:color-mix(in srgb,var(--head) 10%,var(--paper));font-weight:600;white-space:nowrap}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.mono{white-space:nowrap}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.kv>*,.two>*{min-width:0}
+.kv dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:13.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px}
+.src{font-size:12px;color:var(--muted);margin:6px 0 0;border-top:1px dashed var(--line);padding-top:6px;overflow-wrap:anywhere}
+.tag{display:inline-block;font:600 10.5px/1.5 ui-monospace,Menlo,monospace;padding:0 5px;border-radius:3px;margin-left:4px;vertical-align:1px}
+.tag.m{background:color-mix(in srgb,var(--pwr) 22%,transparent);color:var(--pwr)}
+.tag.d{background:color-mix(in srgb,var(--spi) 18%,transparent);color:var(--spi)}
+.tag.b{background:color-mix(in srgb,var(--ctl) 18%,transparent);color:var(--ctl)}
+.note{font-size:13px;color:var(--muted)}
+.warn{border-left:3px solid var(--strap);padding:4px 10px;background:color-mix(in srgb,var(--strap) 7%,var(--paper));font-size:13.5px}
+svg{display:block;height:auto;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+svg.pins{width:100%;min-width:620px}
+svg.bar{width:100%;min-width:560px}
+svg.flow{width:100%;min-width:420px;max-width:520px;margin:0 auto}
+.t-mod{fill:var(--modt);font-size:13px}.t-mod.b{font-size:18px;font-weight:700}
+.t-sub{fill:var(--muted);font-size:11.5px}.t-sub.k{fill:var(--ink)}.t-pin.in{fill:var(--modt);font-size:11.5px}
+.t-pin{fill:var(--ink);font:12px ui-monospace,Menlo,monospace}.t-pin.sm{font-size:11px;fill:var(--muted)}.t-pin.xs{font-size:10.5px;fill:var(--ink)}
+.t-use{fill:var(--ink);font-size:13px}.t-use.b{font-weight:700}
+.t-seg{fill:var(--seg-t);font-size:12px;font-weight:600;pointer-events:none}
+.mod{fill:var(--mod);stroke:var(--line)}
+.ant{fill:none;stroke:var(--modt);stroke-opacity:.35}.antline{fill:none;stroke:var(--flash);stroke-width:2}
+.can{fill:none;stroke:var(--modt);stroke-opacity:.55;stroke-dasharray:4 3}
+.lead{stroke:var(--muted);stroke-width:1}
+.pad{stroke:none}
+.pad.spi,.sw.spi{fill:var(--spi);background:var(--spi)}.t-use.spi{fill:var(--spi)}
+.pad.ctl{fill:var(--ctl)}.t-use.ctl{fill:var(--ctl)}
+.pad.strap{fill:var(--strap)}.t-use.strap{fill:var(--strap)}
+.pad.flash{fill:var(--flash)}.t-use.flash{fill:var(--flash)}
+.pad.pwr{fill:var(--pwr)}.t-use.pwr{fill:var(--pwr)}
+.pad.na{fill:var(--na)}.t-use.na{fill:var(--na)}
+.seg{stroke:var(--paper);stroke-width:1}
+.seg.boot{fill:var(--s-boot)}.seg.app{fill:var(--s-app)}.seg.free{fill:var(--s-free)}.seg.ota{fill:var(--s-ota)}.seg.fs{fill:var(--s-fs)}
+.seg.set{fill:var(--s-set)}.seg.ledger{fill:var(--s-ledger)}.seg.eeprom{fill:var(--s-eeprom)}.seg.sdk{fill:var(--s-sdk)}
+.seg.free + text,.t-seg.dk{fill:var(--ink)}
+.zoom{fill:none;stroke:var(--muted);stroke-dasharray:3 3}
+.gate{stroke:var(--strap);stroke-width:2;stroke-dasharray:4 2}.gatet{fill:var(--strap);font-size:12px}
+.nd{fill:var(--paper);stroke:var(--head);stroke-width:1.3}.nd.rec{stroke:var(--strap);stroke-width:2}
+.dec{fill:var(--paper);stroke:var(--accent);stroke-width:1.5}
+.ar{fill:none;stroke:var(--muted);stroke-width:1.4}.arh{fill:var(--muted)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+.sw.boot{background:var(--s-boot)}.sw.app{background:var(--s-app)}.sw.free{background:var(--s-free);outline:1px solid var(--line)}.sw.ota{background:var(--s-ota)}
+.sw.fs{background:var(--s-fs)}.sw.set{background:var(--s-set)}.sw.ledger{background:var(--s-ledger)}.sw.eeprom{background:var(--s-eeprom)}.sw.sdk{background:var(--s-sdk)}
+footer{margin:40px 0 20px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+@media (max-width:480px){h1{font-size:22px}body{font-size:14.5px}table{font-size:12.5px}th,td{padding:5px 6px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div class="kicker">smalltv-kit · Board Datasheet</div>
+<h1>SmallTV 데이터시트</h1>
+<p class="sub">GeekMagic SmallTV-Ultra (<code>geekmagic_ultra</code>) · JUZIPi-tech SD Pro (<code>juzipi_sdpro</code>) — 2026-11-18 기준</p>
+<p class="sub">표시: <span class="tag m">실측</span> 기기에서 잰 값 (.66 = Ultra, .93 = SD Pro) · <span class="tag b">빌드</span> 로컬 빌드 산출물에서 뽑은 값 · <span class="tag d">문서</span> 저장소 문서·소스·데이터시트 값</p>
+<nav class="toc"><a href="#overview">1 개요</a><a href="#pins">2 핀맵</a><a href="#boot">3 부트</a><a href="#flash">4 플래시</a><a href="#ram">5 RAM</a><a href="#periph">6 주변장치·API</a></nav>
+</header>
+
+<section id="overview"><h2><span class="no">1</span>개요</h2>
+<div class="kv">
+<div class="card"><dl>
+<dt>SoC</dt><dd>ESP8266EX (Tensilica L106) on ESP-12F 모듈 <span class="tag d">문서</span></dd>
+<dt>CPU 클럭</dt><dd>160 MHz (<code>board_build.f_cpu</code>) <span class="tag d">문서</span></dd>
+<dt>플래시</dt><dd>4 MB SPI, dio 모드 <span class="tag d">문서</span></dd>
+<dt>RAM</dt><dd>DRAM 80 KB · IRAM 32 KB · PSRAM 없음 <span class="tag d">문서</span></dd>
+<dt>무선</dt><dd>Wi-Fi 2.4 GHz 802.11 b/g/n · 두 기기 모두 <code>phy</code> = 3 (n) <span class="tag m">실측</span></dd>
+<dt>공급전압</dt><dd>3.3 V (칩 허용 2.5–3.6 V) <span class="tag d">문서</span> · <code>vcc</code> 3,499 mV (두 기기) <span class="tag m">실측</span></dd>
+</dl></div>
+<div class="card"><dl>
+<dt>화면</dt><dd>ST7789 240×240 IPS, SPI 쓰기 전용 (MISO 없음), RGB565 (COLMOD 0x55), MADCTL 0x00, INVON <span class="tag d">문서</span></dd>
+<dt>보이는 영역</dt><dd>Ultra: 240 열 × 230 행 (232–239 행 가려짐, 자 화면으로 잼 2026-11-05) <span class="tag m">실측</span> · SD Pro: 재지 않음</dd>
+<dt>전원 입력</dt><dd>USB-C, <b>전원 전용</b>. USB-시리얼 없음 — Mac 에 USB 장치가 안 보임 (소유자 확인 2026-11-18) <span class="tag m">실측</span></dd>
+<dt>시리얼</dt><dd>없다고 전제. 복구는 무선 (§3)</dd>
+<dt>FS 배치</dt><dd>두 보드 모두 4m2m (FS 2,016 KB) — SD Pro 는 ADR-0006 부터</dd>
+</dl></div>
+</div>
+<p class="src"><b>출처</b> <code>platformio.ini:15-20</code> · <code>docs/reference/hardware.md:18</code> · <code>docs/reference/hardware.md:65</code> · <code>boards/juzipi_sdpro/board.h:4-6</code> · <code>src/display/st7789.cpp:19-20,57-60</code> · <code>docs/reference/memory-map.md:26-30</code> · /api/diag phy·vcc (.66·.93, 2026-11-18)</p>
+</section>
+
+<section id="pins"><h2><span class="no">2</span>핀맵</h2>
+<p>화면 DC·RST·BL 은 두 보드가 같다 (<code>DisplayDefaults</code>: DC 0, RST 2, BL 5). 다른 것은 <b>CS 하나</b>: Ultra 는 CS 선이 없고 GPIO15 를 건드리지 않으며, SD Pro 는 GPIO15 가 CS 라 LOW 로 고정한다.</p>
+<div class="card scroll"><svg viewBox="0 0 760 660" class="pins" role="img" aria-labelledby="pinT"><title id="pinT">ESP-12F 핀 배치와 보드별 용도</title>
+<rect x="280" y="70" width="200" height="480" rx="6" class="mod"/>
+<rect x="294" y="82" width="172" height="70" rx="3" class="ant"/>
+<path d="M310 130 h20 v-30 h20 v30 h20 v-30 h20 v30 h20 v-30 h20 v30" class="antline"/>
+<text x="380.0" y="175" class="t-mod" text-anchor="middle">안테나</text>
+<text x="380.0" y="285" class="t-mod b" text-anchor="middle">ESP-12F</text>
+<text x="380.0" y="305" class="t-mod" text-anchor="middle">ESP8266EX</text>
+<text x="380.0" y="323" class="t-mod" text-anchor="middle">4 MB SPI flash</text>
+<rect x="266" y="183" width="14" height="14" class="pad pwr"/>
+<text x="286" y="194" class="t-pin in">RST</text>
+<line x1="266" y1="190" x2="240" y2="190" class="lead"/>
+<text x="234" y="194" text-anchor="end" class="t-use pwr">모듈 리셋</text>
+<rect x="266" y="227" width="14" height="14" class="pad na"/>
+<text x="286" y="238" class="t-pin in">ADC</text>
+<line x1="266" y1="234" x2="240" y2="234" class="lead"/>
+<text x="234" y="238" text-anchor="end" class="t-use na">읽지 않음 (ADC=VCC 모드)</text>
+<rect x="266" y="271" width="14" height="14" class="pad pwr"/>
+<text x="286" y="282" class="t-pin in">EN</text>
+<line x1="266" y1="278" x2="240" y2="278" class="lead"/>
+<text x="234" y="282" text-anchor="end" class="t-use pwr">모듈 enable</text>
+<rect x="266" y="315" width="14" height="14" class="pad na"/>
+<text x="286" y="326" class="t-pin in">GPIO16</text>
+<line x1="266" y1="322" x2="240" y2="322" class="lead"/>
+<text x="234" y="326" text-anchor="end" class="t-use na">미사용</text>
+<rect x="266" y="359" width="14" height="14" class="pad spi"/>
+<text x="286" y="370" class="t-pin in">GPIO14</text>
+<line x1="266" y1="366" x2="240" y2="366" class="lead"/>
+<text x="234" y="370" text-anchor="end" class="t-use spi">HSPI SCK</text>
+<rect x="266" y="403" width="14" height="14" class="pad spi"/>
+<text x="286" y="414" class="t-pin in">GPIO12</text>
+<line x1="266" y1="410" x2="240" y2="410" class="lead"/>
+<text x="234" y="414" text-anchor="end" class="t-use spi">HSPI MISO · 연결 없음</text>
+<rect x="266" y="447" width="14" height="14" class="pad spi"/>
+<text x="286" y="458" class="t-pin in">GPIO13</text>
+<line x1="266" y1="454" x2="240" y2="454" class="lead"/>
+<text x="234" y="458" text-anchor="end" class="t-use spi">HSPI MOSI</text>
+<rect x="266" y="491" width="14" height="14" class="pad pwr"/>
+<text x="286" y="502" class="t-pin in">VCC</text>
+<line x1="266" y1="498" x2="240" y2="498" class="lead"/>
+<text x="234" y="502" text-anchor="end" class="t-use pwr">3.3 V</text>
+<rect x="480" y="183" width="14" height="14" class="pad na"/>
+<text x="474" y="194" text-anchor="end" class="t-pin in">GPIO1 TXD0</text>
+<line x1="494" y1="190" x2="520" y2="190" class="lead"/>
+<text x="526" y="194" class="t-use na">UART0 · 미사용</text>
+<rect x="480" y="227" width="14" height="14" class="pad na"/>
+<text x="474" y="238" text-anchor="end" class="t-pin in">GPIO3 RXD0</text>
+<line x1="494" y1="234" x2="520" y2="234" class="lead"/>
+<text x="526" y="238" class="t-use na">UART0 · 미사용</text>
+<rect x="480" y="271" width="14" height="14" class="pad ctl"/>
+<text x="474" y="282" text-anchor="end" class="t-pin in">GPIO5</text>
+<line x1="494" y1="278" x2="520" y2="278" class="lead"/>
+<text x="526" y="282" class="t-use ctl">BL · active-low PWM</text>
+<rect x="480" y="315" width="14" height="14" class="pad na"/>
+<text x="474" y="326" text-anchor="end" class="t-pin in">GPIO4</text>
+<line x1="494" y1="322" x2="520" y2="322" class="lead"/>
+<text x="526" y="319" class="t-use na">U: 미사용 (버튼 1건 보고)</text>
+<text x="526" y="335" class="t-use na">SD: 미사용</text>
+<rect x="480" y="359" width="14" height="14" class="pad strap"/>
+<text x="474" y="370" text-anchor="end" class="t-pin in">GPIO0</text>
+<line x1="494" y1="366" x2="520" y2="366" class="lead"/>
+<text x="526" y="370" class="t-use strap">DC · 스트랩 HIGH</text>
+<rect x="480" y="403" width="14" height="14" class="pad strap"/>
+<text x="474" y="414" text-anchor="end" class="t-pin in">GPIO2</text>
+<line x1="494" y1="410" x2="520" y2="410" class="lead"/>
+<text x="526" y="414" class="t-use strap">RST · 스트랩 HIGH</text>
+<rect x="480" y="447" width="14" height="14" class="pad strap"/>
+<text x="474" y="458" text-anchor="end" class="t-pin in">GPIO15</text>
+<line x1="494" y1="454" x2="520" y2="454" class="lead"/>
+<text x="526" y="451" class="t-use strap">U: 손대지 않음 · 스트랩 LOW</text>
+<text x="526" y="467" class="t-use strap">SD: CS · LOW 고정 · 스트랩</text>
+<rect x="480" y="491" width="14" height="14" class="pad pwr"/>
+<text x="474" y="502" text-anchor="end" class="t-pin in">GND</text>
+<line x1="494" y1="498" x2="520" y2="498" class="lead"/>
+<text x="526" y="502" class="t-use pwr">GND</text>
+<rect x="288.0" y="550" width="14" height="14" class="pad flash"/>
+<text x="295.0" y="540" text-anchor="middle" class="t-pin in">11</text>
+<rect x="322.0" y="550" width="14" height="14" class="pad flash"/>
+<text x="329.0" y="540" text-anchor="middle" class="t-pin in">7</text>
+<rect x="356.0" y="550" width="14" height="14" class="pad flash"/>
+<text x="363.0" y="540" text-anchor="middle" class="t-pin in">9</text>
+<rect x="390.0" y="550" width="14" height="14" class="pad flash"/>
+<text x="397.0" y="540" text-anchor="middle" class="t-pin in">10</text>
+<rect x="424.0" y="550" width="14" height="14" class="pad flash"/>
+<text x="431.0" y="540" text-anchor="middle" class="t-pin in">8</text>
+<rect x="458.0" y="550" width="14" height="14" class="pad flash"/>
+<text x="465.0" y="540" text-anchor="middle" class="t-pin in">6</text>
+<text x="380.0" y="590" text-anchor="middle" class="t-use flash">GPIO6–11: 플래시 버스 (dio) · 사용 금지</text>
+<rect x="20" y="626" width="12" height="12" class="pad spi"/><text x="38" y="636" class="t-use">HSPI</text>
+<rect x="114" y="626" width="12" height="12" class="pad ctl"/><text x="132" y="636" class="t-use">화면 제어</text>
+<rect x="221" y="626" width="12" height="12" class="pad strap"/><text x="239" y="636" class="t-use">부트 스트랩</text>
+<rect x="341" y="626" width="12" height="12" class="pad flash"/><text x="359" y="636" class="t-use">플래시 예약</text>
+<rect x="461" y="626" width="12" height="12" class="pad pwr"/><text x="479" y="636" class="t-use">전원·리셋</text>
+<rect x="568" y="626" width="12" height="12" class="pad na"/><text x="586" y="636" class="t-use">미사용</text>
+<text x="20" y="28" class="t-use">U = GeekMagic Ultra · SD = JUZIPi SD Pro · 한 줄이면 두 보드 같음</text>
+</svg></div>
+<p class="note">모듈 그림의 물리 핀 순서는 ESP-12F 의 통상 배치다 (저장소에 근거 없음, 케이스를 열어 확인하지 않음). GPIO 번호와 용도는 아래 출처에서 왔다.</p>
+<div class=scroll><table style='min-width:760px'><thead><tr><th>핀</th><th>GeekMagic Ultra</th><th>JUZIPi SD Pro</th><th>방향 · 레벨</th><th>메모</th></tr></thead><tbody><tr><td class=mono><span class='sw' style='background:var(--strap)'></span>GPIO0</td><td>화면 DC</td><td>화면 DC</td><td>출력 · 유휴 HIGH (명령 바이트 동안만 LOW)</td><td>부트 스트랩: 리셋 때 HIGH 여야 플래시 부팅. <code>bootPinsHigh()</code> 가 부팅 첫 동작과 크래시 콜백에서 HIGH 로 잡는다</td></tr><tr><td class=mono><span class='sw' style='background:var(--strap)'></span>GPIO2</td><td>화면 RST</td><td>화면 RST</td><td>출력 · HIGH (초기화 때 LOW 1 ms)</td><td>부트 스트랩 HIGH. 스톡 펌웨어 리셋 펄스 5/20/150 ms (두 보드 모두)</td></tr><tr><td class=mono><span class='sw' style='background:var(--strap)'></span>GPIO15</td><td>손대지 않음 (CS 선 없음, <code>kCS = -1</code>)</td><td>화면 CS · 출력 LOW 고정 (<code>kCS = 15</code>)</td><td>LOW</td><td>부트 스트랩: 리셋 때 LOW. Ultra 스톡은 출력 LOW 로 구동했다. SD Pro 는 화면이 유일한 SPI 장치라 늘 선택, LOW 가 스트랩 레벨과도 같다</td></tr><tr><td class=mono><span class='sw' style='background:var(--spi)'></span>GPIO14</td><td>HSPI SCK → 화면 SCL</td><td>같음</td><td>출력 · SPI MODE3 (SCK 유휴 HIGH)</td><td>칩이 정한 핀. 40 MHz</td></tr><tr><td class=mono><span class='sw' style='background:var(--spi)'></span>GPIO13</td><td>HSPI MOSI → 화면 SDA</td><td>같음</td><td>출력</td><td>칩이 정한 핀</td></tr><tr><td class=mono><span class='sw' style='background:var(--spi)'></span>GPIO12</td><td>HSPI MISO · 연결 없음</td><td>같음</td><td><code>SPI.begin()</code> 이 가져감</td><td>화면을 읽을 수 없다. CS 가 없는 Ultra 는 비트 동기가 어긋나면 RST 로만 다시 맞춘다</td></tr><tr><td class=mono><span class='sw' style='background:var(--ctl)'></span>GPIO5</td><td>백라이트</td><td>백라이트</td><td>출력 · <b>active-low</b> · PWM 1 kHz</td><td>LOW = 켜짐. <code>analogWrite(kBL, 255 - level)</code>. 부팅 직후 HIGH(꺼짐), 화면을 지운 뒤 160/255 로 켠다</td></tr><tr><td class=mono><span class='sw' style='background:var(--na)'></span>GPIO4</td><td>미사용 (버튼이라는 보고 1건, 미확인)</td><td>미사용 (근거 없음)</td><td>펌웨어가 구동하지 않음</td><td></td></tr><tr><td class=mono><span class='sw' style='background:var(--na)'></span>GPIO16</td><td>미사용</td><td>미사용</td><td>펌웨어가 구동하지 않음</td><td>출력은 되지만 인터럽트·내부 풀업 없음 (<code>example_generic</code> 의 CS 로만 씀)</td></tr><tr><td class=mono><span class='sw' style='background:var(--na)'></span>GPIO1 / 3</td><td>UART0 TX / RX · 미사용</td><td>같음</td><td>펌웨어가 쓰지 않음 (<code>Serial</code> 없음)</td><td>USB-C 는 전원만, USB-시리얼 칩 없음 → 시리얼 접근 없다고 전제</td></tr><tr><td class=mono><span class='sw' style='background:var(--na)'></span>ADC (TOUT)</td><td>읽지 않음</td><td>같음</td><td><code>ADC_MODE(ADC_VCC)</code></td><td>ADC 가 핀 대신 칩 공급전압을 잰다 (<code>/api/diag vcc</code>)</td></tr><tr><td class=mono><span class='sw' style='background:var(--flash)'></span>GPIO6–11</td><td>SPI 플래시 버스</td><td>같음</td><td>사용 금지</td><td>플래시 모드 dio</td></tr><tr><td class=mono><span class='sw' style='background:var(--pwr)'></span>RST · EN</td><td>모듈 리셋 · enable</td><td>같음</td><td>펌웨어 관여 없음</td><td></td></tr></tbody></table></div>
+<div class="warn" style="margin-top:10px">GPIO0 (DC) 이 소프트 재시작 동안 LOW 로 남으면 UART 다운로드 모드로 빠질 수 있고, 시리얼이 없으니 전원을 다시 넣는 것밖에 방법이 없다. 그래서 DC 는 유휴 HIGH, 부팅 첫 동작과 크래시 콜백에서 GPIO0·2 를 HIGH 로 잡고, GPIO15 는 Ultra 에서 절대 구동하지 않는다.</div>
+<p class="note">Ultra 의 근거 등급: GPIO0/2/5/15 는 스톡 펌웨어 역어셈블 [D], 13/14 는 데이터시트 [S], GPIO4 버튼은 커뮤니티 단일 보고 [C]. SD Pro 의 핀은 판매자 이미지 <code>SDPro_V1.0.6</code> 의 TFT_eSPI 초기화를 정적 역어셈블해 얻었다 (실행 안 함).</p>
+<p class="src"><b>출처</b> <code>boards/geekmagic_ultra/board.h:8</code> · <code>boards/juzipi_sdpro/board.h:4-6,14</code> · <code>src/board_api.h:12-14</code> · <code>docs/reference/hardware.md:22-34,38</code> · <code>src/boot/boot_pins.h:2-4</code> · <code>src/boot/boot_pins.cpp:5-17</code> · <code>src/display/st7789.cpp:24-26,48-55,67-72</code> · <code>src/app/normal.cpp:39</code> · <code>docs/make/porting.md:23,26</code> · <code>platformio.ini:16</code></p>
+</section>
+
+<section id="boot"><h2><span class="no">3</span>부트</h2>
+<div class="two">
+<div>
+<h3>스트랩 핀</h3>
+<div class="scroll"><table><thead><tr><th>모드</th><th>GPIO15</th><th>GPIO0</th><th>GPIO2</th></tr></thead><tbody>
+<tr><td>플래시 부팅 (정상)</td><td>0 (LOW)</td><td>1 (HIGH)</td><td>1 (HIGH)</td></tr>
+<tr><td>UART 다운로드</td><td>0 (LOW)</td><td>0 (LOW)</td><td>1 (HIGH)</td></tr>
+</tbody></table></div>
+<p class="note">두 기기의 <code>/api/diag strap</code> (GPI &gt;&gt; 16) = 57347 = <code>0xE003</code> <span class="tag m">실측</span>. 아래 3비트 <code>011</code> 은 (GPIO15, GPIO0, GPIO2) = (0, 1, 1), 플래시 부팅이다 (비트 해석은 esptool 의 boot mode 표기를 따른 것, 저장소에 해석 근거는 없음).</p>
+<h3>리셋 원인 (SDK <code>rst_info.reason</code>)</h3>
+<div class="scroll"><table><thead><tr><th>값</th><th>이름</th><th>뜻</th></tr></thead><tbody>
+<tr><td class=num>0</td><td class=mono>REASON_DEFAULT_RST</td><td>전원 켜짐 (Power On)</td></tr>
+<tr><td class=num>1</td><td class=mono>REASON_WDT_RST</td><td>하드웨어 워치독</td></tr>
+<tr><td class=num>2</td><td class=mono>REASON_EXCEPTION_RST</td><td>예외 (<code>/api/diag exc</code> 에 cause·epc1 남음)</td></tr>
+<tr><td class=num>3</td><td class=mono>REASON_SOFT_WDT_RST</td><td>소프트웨어 워치독</td></tr>
+<tr><td class=num>4</td><td class=mono>REASON_SOFT_RESTART</td><td>소프트 재시작 (<code>ESP.restart</code>, OTA 뒤)</td></tr>
+<tr><td class=num>5</td><td class=mono>REASON_DEEP_SLEEP_AWAKE</td><td>딥슬립에서 깸 (이 펌웨어는 안 씀)</td></tr>
+<tr><td class=num>6</td><td class=mono>REASON_EXT_SYS_RST</td><td>외부 리셋 (RST 핀)</td></tr>
+</tbody></table></div>
+<p class="note"><b>브라운아웃 코드는 없다.</b> 전압 강하로 인한 리셋은 따로 구분되지 않고, 브라운아웃 문턱값도 문서화돼 있지 않다. 오늘 두 기기 모두 <code>rst</code> = 4 <span class="tag m">실측</span>.</p>
+</div>
+<div>
+<h3>부트 흐름</h3>
+<div class="card scroll"><svg viewBox="0 0 470 640" class="flow" role="img" aria-labelledby="bootT"><title id="bootT">부트 흐름</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="arh"/></marker></defs>
+<rect x="10" y="10" width="285" height="46" rx="6" class="nd"/>
+<text x="152.5" y="29.0" text-anchor="middle" class="t-use b">전원 켜짐 / 리셋</text>
+<text x="152.5" y="46.0" text-anchor="middle" class="t-sub">스트랩 (GPIO15,0,2) = (0,1,1)</text>
+<path d="M152.5 56 L152.5 80" class="ar" marker-end="url(#ar)"/>
+<rect x="10" y="80" width="285" height="50" rx="6" class="nd"/>
+<text x="152.5" y="101.0" text-anchor="middle" class="t-use b">eboot (0x000000)</text>
+<text x="152.5" y="118.0" text-anchor="middle" class="t-sub">받아 둔 새 이미지가 있으면 0x1000 에 복사</text>
+<path d="M152.5 130 L152.5 154" class="ar" marker-end="url(#ar)"/>
+<rect x="10" y="154" width="285" height="50" rx="6" class="nd"/>
+<text x="152.5" y="175.0" text-anchor="middle" class="t-use b">앱 시작 appSetup()</text>
+<text x="152.5" y="192.0" text-anchor="middle" class="t-sub">bootPinsHigh() · BL(GPIO5) HIGH = 꺼짐</text>
+<path d="M152.5 204 L152.5 228" class="ar" marker-end="url(#ar)"/>
+<rect x="10" y="228" width="285" height="50" rx="6" class="nd"/>
+<text x="152.5" y="249.0" text-anchor="middle" class="t-use b">부트 장부 onBoot()</text>
+<text x="152.5" y="266.0" text-anchor="middle" class="t-sub">0x3FA000 에 BOOT 기록, 마지막 OK 뒤 횟수</text>
+<path d="M152.5 278 L152.5 302" class="ar" marker-end="url(#ar)"/>
+<path d="M152.5 302 l70 32 l-70 32 l-70 -32z" class="dec"/>
+<text x="152.5" y="339" text-anchor="middle" class="t-use b">횟수 ≥ 3 ?</text>
+<path d="M152.5 366 L152.5 400" class="ar" marker-end="url(#ar)"/>
+<text x="158.5" y="387.0" class="t-pin sm">아니오</text>
+<rect x="10" y="400" width="285" height="50" rx="6" class="nd"/>
+<text x="152.5" y="421.0" text-anchor="middle" class="t-use b">정상 모드 normalSetup()</text>
+<text x="152.5" y="438.0" text-anchor="middle" class="t-sub">STA 와이파이 · 웹 서버 · 화면</text>
+<path d="M152.5 450 L152.5 474" class="ar" marker-end="url(#ar)"/>
+<rect x="10" y="474" width="285" height="50" rx="6" class="nd"/>
+<text x="152.5" y="495.0" text-anchor="middle" class="t-use b">30 s 넘게 돌면 markHealthy()</text>
+<text x="152.5" y="512.0" text-anchor="middle" class="t-sub">장부에 OK → 횟수 0 으로</text>
+<path d="M222.5 334 H385 V548" class="ar" marker-end="url(#ar)"/>
+<text x="228.5" y="326" class="t-pin sm">예</text>
+<rect x="305" y="548" width="160" height="84" rx="6" class="nd rec"/>
+<text x="385.0" y="595.0" text-anchor="middle" class="t-use b"></text>
+<text x="385" y="570" text-anchor="middle" class="t-use b">복구 모드</text>
+<text x="385" y="588" text-anchor="middle" class="t-sub k">markHealthy 먼저</text>
+<text x="385" y="601" text-anchor="middle" class="t-sub k">AP SmallTV-Recovery</text>
+<text x="385" y="614" text-anchor="middle" class="t-sub k">192.168.4.1/update</text>
+<text x="385" y="627" text-anchor="middle" class="t-sub k">화면 QR · 돌아오지 않음</text>
+<text x="10" y="560" class="t-sub">짧은 부팅 = 30 s 안에 전원이 끊긴 부팅.</text>
+<text x="10" y="576" class="t-sub">세 번 연속이면 세 번째 부팅이 복구로 간다.</text>
+</svg></div>
+</div>
+</div>
+<p>복구 모드는 STA 와이파이도 설정도 읽지 않는다. AP 와 업로드 서버를 먼저 띄우고 화면은 그다음이라, 화면이 죽어도 업로드는 된다. 복구 <code>/update</code> 는 서명·manifest 없이 raw <code>firmware.bin</code> 만 받는다. 장부 섹터에 다른 펌웨어의 데이터가 있으면 첫 부팅이 그 섹터를 지우고 1 부터 센다.</p>
+<p class="src"><b>출처</b> <code>docs/reference/hardware.md:36-38</code> · <code>src/app_main.cpp:10,19-38</code> · <code>lib/core/src/boot_ledger.h:5-16</code> · <code>src/boot/recovery.cpp:33-57</code> · <code>docs/start/flash.md</code> · <code>~/.platformio/packages/framework-arduinoespressif8266/tools/sdk/include/user_interface.h:58-64</code> · <code>docs/reference/hardware.md:74</code> · <code>docs/reference/api.yaml:411 (rst)</code> · /api/diag strap·rst (.66·.93, 2026-11-18)</p>
+</section>
+
+<section id="flash"><h2><span class="no">4</span>플래시 메모리 맵 (4 MB)</h2>
+<p>오프셋 = 주소 − 0x40200000. <b>두 보드가 같은 배치</b>다 (ADR-0006, 2026-11-18 부터 SD Pro 도 Ultra 와 같은 4m2m). 코어 4m2m 에서 FS 를 한 블록 줄여 0x3F8000·0x3F9000 두 섹터를 설정 A/B (raw 섹터, 번갈아 쓰기) 로 쓴다.</p>
+<div class="card scroll"><svg viewBox="0 0 720 222" class="bar" role="img" aria-labelledby="flU"><title id="flU">GeekMagic Ultra · JUZIPi SD Pro (4m2m, 공통) 플래시 4 MB 배치</title>
+<text x="10" y="16" class="t-use b">GeekMagic Ultra · JUZIPi SD Pro (4m2m, 공통) · 4 MB 전체 (선형)</text>
+<rect x="10.0" y="26" width="0.8" height="40" class="seg boot"><title>eboot 0x000000–0x000FFF (4 KB)</title></rect>
+<rect x="10.7" y="26" width="79.8" height="40" class="seg app"><title>앱 이미지 0x001000–0x075C3F (478,272 B)</title></rect>
+<text x="50.6" y="51" text-anchor="middle" class="t-seg">앱 이미지</text>
+<rect x="90.5" y="26" width="188.8" height="40" class="seg free"><title>비어 있음 0x075C40–0x189FFF (1,131,456 B)</title></rect>
+<text x="184.9" y="51" text-anchor="middle" class="t-seg">비어 있음</text>
+<rect x="279.3" y="26" width="80.7" height="40" class="seg ota"><title>OTA 받는 자리 0x18A000–0x1FFFFF (472 KB)</title></rect>
+<text x="319.7" y="51" text-anchor="middle" class="t-seg">OTA 받는 자리</text>
+<rect x="360.0" y="26" width="344.5" height="40" class="seg fs"><title>LittleFS 0x200000–0x3F7FFF (2,016 KB)</title></rect>
+<text x="532.3" y="51" text-anchor="middle" class="t-seg">LittleFS</text>
+<rect x="704.5" y="26" width="0.8" height="40" class="seg set"><title>설정 A 0x3F8000–0x3F8FFF (4 KB)</title></rect>
+<rect x="705.2" y="26" width="0.8" height="40" class="seg set"><title>설정 B 0x3F9000–0x3F9FFF (4 KB)</title></rect>
+<rect x="705.9" y="26" width="0.8" height="40" class="seg ledger"><title>부트 장부 0x3FA000–0x3FAFFF (4 KB)</title></rect>
+<rect x="706.6" y="26" width="0.8" height="40" class="seg eeprom"><title>EEPROM 0x3FB000–0x3FBFFF (4 KB)</title></rect>
+<rect x="707.3" y="26" width="0.8" height="40" class="seg sdk"><title>RF 보정 0x3FC000–0x3FCFFF (4 KB)</title></rect>
+<rect x="707.9" y="26" width="2.1" height="40" class="seg sdk"><title>SDK 시스템 파라미터 0x3FD000–0x3FFFFF (12 KB)</title></rect>
+<line x1="10.0" y1="66" x2="10.0" y2="72" class="lead"/><text x="10.0" y="84" text-anchor="start" class="t-pin sm">0x000000</text>
+<line x1="185.0" y1="66" x2="185.0" y2="72" class="lead"/><text x="185.0" y="84" text-anchor="middle" class="t-pin sm">0x100000</text>
+<line x1="360.0" y1="66" x2="360.0" y2="72" class="lead"/><text x="360.0" y="84" text-anchor="middle" class="t-pin sm">0x200000</text>
+<line x1="535.0" y1="66" x2="535.0" y2="72" class="lead"/><text x="535.0" y="84" text-anchor="middle" class="t-pin sm">0x300000</text>
+<line x1="710.0" y1="66" x2="710.0" y2="72" class="lead"/><text x="710.0" y="84" text-anchor="end" class="t-pin sm">0x400000</text>
+<path d="M704.5 88 L10 122 M710.0 88 L710 122" class="zoom"/>
+<text x="360.0" y="134" text-anchor="middle" class="t-use">확대: 끝 32 KB (0x3F8000–0x3FFFFF, 4 KB 섹터 8개)</text>
+<rect x="10.0" y="140" width="87.5" height="40" class="seg set"><title>설정 A 0x3F8000–0x3F8FFF</title></rect>
+<text x="53.8" y="165" text-anchor="middle" class="t-seg">설정 A</text>
+<rect x="97.5" y="140" width="87.5" height="40" class="seg set"><title>설정 B 0x3F9000–0x3F9FFF</title></rect>
+<text x="141.2" y="165" text-anchor="middle" class="t-seg">설정 B</text>
+<rect x="185.0" y="140" width="87.5" height="40" class="seg ledger"><title>부트 장부 0x3FA000–0x3FAFFF</title></rect>
+<text x="228.8" y="165" text-anchor="middle" class="t-seg">부트 장부</text>
+<rect x="272.5" y="140" width="87.5" height="40" class="seg eeprom"><title>EEPROM 0x3FB000–0x3FBFFF</title></rect>
+<text x="316.2" y="165" text-anchor="middle" class="t-seg">EEPROM</text>
+<rect x="360.0" y="140" width="87.5" height="40" class="seg sdk"><title>RF 보정 0x3FC000–0x3FCFFF</title></rect>
+<text x="403.8" y="165" text-anchor="middle" class="t-seg">RF 보정</text>
+<rect x="447.5" y="140" width="262.5" height="40" class="seg sdk"><title>SDK 시스템 파라미터 0x3FD000–0x3FFFFF</title></rect>
+<text x="578.8" y="165" text-anchor="middle" class="t-seg">SDK 시스템 파라미터</text>
+<line x1="10.0" y1="180" x2="10.0" y2="186" class="lead"/>
+<text x="14.0" y="198" class="t-pin sm">3F8000</text>
+<line x1="97.5" y1="180" x2="97.5" y2="186" class="lead"/>
+<text x="101.5" y="198" class="t-pin sm">3F9000</text>
+<line x1="185.0" y1="180" x2="185.0" y2="186" class="lead"/>
+<text x="189.0" y="198" class="t-pin sm">3FA000</text>
+<line x1="272.5" y1="180" x2="272.5" y2="186" class="lead"/>
+<text x="276.5" y="198" class="t-pin sm">3FB000</text>
+<line x1="360.0" y1="180" x2="360.0" y2="186" class="lead"/>
+<text x="364.0" y="198" class="t-pin sm">3FC000</text>
+<line x1="447.5" y1="180" x2="447.5" y2="186" class="lead"/>
+<text x="451.5" y="198" class="t-pin sm">3FD000</text>
+<line x1="535.0" y1="180" x2="535.0" y2="186" class="lead"/>
+<text x="539.0" y="198" class="t-pin sm">3FE000</text>
+<line x1="622.5" y1="180" x2="622.5" y2="186" class="lead"/>
+<text x="626.5" y="198" class="t-pin sm">3FF000</text>
+<line x1="710.0" y1="180" x2="710.0" y2="186" class="lead"/>
+</svg></div>
+<div class="two">
+<div><div class="scroll"><table><thead><tr><th>오프셋</th><th>크기</th><th>용도</th></tr></thead><tbody><tr><td class=mono>0x000000–0x000FFF</td><td class=num>4 KB</td><td><span class='sw boot'></span>eboot</td></tr><tr><td class=mono>0x001000–0x075C3F</td><td class=num>478,272 B</td><td><span class='sw app'></span>앱 이미지</td></tr><tr><td class=mono>0x075C40–0x189FFF</td><td class=num>1,131,456 B</td><td><span class='sw free'></span>비어 있음</td></tr><tr><td class=mono>0x18A000–0x1FFFFF</td><td class=num>472 KB</td><td><span class='sw ota'></span>OTA 받는 자리</td></tr><tr><td class=mono>0x200000–0x3F7FFF</td><td class=num>2,016 KB</td><td><span class='sw fs'></span>LittleFS</td></tr><tr><td class=mono>0x3F8000–0x3F8FFF</td><td class=num>4 KB</td><td><span class='sw set'></span>설정 A</td></tr><tr><td class=mono>0x3F9000–0x3F9FFF</td><td class=num>4 KB</td><td><span class='sw set'></span>설정 B</td></tr><tr><td class=mono>0x3FA000–0x3FAFFF</td><td class=num>4 KB</td><td><span class='sw ledger'></span>부트 장부</td></tr><tr><td class=mono>0x3FB000–0x3FBFFF</td><td class=num>4 KB</td><td><span class='sw eeprom'></span>EEPROM</td></tr><tr><td class=mono>0x3FC000–0x3FCFFF</td><td class=num>4 KB</td><td><span class='sw sdk'></span>RF 보정</td></tr><tr><td class=mono>0x3FD000–0x3FFFFF</td><td class=num>12 KB</td><td><span class='sw sdk'></span>SDK 시스템 파라미터</td></tr></tbody></table></div><p class="note">앱 끝은 Ultra 빌드 기준. SD Pro 빌드는 0x075C5F 에서 끝난다 (32 B 차이).</p></div>
+<div><div class="scroll"><table><thead><tr><th></th><th>Ultra</th><th>SD Pro</th></tr></thead><tbody>
+<tr><td>firmware.bin (eboot 포함)</td><td class=num>482,368 B <span class="tag b">빌드</span></td><td class=num>482,400 B <span class="tag b">빌드</span></td></tr>
+<tr><td>LAN 업데이트 상한 <code>kBinMax</code></td><td class=num>1,000,000 B</td><td class=num>1,000,000 B</td></tr>
+<tr><td>첫 설치 상한 <code>kFirstInstallMax</code></td><td>없음</td><td class=num><b>0x7E000 = 516,096 B</b></td></tr>
+<tr><td>LittleFS</td><td colspan=2>0x200000–0x3F7FFF, 블록 0x2000 × 252</td></tr>
+<tr><td>설정</td><td colspan=2>raw 섹터 0x3F8000 · 0x3F9000 (<code>SectorFlash</code>, <code>BeforeDisplay</code>)</td></tr>
+<tr><td>FS 포맷 (<code>kFsFormatOk</code>)</td><td colspan=2>예 — 쓰기 때만, 부팅 때는 안 함</td></tr>
+<tr><td>규칙</td><td colspan=2>돌고 있는 이미지 + 받는 이미지 둘 다 FS 시작 아래: 2 × (kBinMax 를 4 KB 로 올림) ≤ 0x200000. 또 <code>irom0_0_seg</code> 0xFEFF0 (1,044,464 B) 이하</td></tr>
+</tbody></table></div></div>
+</div>
+<p class="note"><b>SD Pro 첫 설치 상한</b>: 순정 SD Pro 펌웨어는 4m3m (FS 0x100000) 이라 새 이미지를 0x100000 아래에 받는다. 그래서 순정에서 처음 올리는 이미지와, 이전 4m3m 배치 펌웨어에서 새 배치로 가는 한 번의 LAN 업데이트는 0x7E000 이하여야 한다. <code>gate.sh pre</code> 가 검사한다. 옮긴 뒤 설정은 보통 기본값으로 돌아가고, 새 FS 는 첫 쓰기 때 포맷된다. 참고로 .93 은 아직 이전 배치 펌웨어로 돈다 (<code>fs</code> = formatted, 11-18 22:19 빌드) <span class="tag m">실측</span>.</p>
+<p class="note">앱 끝과 OTA 받는 자리는 지금 빌드 크기로 계산했다 (받는 자리 = FS 시작 − 새 이미지를 4 KB 로 올린 크기). 이미지가 커지면 둘 다 움직인다. 배치는 같아도 CS 핀이 다르므로 다른 보드 빌드는 <code>X-Board</code> 로 막는다 (§6). 0x3FC000 부터 16 KB (RF 보정, 와이파이 시스템 파라미터) 는 지우지 않는다. 저장된 와이파이 자격과 PHY 모드가 여기 있어 펌웨어를 바꿔도 남는다.</p>
+<p>표의 글 정본: <a href="memory-map.md">docs/reference/memory-map.md</a> · SD Pro 배치 결정: <a href="adr/0006-sdpro-flash-layout.md">ADR-0006</a></p>
+<p class="src"><b>출처</b> <code>docs/reference/memory-map.md:5-23</code> · <code>boards/geekmagic_ultra/eagle.flash.4m2m.geekmagic_ultra.ld:1-28</code> · <code>boards/juzipi_sdpro/eagle.flash.4m2m.juzipi_sdpro.ld (Ultra ld 사본)</code> · <code>boards/geekmagic_ultra/board.h:10,13-14</code> · <code>boards/juzipi_sdpro/board.h:8-9,16-23</code> · <code>docs/adr/0006-sdpro-flash-layout.md</code> · <code>docs/make/porting.md:83-88</code> · <code>docs/reference/hardware.md:50-52</code> · firmware.bin 크기: .pio/build/&lt;env&gt;/firmware.bin, 2026-11-18 22:26 로컬 빌드</p>
+</section>
+
+<section id="ram"><h2><span class="no">5</span>RAM 맵</h2>
+<div class="scroll"><table style="min-width:640px"><thead><tr><th>영역</th><th>주소</th><th>크기</th><th>Ultra 사용</th><th>SD Pro 사용</th><th>무엇</th></tr></thead><tbody>
+<tr><td>DRAM</td><td class=mono>0x3FFE8000–0x3FFFBFFF</td><td class=num>80 KB</td><td class=num>정적 47,696 B <span class="tag b">빌드</span></td><td class=num>정적 47,696 B <span class="tag b">빌드</span></td><td>.data · .noinit · .rodata · .bss, 나머지가 힙·스택</td></tr>
+<tr><td>IRAM</td><td class=mono>0x40100000–0x40107FFF</td><td class=num>32 KB</td><td class=num>28,707 B <span class="tag b">빌드</span></td><td class=num>28,707 B <span class="tag b">빌드</span></td><td>.text 394 + .text1 28,313 (인터럽트·캐시 밖 코드)</td></tr>
+<tr><td>irom (플래시 캐시 실행)</td><td class=mono>0x40201010–</td><td class=num>≤ 0xFEFF0</td><td class=num>442,532 B <span class="tag b">빌드</span></td><td class=num>442,564 B <span class="tag b">빌드</span></td><td>.irom0.text: 대부분의 코드와 PROGMEM 상수</td></tr>
+<tr><td>RTC 사용자 메모리</td><td class=mono>0x60001200–</td><td class=num>512 B</td><td colspan=2>재시작해도 남는 진단 (<code>src/net/rtc_diag.cpp</code>)</td><td>크기는 기술 레퍼런스 값 <span class="tag d">문서</span></td></tr>
+</tbody></table></div>
+<div class="card scroll"><svg viewBox="0 0 720 215" class="bar" role="img" aria-labelledby="dramT"><title id="dramT">DRAM 80 KB: 정적 영역과 나머지</title>
+<text x="10" y="24" class="t-use b">Ultra</text>
+<rect x="10.0" y="32" width="14.7" height="34" class="seg app"><title>.data 1,720 B</title></rect>
+<rect x="24.7" y="32" width="0.5" height="34" class="seg boot"><title>.noinit 60 B</title></rect>
+<rect x="25.2" y="32" width="44.9" height="34" class="seg ota"><title>.rodata 5,260 B</title></rect>
+<rect x="70.2" y="32" width="347.4" height="34" class="seg fs"><title>.bss 40,656 B</title></rect>
+<text x="243.9" y="54" text-anchor="middle" class="t-seg">.bss 40,656</text>
+<rect x="417.6" y="32" width="292.4" height="34" class="seg free"/>
+<text x="563.8" y="54" text-anchor="middle" class="t-seg">힙·스택 34,224 B</text>
+<line x1="430.0" y1="28" x2="430.0" y2="70" class="gate"/>
+<text x="10" y="96" class="t-use b">SD Pro</text>
+<rect x="10.0" y="104" width="14.7" height="34" class="seg app"><title>.data 1,720 B</title></rect>
+<rect x="24.7" y="104" width="0.5" height="34" class="seg boot"><title>.noinit 60 B</title></rect>
+<rect x="25.2" y="104" width="44.9" height="34" class="seg ota"><title>.rodata 5,252 B</title></rect>
+<rect x="70.1" y="104" width="347.5" height="34" class="seg fs"><title>.bss 40,664 B</title></rect>
+<text x="243.8" y="126" text-anchor="middle" class="t-seg">.bss 40,664</text>
+<rect x="417.6" y="104" width="292.4" height="34" class="seg free"/>
+<text x="563.8" y="126" text-anchor="middle" class="t-seg">힙·스택 34,224 B</text>
+<line x1="430.0" y1="100" x2="430.0" y2="142" class="gate"/>
+<text x="434.0" y="158" class="t-use gatet">게이트 한도 49,152 B (data+rodata+bss)</text>
+<rect x="340" y="186" width="11" height="11" class="seg app"/><text x="355" y="196" class="t-pin sm">.data</text>
+<rect x="430" y="186" width="11" height="11" class="seg boot"/><text x="445" y="196" class="t-pin sm">.noinit</text>
+<rect x="520" y="186" width="11" height="11" class="seg ota"/><text x="535" y="196" class="t-pin sm">.rodata</text>
+<rect x="610" y="186" width="11" height="11" class="seg fs"/><text x="625" y="196" class="t-pin sm">.bss</text>
+<text x="10" y="178" class="t-pin sm">0x3FFE8000</text><text x="710" y="178" text-anchor="end" class="t-pin sm">0x3FFFBFFF (80 KB)</text>
+</svg></div>
+<div class="two">
+<div>
+<h3>게이트 한도 (<code>scripts/gate.sh</code>)</h3>
+<div class="scroll"><table><thead><tr><th>항목</th><th>한도</th><th>Ultra</th><th>SD Pro</th></tr></thead><tbody>
+<tr><td>IRAM text</td><td class=num>32,768</td><td class=num>28,707</td><td class=num>28,707</td></tr>
+<tr><td>data+rodata+bss</td><td class=num>49,152</td><td class=num>47,636</td><td class=num>47,636</td></tr>
+<tr><td>남은 여유 (DRAM 정적)</td><td></td><td class=num>1,516</td><td class=num>1,516</td></tr>
+<tr><td>firmware.bin</td><td class=num>kBinMax</td><td class=num>482,368</td><td class=num>482,400</td></tr>
+</tbody></table></div>
+<h3>힙 <span class="tag m">실측</span> (2026-11-18 GET /api/diag)</h3>
+<div class="scroll"><table><thead><tr><th>기기</th><th>펌웨어</th><th>uptime</th><th>heap</th><th>heap_min</th><th>frag</th></tr></thead><tbody>
+<tr><td>.66 Ultra</td><td class=mono>d0b1781 (11-16 빌드)</td><td class=num>192,798 s</td><td class=num>28,424</td><td class=num>25,304</td><td class=num>2 %</td></tr>
+<tr><td>.93 SD Pro</td><td class=mono>5a2dc62 (11-18 빌드)</td><td class=num>190 s</td><td class=num>27,872</td><td class=num>26,000</td><td class=num>2 %</td></tr>
+</tbody></table></div>
+<p class="note">.66 은 위 빌드 표 (11-18) 보다 오래된 펌웨어라 정적 크기가 다를 수 있다. 와이파이·lwIP 버퍼가 힙에서 쓴다. 데이터시트는 STA 동작 중 약 50 kB 를 말한다 <span class="tag d">문서</span>.</p>
+</div>
+<div>
+<h3>DRAM 정적 영역의 큰 덩어리 (우리 코드, memory-map.md 의 SD Pro 빌드)</h3>
+<div class="scroll"><table><thead><tr><th>심볼</th><th>크기</th><th>무엇</th></tr></thead><tbody>
+<tr><td class=mono>g_tile</td><td class=num>7,680 B</td><td>화면 띠 버퍼 240 × 16 줄 × 2 B</td></tr>
+<tr><td class=mono>g_tok</td><td class=num>3,584 B</td><td>날씨 JSON 토큰 표 (jsmn)</td></tr>
+<tr><td class=mono>g_ic</td><td class=num>1,704 B</td><td>(문서에 설명 없음)</td></tr>
+<tr><td class=mono>g_ssids</td><td class=num>660 B</td><td>포털 스캔 결과</td></tr>
+<tr><td class=mono>wvfState</td><td class=num>512 B</td><td>(문서에 설명 없음)</td></tr>
+<tr><td class=mono>dns_table</td><td class=num>432 B</td><td>lwIP</td></tr>
+<tr><td class=mono>g_img · g_fp</td><td class=num>384 · 368 B</td><td>이미지 검사 · 비행 계획</td></tr>
+</tbody></table></div>
+<p class="note">우리 코드의 정적 RAM 은 약 22.8 KB, 나머지는 SDK·코어·와이파이다. 그림 표 <code>kJellyBits</code> 13,908 B, <code>kCompanionBits</code> 1,944 B 는 RAM 이 아니라 플래시 (.irom0.text) 에 있다.</p>
+</div>
+</div>
+<p class="src"><b>출처</b> <code>docs/reference/memory-map.md:25-50</code> · <code>boards/*/eagle.flash.*.ld: dram0_0_seg, irom0_0_seg</code> · <code>scripts/gate.sh:22-23,158-160</code> · <code>docs/reference/hardware.md:63</code> · xtensa-lx106-elf-size -A .pio/build/&lt;env&gt;/firmware.elf (2026-11-18 로컬 빌드) · /api/diag heap·heap_min·frag (.66·.93, 2026-11-18)</p>
+</section>
+
+<section id="periph"><h2><span class="no">6</span>주변장치 · 타이밍 · 웹 API</h2>
+<div class="two">
+<div>
+<h3>HSPI → ST7789</h3>
+<div class="scroll"><table><thead><tr><th>항목</th><th>값</th></tr></thead><tbody>
+<tr><td>클럭 (평소)</td><td>40 MHz (<code>-DSPI_HZ=40000000</code>), 두 기기 <code>spi_hz</code> = 40000000 <span class="tag m">실측</span></td></tr>
+<tr><td>모드</td><td>SPI MODE3, MSB first, 픽셀 RGB565</td></tr>
+<tr><td>전체 화면 그리기 @ 40 MHz</td><td><b>42 ms</b> (<code>spi40_full_ms</code>, .66·.93 둘 다) <span class="tag m">실측</span></td></tr>
+<tr><td>전체 화면 그리기 @ 20 MHz</td><td><b>66 ms</b> (<code>spi20_full_ms</code>, .66·.93 둘 다) <span class="tag m">실측</span></td></tr>
+<tr><td>전송만의 이론값 @ 40 MHz</td><td>약 23 ms (240×240×16 bit) — 화면 스캔 16.7 ms 보다 길다 <span class="tag d">문서</span></td></tr>
+<tr><td>80 MHz</td><td>그림이 깨진다 (PoC 관찰) <span class="tag d">문서</span></td></tr>
+<tr><td>리셋 타이밍</td><td>RST LOW 1 ms → HIGH 뒤 120 ms → SLPOUT → 5 ms (ST7789: RESX ≥ 10 µs, SLPOUT 은 120 ms 뒤)</td></tr>
+</tbody></table></div>
+<p class="note">42/66 ms 는 부팅 때 같은 전체 그리기를 20 MHz·40 MHz 로 한 번씩 잰 값이라 렌더 시간도 들어 있다. 평소 그리기 <code>draw_ms_last</code> 3 ms, <code>draw_ms_max</code> Ultra 81 · SD Pro 66 ms <span class="tag m">실측</span>.</p>
+<h3>백라이트 · ADC</h3>
+<div class="scroll"><table><tbody>
+<tr><td>백라이트 PWM</td><td>1 kHz 타이머 소프트웨어 PWM (<code>analogWriteFreq(1000)</code>, range 255), <code>/api/diag bl</code> = "1kHz" <span class="tag m">실측</span>. 20 kHz 는 와이파이 4-way handshake 를 굶겨 끊겼다 (reason 15·204) — 기기 관찰 <span class="tag d">문서</span>. 칩 문서상 타이머 PWM 은 100 Hz–1 kHz</td></tr>
+<tr><td>ADC</td><td><code>ADC_MODE(ADC_VCC)</code>: TOUT 핀 대신 공급전압. <code>vcc</code> 3,499 mV (두 기기) <span class="tag m">실측</span></td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>웹 엔드포인트 (정상 모드, 포트 80)</h3>
+<div class="scroll"><table><thead><tr><th>메서드</th><th>경로</th><th>무엇</th></tr></thead><tbody>
+<tr><td>GET</td><td class=mono>/</td><td>설정 페이지 (셋업 AP 에서는 와이파이 폼)</td></tr>
+<tr><td>GET</td><td class=mono>/api/state</td><td>현재 설정과 와이파이 상태</td></tr>
+<tr><td>POST*</td><td class=mono>/api/settings</td><td>설정 변경 (보낸 필드만)</td></tr>
+<tr><td>GET</td><td class=mono>/api/screen</td><td>쓰고 있는 화면 파일</td></tr>
+<tr><td>PUT*</td><td class=mono>/api/screen</td><td>화면 파일 교체, 바로 다시 그리고 재시작해도 유지</td></tr>
+<tr><td>GET</td><td class=mono>/update</td><td>브라우저 업데이트 폼</td></tr>
+<tr><td>POST*</td><td class=mono>/update</td><td>manifest (seq·크기·SHA-256) 로 기술한 이미지 설치</td></tr>
+<tr><td>POST*</td><td class=mono>/api/area-pack</td><td>근처 보기의 영역 팩 교체 (<code>transit</code> 빌드만)</td></tr>
+<tr><td>GET</td><td class=mono>/api/diag</td><td>빌드·리셋·와이파이·끊김 진단</td></tr>
+</tbody></table></div>
+<p class="note">* 쓰기: <code>X-SmallTV: 1</code> 헤더와, Host 가 기기 IP 또는 <code>smalltv-xxxx.local</code> 이어야 한다 (403 <code>header</code>·<code>host</code>). 같은 LAN 의 프로그램은 막지 못한다. 업데이트는 인증하지 않고 매니페스트의 SHA-256 만 확인한다 (평문 HTTP 이므로 같은 LAN 에서 보인다).</p>
+</div>
+</div>
+<h3>업데이트 경로</h3>
+<div class="scroll"><table style="min-width:640px"><thead><tr><th>경로</th><th>어디서</th><th>무엇을 확인하나</th></tr></thead><tbody>
+<tr><td>LAN 스크립트 <code>POST /update</code></td><td><code>ENV_NAME=&lt;env&gt; scripts/lan-update.sh &lt;기기&gt;</code></td><td>보내기 전 <code>/api/diag board</code> 비교 → 기기에서 X-Board, manifest 형식, 크기 ≤ kBinMax, seq &gt; <code>fw_seq</code> → 받은 바이트 수·SHA-256·ESP8266 헤더가 맞을 때만 커밋하고 재시작. 그 밖은 아무것도 쓰지 않고 계속 돈다</td></tr>
+<tr><td>브라우저 <code>GET /update</code></td><td><code>http://&lt;기기 IP&gt;/update</code></td><td>firmware.bin + firmware.manifest (2 째 줄 = 보드) 를 고르면 보드가 다를 때 안 보냄. 같은 POST /update 검사를 거친다. <code>gate.sh pre</code> 는 직접 돌린다</td></tr>
+<tr><td>복구 <code>192.168.4.1/update</code></td><td>전원 3 번 빨리 껐다 켜기 → AP <code>SmallTV-Recovery</code> (화면 QR)</td><td>raw .bin 만. manifest·seq·보드 검사 없음. 상한은 <code>ESP.getFreeSketchSpace()</code> (돌고 있는 펌웨어의 FS 시작 기준)</td></tr>
+</tbody></table></div>
+<h3>보드 가드 (X-Board)</h3>
+<p><code>POST /update</code> 는 <code>X-Board</code> 가 이 빌드의 보드 (<code>custom_board</code>) 와 같을 때만 받는다. 다르거나 없으면 다른 검사보다 먼저 400 <code>board</code>. 현재 기기: .93 은 <code>board</code> = <code>juzipi_sdpro</code> <span class="tag m">실측</span>, .66 은 <code>board</code> 필드가 없다 <span class="tag m">실측</span> — 보드 검사 이전 펌웨어 (d0b1781) 라 <code>lan-update.sh</code> 는 <code>--other-board</code> 없이 멈춘다.</p>
+<p class="note">전원 차단: 업로드 중 끊기면 아무것도 커밋되지 않는다. 200 뒤 몇 초간 eboot 가 새 이미지를 복사하는 동안 끊기면 시리얼로만 고칠 수 있다 (시험 안 함).</p>
+<p class="src"><b>출처</b> <code>platformio.ini:19-20</code> · <code>src/display/st7789.cpp:9-14,53-56,67-72</code> · <code>src/app/normal.cpp:39,361-363</code> · <code>src/net/diag_api.cpp:53,75-78</code> · <code>docs/reference/hardware.md:61-62,72-74</code> · <code>docs/reference/api.yaml:5-11,28-56,109-123,184-238,277-281,325-329</code> · <code>src/net/lan_update.cpp:19,49-51</code> · <code>src/boot/recovery.cpp:40,46</code> · <code>docs/start/flash.md</code> · <code>docs/use/verify.md</code> · <code>docs/make/porting.md:87</code> · /api/diag spi_hz·spi20_full_ms·spi40_full_ms·draw_ms_*·bl·vcc·board (.66·.93, 2026-11-18)</p>
+</section>
+
+<footer>
+smalltv-kit <code>docs/reference/datasheet.html</code> · 이 파일 하나로 열린다 (외부 리소스 없음). 플래시·RAM 표의 글 정본은 <a href="memory-map.md">memory-map.md</a>, 핀 근거 등급은 <a href="hardware.md">hardware.md</a>, API 전체는 <a href="api.yaml">api.yaml</a>, 보드 추가 절차는 <a href="porting.md">porting.md</a>.
+기기 값은 2026-11-18 에 <code>GET /api/diag</code> 만으로 읽었다.
+</footer>
+</main>
+</body>
+</html>

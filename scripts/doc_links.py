@@ -1,0 +1,141 @@
+"""The tracked .md files (docs/release-checklist.md "문서"), stdlib only:
+  - every relative Markdown link and <img src> points at a file that exists;
+  - README.md, README.ko.md and docs/**/*.md (not docs/adr/, not docs/reference/release-checklist.md, which are records
+    and the rule's own text) describe the current state: no change dates, before/after labels, "changed" or "used to";
+  - every docs/**/*.md is reachable from README.md or README.ko.md by links (a link to a directory reaches the .md directly in it);
+  - a mermaid block sits only in docs/README.md (the documentation tree, at most 12 boxes) and docs/reference/architecture.md;
+  - the Korean user docs (POLITE) end their sentences in the polite form: no sentence ending in 다. that is not 니다.
+    (code blocks, inline code, table rows and quotes are not checked), and a particle sits right after a Latin word,
+    a number, inline code or a closing bracket, with no space ("`relay.py`는", not "`relay.py` 는"; code blocks not checked).
+  python3 scripts/doc_links.py   (make doclinks)      python3 scripts/doc_links.py --selftest"""
+import pathlib, posixpath, re, subprocess, sys
+
+# A month-day stamp (11-24; not a line range like :10-12), a full date, before/after labels, "changed" and "used to".
+HISTORY = re.compile(r"(?:^|[^0-9:.\-])1[0-2]-[0-3][0-9](?![0-9])|\b20[0-9]{2}-[01][0-9]-[0-3][0-9]\b|(?:^|\s)(?:전|후):|바꿨다|원래|예전")
+LINK = re.compile(r"\]\(([^)\s]+)\)|<img src=\"([^\"]+)\"")
+MERMAID_OK = ("docs/README.md", "docs/reference/architecture.md")
+TREE_MAX = 12
+HISTORY_FREE = ("docs/adr/", "docs/reference/release-checklist.md")
+# The Korean user docs: 합니다체, not 해라체 (docs/adr/ are records and stay as written).
+POLITE = ("README.ko.md", "docs/use/relay.md", "docs/make/adapters.md", "docs/make/porting.md", "docs/make/personal.md",
+          "docs/reference/relay-api.md", "docs/explain/security.md", "docs/reference/glossary.md", "docs/reference/design-tokens.md",
+          "docs/reference/face-budget.md", "docs/reference/budgets.md", "docs/reference/memory-map.md",
+          "docs/reference/release-checklist.md", "vscode/README.md")
+# A sentence end: 다 then an optional (aside) then a full stop. 니다 is polite only after a ㅂ final (합니다, 습니다; not 아니다).
+SENTENCE_END = re.compile(r"(.)(.)다(?:\([^()]*(?:\([^()]*\)[^()]*)*\))?\.(?=\s|$|\)|\*)")
+
+
+# A particle split by a space from the Latin word, number, inline code or bracket it belongs to.
+LOOSE_JOSA = re.compile(r"[A-Za-z0-9`)\]] (?:은|는|이|가|을|를|과|와|의|에서|에|으로|로|도|만)(?=[\s.,:;)]|$)")
+
+
+def loose_particles(text):
+    """(line number, the spaced particle) outside code blocks; inline code counts as one word ending in `."""
+    fence = False
+    for n, line in enumerate(text.split("\n"), 1):
+        if line.lstrip().startswith("```"):
+            fence = not fence
+            continue
+        if not fence:
+            for m in LOOSE_JOSA.finditer(re.sub(r"`[^`]*`", "`x`", line)):
+                yield n, m.group(0)
+
+
+def plain(m):
+    """True when the matched 다. ending is the plain form."""
+    before, last = m.group(1), m.group(2)
+    return not (last == "니" and 0 <= ord(before) - 0xAC00 < 11172 and (ord(before) - 0xAC00) % 28 == 17)
+
+
+def plain_endings(text):
+    """(line number, line) of each sentence in the plain form (…다. not …니다.) outside code blocks, table rows and quotes."""
+    fence = False
+    for n, line in enumerate(text.split("\n"), 1):
+        if line.lstrip().startswith("```"):
+            fence = not fence
+            continue
+        bare = line.lstrip()
+        if fence or bare.startswith(("|", ">")):
+            continue
+        if any(plain(m) for m in SENTENCE_END.finditer(" " + re.sub(r"`[^`]*`", "", line))):
+            yield n, line.strip()
+
+
+def targets(rel, text):
+    """The repository paths the relative links of one file point at (anchors and URLs dropped)."""
+    for m in LINK.finditer(text):
+        t = (m.group(1) or m.group(2)).split("#")[0]
+        if t and not re.match(r"[a-z]+:", t):
+            yield m.group(1) or m.group(2), posixpath.normpath(posixpath.join(posixpath.dirname(rel), t))
+
+
+def check(files, exists):
+    """files: {path: text} of the tracked .md; exists(path): a file or directory is there. Returns the problem lines."""
+    out = []
+    for rel, text in sorted(files.items()):
+        if rel in ("README.md", "README.ko.md") or (rel.startswith("docs/") and not rel.startswith(HISTORY_FREE)):
+            for n, line in enumerate(text.split("\n"), 1):
+                for h in HISTORY.finditer(line):
+                    out.append("%s:%d: history %r (describe the current state)" % (rel, n, h.group(0).strip()))
+        for raw, t in targets(rel, text):
+            if not exists(t):
+                out.append("%s: %s" % (rel, raw))
+        if rel in POLITE:
+            out += ["%s:%d: plain 다. ending (write 합니다체): %s" % (rel, n, l[:60]) for n, l in plain_endings(text)]
+            out += ["%s:%d: a space before the particle %r" % (rel, n, j) for n, j in loose_particles(text)]
+        blocks = re.findall(r"```mermaid\n(.*?)```", text, re.S)
+        if blocks and rel not in MERMAID_OK:
+            out.append("%s: a mermaid block belongs in docs/README.md or docs/reference/architecture.md" % rel)
+        if rel == "docs/README.md":
+            boxes = sum(len(re.findall(r'^\s*\w+\["', b, re.M)) for b in blocks)
+            if not blocks or boxes > TREE_MAX:
+                out.append("%s: the documentation tree is one mermaid block of at most %d boxes (has %d)" % (rel, TREE_MAX, boxes))
+    seen, todo = set(), ["README.md", "README.ko.md"]
+    while todo:
+        cur = todo.pop()
+        if cur in seen or cur not in files:
+            continue
+        seen.add(cur)
+        for _, t in targets(cur, files[cur]):
+            todo += [f for f in files if f == t or posixpath.dirname(f) == t]
+    out += ["%s: no link from README.md leads here" % f for f in sorted(files) if f.startswith("docs/") and f not in seen]
+    return out
+
+
+def selftest():
+    ok = {"README.md": "[d](docs/README.md) [adr](docs/adr/)", "README.ko.md": "[e](README.md)", "docs/README.md": '```mermaid\nflowchart TD\n  a["x"]\n```\n[a](a.md)', "docs/a.md": "x"}
+    assert check(ok, lambda p: True) == [], check(ok, lambda p: True)
+    bad = check(dict(ok, **{"docs/b.md": "x 11-24 and [gone](nope.md)", "docs/c.md": "```mermaid\nflowchart TD\n```"}), lambda p: p != "docs/nope.md")
+    for want in ("docs/b.md:1: history", "docs/b.md: nope.md", "docs/c.md: a mermaid block", "docs/b.md: no link", "docs/c.md: no link"):
+        assert any(b.startswith(want) for b in bad), (want, bad)
+    big = '```mermaid\nflowchart TD\n' + "".join('  n%d["x"]\n' % i for i in range(TREE_MAX + 1)) + "```"
+    assert any("at most" in b for b in check(dict(ok, **{"docs/README.md": big + "[a](a.md)"}), lambda p: True))
+    assert [b for b in check(dict(ok, **{"docs/adr/0001.md": "원래 11-24"}), lambda p: True)] == [], "an ADR is a record"
+    ko = dict(ok, **{"README.ko.md": "[e](README.md)\n기기는 HTTP만 보냅니다. 중계가 나머지를 맡습니다."})
+    assert check(ko, lambda p: True) == [], "합니다체 passes"
+    ko_ok = "`한다.`는 코드다\n| 칸 | 짧은 조각이다. |\n> 인용이다.\n```\n코드 안이다.\n```\n마지막은 됩니다."
+    assert check(dict(ok, **{"README.ko.md": "[e](README.md)\n" + ko_ok}), lambda p: True) == [], "code, table rows and quotes are skipped"
+    bad = check(dict(ok, **{"README.ko.md": "[e](README.md)\n기기는 HTTP만 보낸다. 중계가 맡습니다.\n- 목록도 본다.\n규칙은 이것이 아니다.\n"
+                                              "근거를 적는다(`board.h` 참고). 끝은 됩니다(예: 하나).\n"}), lambda p: True)
+    assert len([b for b in bad if "plain" in b]) == 4, bad
+    josa_ok = "`relay.py`는 GeekMagic과 ESP8266은 [중계](a.md)에 (0.01°)로 이 문서는 바다 이 값\n```\nrelay.py 는 코드\n```"
+    assert check(dict(ok, **{"README.ko.md": "[e](README.md)\n" + josa_ok}), lambda p: True) == [], "joined particles pass"
+    josa_bad = "`relay.py` 는 됩니다.\nGeekMagic 과 됩니다.\nESP8266 은 됩니다.\n[중계](a.md) 에 됩니다.\n| `x` 로 |\n(괄호) 를 됩니다."
+    bad = [b for b in check(dict(ok, **{"README.ko.md": "[e](README.md)\n" + josa_bad}), lambda p: True) if "particle" in b]
+    assert len(bad) == 6, bad
+    print("doclinks selftest ok")
+
+
+def main():
+    root = pathlib.Path(__file__).resolve().parent.parent
+    # Tracked (and new, not ignored) files only: ignored downloads (.pio, node_modules, vscode/.vscode-test) carry their own broken links.
+    names = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.md"], cwd=root, capture_output=True, text=True, check=True).stdout
+    files = {f: (root / f).read_text(encoding="utf-8") for f in names.split("\0") if f and (root / f).exists()}
+    bad = check(files, lambda p: (root / p).exists())
+    print("\n".join(bad))
+    print("doclinks: %s" % ("ok" if not bad else "%d problems" % len(bad)))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    selftest() if sys.argv[1:] == ["--selftest"] else main()

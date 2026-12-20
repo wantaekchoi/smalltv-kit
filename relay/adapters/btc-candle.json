@@ -1,0 +1,13 @@
+{
+  "name": "btc-candle",
+  "about": "Bitcoin in USD, last 24 h as 24 hourly candles (CoinGecko, no key): OHLC made here from the 5-minute points",
+  "url": "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=1",
+  "every": 300,
+  "limit": 30,
+  "out": {
+    "k": "candle",
+    "l": "BTC 24H",
+    "t": {"path": "$.prices[*][1]", "pre": "$", "dec": 0},
+    "d": {"ohlc": "$.prices[*][1]", "n": 24, "axis": true, "dec": 0}
+  }
+}

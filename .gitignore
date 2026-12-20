@@ -1,0 +1,24 @@
+secrets.env
+location.env
+build/
+.pio/
+.zig-cache/
+.vscode/
+.DS_Store
+.gate/
+studio/renderer.wasm
+__pycache__/
+vscode/out/
+vscode/node_modules/
+*.vsix
+.scratch-shots/
+relay/secrets.env
+vscode/.vscode-test/
+# scripts/measure_faces.py run: raw device replies (the file is named by the device IP)
+measure-*/
+flight_path.env
+# pioarduino custom_sdkconfig build of the ESP32-C2 framework (platformio.ini [env:juzipi_sdc2]): generated
+.dummy/
+managed_components/
+sdkconfig.*
+dependencies.lock
