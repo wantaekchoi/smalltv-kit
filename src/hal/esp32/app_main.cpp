@@ -36,7 +36,9 @@ const char* stName() {
 }
 
 // GET /api/stock: the guard. POST /api/stock (write_guard.h): back to the seller firmware now.
+uint32_t g_servedMs;   // last /api/stock GET answered, ours or from the LAN
 void handleGet() {
+  g_servedMs = millis();
   char b[96];
   snprintf(b, sizeof b, "{\"guard\":\"%s\",\"ok_since_s\":%lu,\"confirm_s\":%lu}", stName(),
            (unsigned long)g_guard.okSinceS(), (unsigned long)StockGuard::kConfirmS);
@@ -51,9 +53,10 @@ void handlePost() {
   ESP.restart();
 }
 
-// Our own web server answers: a GET of /api/stock over the station address, one every kProbeMs. The TCP handshake
+// Our own web server answers: a GET of /api/stock over loopback, one every kProbeMs (on .97 the station address
+// never answered: ok_since_s stayed 0), or a GET of it from the LAN in the last kServedMs. The TCP handshake
 // is lwIP's (the listen backlog), the answer comes from handleClient in a later loop, so nothing here waits on it.
-constexpr uint32_t kProbeMs = 20000, kProbeWaitMs = 5000;
+constexpr uint32_t kProbeMs = 20000, kProbeWaitMs = 5000, kServedMs = 30000;
 WiFiClient g_probe;
 bool g_probing, g_webOk;
 uint32_t g_probeMs;
@@ -71,7 +74,7 @@ void probeStep() {
   }
   if (g_guard.state() != GuardSt::Trial || !core::online() || now - g_probeMs < kProbeMs) return;
   g_probeMs = now;
-  if (!g_probe.connect(WiFi.localIP(), 80, 1000)) { g_webOk = false; return; }
+  if (!g_probe.connect(IPAddress(127, 0, 0, 1), 80, 1000)) { g_webOk = false; return; }
   g_probe.print("GET /api/stock HTTP/1.0\r\n\r\n");
   g_probing = true;
 }
@@ -91,5 +94,6 @@ void appLoop() {
   static uint32_t last;
   if (millis() - last < 1000) return;
   last = millis();
-  g_guard.step(GuardIn{last / 1000, core::online(), time(nullptr) >= core::kTimeValidFrom, g_webOk});
+  g_guard.step(GuardIn{last / 1000, core::online(), time(nullptr) >= core::kTimeValidFrom,
+                       g_webOk || (g_servedMs && last - g_servedMs < kServedMs)});
 }
