@@ -363,10 +363,16 @@ class Relayed(unittest.TestCase):
                  "routes": [{"provider": {"x": "N12"}}, {"provider": {"x": "*"}}]}
         rows = [("N12", "QUAY", 60), ("N12", "UNKNOWN", 90), ("77", "HILL", 30)]
         got = [(d.route, d.head, d.stop, d.due, d.flags) for d in plan.stop_arrivals(built, "S2", rows, "x")]
-        self.assertEqual(got, [(0, 3, 1, 60, 1), (0, 2, 1, 90, 1), (1, "77", 1, 30, 1)])   # no pack label: the stop's
+        self.assertEqual(got, [(0, 3, 1, 60, 1), (0, "UNKNOWN", 1, 90, 1), (1, "77", 1, 30, 1)])
         built["routes"].pop()
         self.assertEqual(len(plan.stop_arrivals(built, "S2", rows, "x")), 2)   # no "*": 77 is left out
         self.assertEqual(plan.stop_arrivals(built, "S9", rows, "x"), [])
+
+    def test_per_stop_shares_the_rows(self):
+        deps = [model.Departure(0, 0, 0, t) for t in range(10, 300, 10)] + [model.Departure(0, 0, 1, 900), model.Departure(0, 0, 1, 1200)]
+        got = plan.per_stop(deps, 2)
+        self.assertEqual([(d.stop, d.due) for d in got], [(0, t) for t in range(10, 130, 10)] + [(1, 900), (1, 1200)])
+        self.assertEqual(len(plan.per_stop(deps, 1)), 24)
 
     def test_parsers_reject_other_shapes(self):
         self.assertIsNone(kr_bus.positions(b"<xml/>", {}, "r"))

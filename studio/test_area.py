@@ -159,6 +159,11 @@ class Routes(unittest.TestCase):
         self.assertEqual(board({"walk_m": 1200}), ["Charlie", "Bravo", "Delta"])
         self.assertEqual(board({"stops": ["Delta"]}), ["Delta"])              # stops given: --near leaves them
 
+    def test_board_stop_names_from_the_area(self):
+        a = {"origin": {"lat": 10.0, "lon": 20.0}, "modes": {"bus": {"stops": ["90004", "90005"], "names": {"90004": "HARBOUR"}}}}
+        b = area.build(a, font="default")[0]["built"]
+        self.assertEqual([b["labels"][x["label"]] for x in b["board"]], ["HARBOUR", "90005"])   # no name: the id
+
     def test_refuses_a_tracked_directory(self):
         with self.assertRaises(SystemExit):
             area.refuse_tracked(os.path.join(ROOT, "contract"))

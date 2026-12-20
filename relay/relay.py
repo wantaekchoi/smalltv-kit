@@ -785,8 +785,9 @@ class Transit:
                         buses.append(d)
                 if buses:
                     src.append("BUS")
-                    dep = sorted(dep + [d for d in buses if d.due + d.delay >= 0], key=lambda d: (d.due + d.delay, d.stop))[:24]
+                    dep = sorted(dep + [d for d in buses if d.due + d.delay >= 0], key=lambda d: (d.due + d.delay, d.stop))
                 events += list(st.get("next", {}).values())
+            dep = plan.per_stop(dep, len(b.get("board", [])))
         if view != "air" and tt is not None:
             src.insert(0, "GTFS-RT" if rt or positions else "GTFS")
         src = " ".join(dict.fromkeys(src))

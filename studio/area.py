@@ -475,7 +475,7 @@ def build(area, pbf=None, feed=None, near=False, font=None):
         for sid in ids:
             if len(board) >= BOARD_MAX:
                 fail("the board takes %d stops" % BOARD_MAX)
-            name = (tt.stops.get(sid) or {}).get("name", sid) if tt else sid
+            name = (m.get("names") or {}).get(sid) or ((tt.stops.get(sid) or {}).get("name", sid) if tt else sid)
             board.append({"id": sid, "label": lab(name), "mode": mname})
         for r in m.get("routes", []):   # region sources' routes on the board (kr-bus)
             if r.get("provider") and not r.get("osm") and not r.get("gtfs"):

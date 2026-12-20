@@ -253,8 +253,14 @@ static void views_draw() {
     TEST_ASSERT_TRUE(bundleParse(b, len, g_head.v, 0, &t, nullptr, 0, &o) > 0);
     draw(bd, frameAt(1000));
     ppm(th ? "board_light" : "board_dark");
-    TEST_ASSERT_TRUE(count(th ? t.route[0].light : t.route[0].dark, {6, 20, 4, 190}) >= 16 * 5);   // a bar a row
-    TEST_ASSERT_TRUE(count(th ? t.route[1].light : t.route[1].dark, {6, 20, 4, 190}) >= 16 * 2);
+    // two board stops: one a page, every 6 s; the first row is the stop's name, its departures under it
+    const uint16_t c0 = th ? t.route[0].light : t.route[0].dark, c1 = th ? t.route[1].light : t.route[1].dark;
+    TEST_ASSERT_TRUE(count(c0, {6, 20, 4, 190}) >= 16 * 5);   // a bar a row
+    TEST_ASSERT_EQUAL_UINT32(0, count(c0, {6, 20, 4, 24}));   // not on the name's row
+    TEST_ASSERT_EQUAL_UINT32(0, count(c1, {6, 20, 4, 190}));
+    draw(bd, frameAt(7000));
+    TEST_ASSERT_TRUE(count(c1, {6, 20, 4, 190}) >= 16 * 2);
+    TEST_ASSERT_EQUAL_UINT32(0, count(c0, {6, 20, 4, 190}));
   }
   uiTheme(kThemeNone);
   leave();

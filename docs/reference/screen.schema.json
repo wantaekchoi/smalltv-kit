@@ -101,7 +101,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["t"],
-      "description": "Departures from the area's board stops, soonest first, counted down on the device every second: a bar in the route colour, the route's and the headsign's labels, and the time left (\"12 MIN\", \"45 S\", \"NOW\"; an estimate in the muted colour, a cancelled one \"X\"). The same bands as transit_map. One generated background a screen.",
+      "description": "Departures from the area's board stops, soonest first, counted down on the device every second: a bar in the route colour, the route's and the headsign's labels, and the time left (\"12 MIN\", \"45 S\", \"NOW\"; an estimate in the muted colour, a cancelled one \"X\"). With two or more board stops, one stop a page, the next every 6 s: the stop's name on the first row, its departures under it. The same bands as transit_map. One generated background a screen.",
       "properties": { "t": { "const": "board" } }
     },
     "companion": {

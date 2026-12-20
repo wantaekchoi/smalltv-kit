@@ -11,6 +11,7 @@ const uint16_t kPal[2][4] PROGMEM = {{0x0000, 0x1189, 0x39E8, 0x6BB0}, {0xEF5C, 
 constexpr int16_t kBandH = 20, kTop = kBandH, kW = 240, kH = 190, kCx = 120, kCy = kTop + kH / 2;
 constexpr int16_t kX0 = kMapW / 2 - kCx, kY0 = kMapH / 2 - kH / 2;   // the map pixel under the window's top-left
 constexpr int16_t kBandX = 6, kDotR = 4, kRowH = 24;
+constexpr uint32_t kPageMs = 6000;   // the board: one stop a page while it has two or more
 // An aircraft on the map: the takeover's icon at 11 px with a 2 px outline, a tick 4 px ahead of its nose; drawn only
 // when the whole of it is inside the window.
 constexpr int16_t kAirPx = 11, kAirHalf = (kAirPx + 4) / 2 + 2, kAirTick = 4;
@@ -260,8 +261,15 @@ void boardDraw(const Item&, const Frame& f, uint16_t, Rect area, uint16_t* buf) 
   if (!s) return;
   uint32_t now = f.ms / 1000 * 1000;
   int16_t y = kTop + 2;
+  const uint8_t page = s->nBoard > 1 ? (uint8_t)(f.ms / kPageMs % s->nBoard) : 0xFF;
+  if (page != 0xFF) {   // the stop's name on the first row
+    Rect row = {0, y, kScreenW, kRowH};
+    if (meets(row, area)) drawLabel(*s, s->board[page], kBandX, (int16_t)(y + (kRowH - kLabelH) / 2), fg, row, area, buf);
+    y = (int16_t)(y + kRowH);
+  }
   for (uint8_t i = 0; i < s->nDep && y + kRowH <= bottom; i++) {
     const Departure& d = s->dep[i];
+    if (page != 0xFF && d.stop != page) continue;
     int32_t sec = transitLeftS(*s, d, now);
     if (sec < -30) continue;   // gone: the next bundle drops it
     Rect row = {0, y, kScreenW, kRowH};
@@ -296,7 +304,7 @@ uint8_t dirty(const Item&, uint16_t, const Frame& prev, const Frame& cur, Rect* 
   Rect cov = {0, 0, 0, 0};
   auto add = [&](Rect r) { out[n++] = r; cov = cover(cov, r); };
   if (prev.timeValid != cur.timeValid || prev.hh != cur.hh || prev.mm != cur.mm) add({0, 0, kScreenW, kBandH});
-  if (s && (s->nVeh || s->nDep) && prev.ms / 1000 != cur.ms / 1000) add(mapRect());
+  if (s && (s->nVeh || s->nDep || s->nBoard > 1) && prev.ms / 1000 != cur.ms / 1000) add(mapRect());
   if (prev.wifiLost != cur.wifiLost || ageMin(s, prev.ms) != ageMin(s, cur.ms))
     add({0, kTop + kH, kScreenW, (int16_t)(kSafeH - kTop - kH)});
   *span = cov;

@@ -62,6 +62,7 @@
             "provider": {"type": "object", "description": "What a region source calls this route (its own ids)."}
           }}},
         "stops": {"$ref": "#/$defs/board_stops"},
+        "names": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Board stop id -> the name the board shows (a label at most 112 px wide in 14 px Noto Sans KR, about 8 Hangul syllables; the area tool cuts the rest). Without one: the GTFS stop name, else the id."},
         "walk_m": {"type": "integer", "minimum": 100, "maximum": 1500, "description": "--near: stations of this mode's routes within this distance of origin go on the board (default 800)."},
         "horizon_min": {"type": "integer", "minimum": 10, "maximum": 120}
       }
@@ -71,6 +72,7 @@
       "properties": {
         "sources": {"type": "array", "items": {"type": "string"}},
         "stops": {"$ref": "#/$defs/board_stops"},
+        "names": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Board stop id -> the name the board shows (a label at most 112 px wide in 14 px Noto Sans KR, about 8 Hangul syllables; the area tool cuts the rest). Without one: the GTFS stop name, else the id."},
         "walk_m": {"type": "integer", "minimum": 100, "maximum": 1500},
         "horizon_min": {"type": "integer", "minimum": 10, "maximum": 30},
         "routes": {"type": "array", "items": {"type": "object"}, "description": "Routes a region source asks about (kr-bus: gtfs route_id and the provider's id)."}

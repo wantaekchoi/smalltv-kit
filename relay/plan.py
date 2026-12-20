@@ -355,17 +355,26 @@ def bus_arrivals(built, stops_by_route, positions_by_route, source_type, kmh=15)
 
 def stop_arrivals(built, stop, rows, source_type):
     """Departures at one board stop from a source that is asked about the stop itself: rows [(route key, headsign,
-    seconds)], real time. The board shows no stop column, so the headsign is the stop's label when the pack has no
-    label for the real one. A route the area does not name goes under its route "*" with the route key as headsign
+    seconds)], real time. A route the area does not name goes under its route "*" with the route key as headsign
     text, else it is left out (an area holds 16 routes; one stop may serve more)."""
     board = {s["id"]: i for i, s in enumerate(built["board"])}
     rest = route_of(built, source_type, "*")
     out = []
     for key, head, s in rows if stop in board else []:
         ri, h = route_of(built, source_type, key), label(built, head)
-        h = h if isinstance(h, int) else built["board"][board[stop]]["label"]
         if ri is None and rest is not None:
             ri, h = rest, text_label(key)
         if ri is not None:
             out.append(model.Departure(ri, h, board[stop], int(s), 0, model.FLAG_LIVE))
     return out
+
+
+def per_stop(deps, stops, cap=24):
+    """Soonest first, each board stop's soonest cap // stops: the device shows the board one stop a page, so a busy
+    stop does not leave a quiet one without rows."""
+    k, seen, out = cap // max(1, stops), {}, []
+    for d in sorted(deps, key=lambda d: (d.due + d.delay, d.stop)):
+        if seen.get(d.stop, 0) < k:
+            seen[d.stop] = seen.get(d.stop, 0) + 1
+            out.append(d)
+    return out[:cap]
