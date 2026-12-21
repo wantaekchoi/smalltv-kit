@@ -28,7 +28,7 @@ ESP8266 한 대가 가진 한도와 지금 쓰는 양, 그리고 그 한도를 �
 | env | 정적 RAM | IRAM | 이미지 |
 |---|---|---|---|
 | `geekmagic_ultra` | 48,116 / 49,152 B | 28,707 / 32,768 B | 538 / 976 KiB |
-| `geekmagic_ultra-first` | 46,840 / 49,152 B | 28,707 / 32,768 B | 453 / 976 KiB |
+| `geekmagic_ultra-first` | 46,844 / 49,152 B | 28,707 / 32,768 B | 453 / 976 KiB |
 | `juzipi_sdpro` | 48,100 / 49,152 B | 28,707 / 32,768 B | 538 / 976 KiB |
 | `juzipi_sdpro-first` | 46,840 / 49,152 B | 28,707 / 32,768 B | 453 / 976 KiB |
 | `juzipi_sdc2` | — | — | 700 / 760 KiB |
