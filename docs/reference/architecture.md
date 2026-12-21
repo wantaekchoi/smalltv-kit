@@ -277,6 +277,8 @@ flowchart TB
 Companion to [ADR-0011](../adr/0011-sdc2-stock-slot-and-fs.md). Every arrow below is something a device did, with the count; nothing is
 inferred. Red boxes are dead ends: no network request or power cycle leaves them, only a serial cable does.
 
+Where does a power cut, an update or a restart take an SDC2 from each state?
+
 ```mermaid
 flowchart TD
   P([power on / restart]) --> O{otadata points at}
