@@ -38,7 +38,7 @@ Copy `area.json` into relay.py's directory on the relay host, set `RELAY_AREA=<i
 
 ## 4. Check the device
 
-Pick the face 근처 on the settings page, or upload a screen with `{"t":"transit_map"}` or `{"t":"board"}` ([make a face](../make/face.md)). The band at the bottom says what is missing:
+Pick the face 근처 (the map) or 도착 (the departure board) on the settings page, or upload a screen with `{"t":"transit_map"}` or `{"t":"board"}` ([make a face](../make/face.md)). The band at the bottom says what is missing:
 
 | Text | Meaning |
 |---|---|

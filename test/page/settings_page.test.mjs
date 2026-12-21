@@ -258,6 +258,14 @@ test('the area pack form posts part "pack" to /api/area-pack with the write head
   }
 });
 
+test('the transit feature has two faces, the map and the board next to it, each with a button', async () => {
+  const names = [...gen.FACES_NAMES.matchAll(/(\w+):'([^']*)'/g)].map((m) => [m[1], m[2]]);
+  const i = names.findIndex(([n]) => n === 'transit');
+  assert.deepEqual(names.slice(i, i + 2), [['transit', '근처'], ['board', '도착']]);
+  const p = page(); p.ctx.face('board'); await settle();
+  assert.deepEqual(JSON.parse(p.puts[0].body).items, [{ t: 'board' }]);
+});
+
 test('a build without the transit feature has no pack form on its page', () => {
   const env = { ...process.env, SMALLTV_FEATURES: 'weather' };
   const g = JSON.parse(execFileSync('python3', [fileURLToPath(new URL('../../tools/features.py', import.meta.url)), 'page'], { encoding: 'utf8', env }));

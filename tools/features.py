@@ -16,6 +16,7 @@
 #   "asset": {"name": n, "max": px}   claims the picture file slot kAssetFeature (asset.h): /<n>.stv, POST /api/asset
 #                                     part n, at most px wide and high. One feature in a build may claim it.
 #   "face": label                     face.json in the directory is a built-in face (rotation, settings page button)
+#   "faces": {name: label}            more built-in faces, right after "face": face_<name>.json in the directory each
 #   "frame": bytes                    its part of each Frame (Frame.data at kFrameOff_<name>, render.h kFrameDataB)
 #   "note": html                      put after the face buttons on the settings page
 #   "needs": [names]                  features that must be in the same list (the build fails without them)
@@ -122,11 +123,17 @@ def asset(feats):
 
 def faces(root, feats):
     """[(name, label, json text)]: the default face, the clock, the rest."""
-    mine = [(f["name"], f["meta"]["face"], os.path.join(f["dir"], "face.json")) for f in feats if "face" in f["meta"]]
+    mine = []
+    for f in feats:
+        if "face" in f["meta"]:
+            mine.append((f["name"], f["meta"]["face"], os.path.join(f["dir"], "face.json")))
+        mine += [(n, l, os.path.join(f["dir"], "face_%s.json" % n)) for n, l in f["meta"].get("faces", {}).items()]
     core = [(n, l, os.path.join(root, p)) for n, l, p in CORE_DEFAULT]
     first = (core + mine)[:1]
     out = []
     for n, label, path in first + [(CORE_CLOCK[0], CORE_CLOCK[1], os.path.join(root, CORE_CLOCK[2]))] + (core + mine)[1:]:
+        if not NAME.match(n) or any(n == o[0] for o in out):
+            fail("face name %r must match %s and be the only one" % (n, NAME.pattern))
         if not os.path.isfile(path):
             fail("face %s: no %s" % (n, path))
         js = open(path, encoding="utf-8").read().rstrip("\r\n")

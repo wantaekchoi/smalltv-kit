@@ -19,9 +19,9 @@ The example screen files are in [docs/screens/](../screens/); `clock.json` is th
 
 ## Rotate the faces
 
-"페이스 자동 전환" turns the built-in faces in turn (ten with the default features): 날씨, 시계, 해파리, 물고기, 새 떼, 산수화, 레니아, 모래, 불꽃, 오로라, then 날씨 again, one every 30 seconds or 1, 5, 10 or 30 minutes ("끔" is the default). Turning it on shows the first checked face at once. It saves on change; the API field is `rotate_min` (0 = off, 255 = 30 seconds, else minutes).
+"페이스 자동 전환" turns the built-in faces in turn (twelve with the default features): 날씨, 시계, 근처, 도착, 해파리, 물고기, 새 떼, 산수화, 레니아, 모래, 불꽃, 오로라, then 날씨 again, one every 30 seconds or 1, 5, 10 or 30 minutes ("끔" is the default). Turning it on shows the first checked face at once. It saves on change; the API field is `rotate_min` (0 = off, 255 = 30 seconds, else minutes).
 
-- The checkboxes under it pick which faces are in the turn. The order stays the one above, a single checked face just stays up, and the last checked box cannot be unchecked. The API field is `rotate_faces` (comma-separated face names, empty = every face).
+- The checkboxes under it pick which faces are in the turn. The order stays the one above, a single checked face just stays up, and the last checked box cannot be unchecked. The API field is `rotate_faces` (comma-separated face names, empty = every face). After an update that adds, removes or reorders faces, every box is checked again.
 - The faces are swapped in memory only. The screen picked with the face buttons (or any uploaded file) stays saved, is not part of the turn, and comes back when rotation is "끔".
 - A face never changes inside the night hours or while a takeover screen (or its strip over the clock) is up; the next change then comes a whole interval after that ends.
 - Firmware that does not know `rotate_min` or `rotate_faces` reads them as off and as every face. Going back to such firmware skips the newer settings record and reads the other sector or the defaults; settings changed while on it can be lost when you update again.

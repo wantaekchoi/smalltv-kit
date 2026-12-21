@@ -9,6 +9,7 @@
 #include <string.h>
 #include "bundle.h"
 #include "crc32.h"
+#include "face_rotate.h"
 #include "flight_render.h"
 #include "pack.h"
 #include "screen_file.h"
@@ -329,6 +330,30 @@ static void aircraft_on_the_map() {
   leave();
 }
 
+// The map and the board are both built-in faces, the board right after the map, so the rotation shows both. A choice
+// saved by a build without the board face (the same list less it) reads as every face, not as a mask one bit off.
+static void both_views_are_faces() {
+  int m = -1, b = -1;
+  uint32_t old = kRotateHash0;
+  for (uint8_t i = 0; i < faceCount(); i++) {
+    if (!strcmp(kFaces[i].name, "transit")) m = i;
+    if (!strcmp(kFaces[i].name, "board")) b = i;
+    else old = rotateHashName(old, kFaces[i].name);
+  }
+  TEST_ASSERT_TRUE(m >= 0);
+  TEST_ASSERT_EQUAL_INT(m + 1, b);
+  Screen s;
+  TEST_ASSERT_EQUAL_INT((int)ScrErr::Ok, (int)screenParse(kFaces[b].json, (uint32_t)strlen(kFaces[b].json), &s));
+  leave();
+  screenRender(s, frameAt(0), {0, 0, 1, 1}, band);
+  TEST_ASSERT_EQUAL_UINT8(kViewBoard, transitView());
+  TEST_ASSERT_EQUAL_INT8(b, FaceRotate::next(rotateSet(0), (int8_t)m));
+  Settings set; settingsDefaults(&set);
+  set.rotateFaces = 1u << m; set.facesHash = rotateHashFold(old);
+  TEST_ASSERT_EQUAL_HEX32(0, rotateFacesOf(set));
+  leave();
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(pack_streams_and_checks);
@@ -339,5 +364,6 @@ int main() {
   RUN_TEST(countdown_before_the_bundle);
   RUN_TEST(deep_nesting_refused);
   RUN_TEST(aircraft_on_the_map);
+  RUN_TEST(both_views_are_faces);
   return UNITY_END();
 }
