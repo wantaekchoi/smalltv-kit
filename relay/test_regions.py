@@ -358,6 +358,99 @@ class Relayed(unittest.TestCase):
         per = {s: len([u for _, u in self.calls if u.endswith("stop=" + s)]) for s in ("90004", "90005", "90006")}
         self.assertEqual(per, {"90004": 13, "90005": 13, "90006": 8})   # every max(240, 2 x 20 h x 3600 / 500) = 288 s; 480 s
 
+    def back(self, r, away):
+        """The board asked for, its data in, then away seconds of another face; (first answer, the one after its next)."""
+        self.get(r, "board", 77)
+        r.transit.tick(self.now[0])
+        self.assertTrue(self.calls)
+        for _ in range(int(away)):
+            self.now[0] += 1
+            r.transit.tick(self.now[0])
+        first = json.loads(self.get(r, "board", 77)[2])
+        for _ in range(first["next"]):
+            r.transit.tick(self.now[0])
+            self.now[0] += 1
+        return first, json.loads(self.get(r, "board", 77)[2])
+
+    def bus_areas(self, **src):
+        """(area, answers) of both bus sources, in KST with quiet hours 1 to 5."""
+        a = json.load(open(os.path.join(FIX, "area", "bus.json"), encoding="utf-8"))
+        a["sources"]["bus"].update({"quiet": [1, 5]}, **src)
+        b = self.stop_area(**src)
+        a["tz"] = b["tz"] = "Asia/Seoul"
+        return [("kr-bus", a, lambda u: fx("kr-bus", "route-stops.json") if "/stops" in u else fx("kr-bus", "positions.json")),
+                ("kr-bus-stop", b, lambda u: fx("kr-bus-stop", "station.json"))]
+
+    def test_a_board_that_comes_back_waits_the_least(self):
+        """The rotation returns after the idle time: the source has nothing recent and is due, so the device asks again soon."""
+        for kind, area, answers in self.bus_areas():
+            for away in (605, 700, 1300, 3600):   # rows go at 600 s, the bundle's age at 900 s
+                with self.subTest(kind=kind, away=away):
+                    r = self.make(area, answers, datetime(2026, 12, 7, 8, 0, tzinfo=KST).timestamp())
+                    first, then = self.back(r, away + 600)   # the relay goes on for 600 s after the last poll
+                    self.assertEqual((first.get("dep", []), first["next"]), ([], plan.NEXT_MIN))
+                    self.assertTrue(then["dep"])
+                    self.assertGreater(then["next"], plan.NEXT_MIN)
+
+    def test_no_short_wait_in_the_quiet_hours(self):
+        for kind, area, answers in self.bus_areas():
+            with self.subTest(kind=kind):
+                r = self.make(area, answers, datetime(2026, 12, 7, 0, 30, tzinfo=KST).timestamp())
+                first, then = self.back(r, 3600)   # 01:30
+                self.assertEqual((first.get("dep", []), first["next"], then["next"]), ([], plan.NEXT_DEFAULT, plan.NEXT_DEFAULT))
+
+    def test_no_short_wait_when_the_key_has_no_call_left(self):
+        """20 calls a day in 20 service hours: one an hour, the next one not due 40 min later."""
+        for kind, area, answers in self.bus_areas(per_day=20):
+            with self.subTest(kind=kind):
+                r = self.make(area, answers, datetime(2026, 12, 7, 8, 0, tzinfo=KST).timestamp())
+                first, _ = self.back(r, 2400)
+                self.assertEqual((first.get("dep", []), first["next"]), ([], plan.NEXT_MAX))
+
+    def test_no_short_wait_after_a_refusal(self):
+        for kind, area, _ in self.bus_areas(every=240):
+            with self.subTest(kind=kind):
+                r = self.make(area, lambda u: None, datetime(2026, 12, 7, 8, 0, tzinfo=KST).timestamp())
+                first, then = self.back(r, 1300)
+                self.assertEqual(first["next"], plan.NEXT_MIN)
+                self.assertGreater(then["next"], 200)   # the failed call waits its every, and the device with it
+
+    def test_a_day_of_turns_stays_in_the_plan(self):
+        """A day of 10 min on the board and 50 off it, polled when next says: no call closer than every, none in the
+        quiet hours, the day's calls under per_day, and no more device polls than the short wait explains."""
+        for kind, area, answers in self.bus_areas(every=240, per_day=300):
+            with self.subTest(kind=kind):
+                start = datetime(2026, 12, 7, 0, 0, tzinfo=KST).timestamp()
+                r = self.make(area, answers, start)
+                due, short = 0, 0
+                for t in range(0, 86400):
+                    self.now[0] = start + t
+                    if t % 3600 == 0:
+                        due = t
+                    if t % 3600 < 600 and t >= due:
+                        due = t + json.loads(self.get(r, "board", 77)[2])["next"]
+                        short += due - t == plan.NEXT_MIN
+                    r.transit.tick(self.now[0])
+                ups = [t for t, u in self.calls if "/stops" not in u]
+                self.assertTrue(all(b - a >= 240 for a, b in zip(ups, ups[1:])))
+                self.assertFalse([t for t in ups if 1 <= datetime.fromtimestamp(t, KST).hour < 5])
+                self.assertTrue(60 <= len(ups) <= 20 * 5, len(ups))   # 20 min an hour (10 on, 10 until idle), one each 240 s
+                self.assertLessEqual(short, 24 * 2)
+
+    def test_seoul_back_on_the_board(self):
+        """The same for a train source: due and nothing recent, the least wait; its day spent, the long one."""
+        area = dict(AREA, sources={"seoul": dict(AREA["sources"]["seoul"], per_day=1000)})
+        for spent in (False, True):
+            with self.subTest(spent=spent):
+                r = self.make(area, lambda u: FULL, AT)
+                self.get(r, "map", AREA["built"]["v"])
+                r.transit.tick(self.now[0])
+                self.now[0] += 1800
+                if spent:
+                    r.transit.day_calls["seoul"] = (r.transit.day_calls["seoul"][0], 1000)
+                doc = json.loads(self.get(r, "map", AREA["built"]["v"])[2])
+                self.assertEqual(doc["next"], plan.NEXT_DEFAULT if spent else plan.NEXT_MIN)
+
     def test_stop_arrivals_heads_and_the_rest_route(self):
         built = {"board": [{"id": "S1", "label": 1}, {"id": "S2", "label": 2}], "labels": ["N12", "S1", "S2", "QUAY"],
                  "routes": [{"provider": {"x": "N12"}}, {"provider": {"x": "*"}}]}

@@ -245,6 +245,7 @@ class Relay:
 
 
 AGE_MAX_S = 900   # contract/bundle.schema.json "age" maximum
+BUS_MAX_S = 600   # bus positions and arrivals older than this give no rows
 
 
 class Transit:
@@ -536,13 +537,16 @@ class Transit:
                 st["pos"][key] = (now, got)
                 self.got[sid] = now
 
+    def stops_of(self, sid, src):
+        modes = self.area.get("modes") or {}
+        return src.get("stops") or [b["id"] for b in self.built.get("board", [])
+                                    if sid in (modes.get(b.get("mode")) or {}).get("sources", [])]
+
     def tick_stops(self, sid, src, now):
         """Each of the source's stops (its "stops", else the board stops of the modes that name it) every
         plan.every_for(stops, active hours, per_day) seconds while the board is asked for. Keys go into the URL
         encoded, as the provider issued them."""
-        modes = self.area.get("modes") or {}
-        stops = src.get("stops") or [b["id"] for b in self.built.get("board", [])
-                                     if sid in (modes.get(b.get("mode")) or {}).get("sources", [])]
+        stops = self.stops_of(sid, src)
         if not stops or not self.asked(("board",), now) or plan.quiet(self.sec_of_day(now) // 3600, src.get("quiet")):
             return
         span = src.get("quiet")
@@ -694,6 +698,34 @@ class Transit:
                 events.append(now + 60)   # the timetable moves the estimates on; a minute is close enough
         return veh
 
+    def awaited(self, view, now):
+        """True when a source of the view that waits for a device to ask (plan.IDLE_S) has nothing recent and its call is
+        due: tick makes it within a second, so the device should ask again soon. Not in the source's quiet hours, nor
+        while its budget holds the next call back. A failed call is not due, so an outage has no short wait."""
+        old = lambda at, limit: at is None or now - at > limit
+        sec = self.sec_of_day(now)
+        for sid, src in self.sources():
+            kind, st = src["type"], self.region.get(sid) or {}
+            if plan.quiet(sec // 3600, src.get("quiet")):
+                continue
+            if kind == "gtfs-rt" and view != "air":
+                for part in ("trips", "vehicles") if view == "map" else ("trips",):
+                    key = sid + ":" + part
+                    if src.get(part) and now >= self.due.get(key, 0) and old(self.got.get(key), AGE_MAX_S):
+                        return True
+            elif kind == "seoul" and view != "air" and self.routes_of("seoul"):
+                wait = plan.budget_wait(sec, src.get("quiet"), self.calls_today(sid, now), int(src.get("per_day", 900)),
+                                        int(src.get("every", 100)))
+                if wait is not None and old(st.get("try"), wait) and old(self.got.get(sid), AGE_MAX_S):
+                    return True
+            elif kind in ("kr-bus", "kr-bus-stop") and view == "board":
+                keys, have = ([k for _, k in self.routes_of(kind)], "pos") if kind == "kr-bus" else (self.stops_of(sid, src), "arr")
+                if any(now >= st.get("next", {}).get(k, 0) and old(st.get(have, {}).get(k, (None,))[0], BUS_MAX_S) for k in keys):
+                    return True
+        air = (self.area.get("modes") or {}).get("air")
+        return bool(air) and view != "board" and now >= self.due.get("air", 0) and all(
+            old(self.got.get(k), AGE_MAX_S) for k in air.get("sources", []))
+
     def _answer(self, q):
         b = self.built
         if not b:
@@ -765,7 +797,7 @@ class Transit:
                 stops = {k: v[1] for k, v in st.get("stops", {}).items()}
                 buses = []
                 for key, (pt, pos) in st.get("pos", {}).items():   # each route from its own positions' time
-                    if now - pt > 600:
+                    if now - pt > BUS_MAX_S:
                         continue
                     for d in plan.bus_arrivals(self.built, {key: stops.get(key, [])}, {key: pos}, "kr-bus", float(s.get("kmh", 15))):
                         d.due -= int(t0 - pt)
@@ -778,7 +810,7 @@ class Transit:
                 st = self.region.get(sid) or {}
                 buses = []
                 for stop, (pt, rows) in st.get("arr", {}).items():   # each stop from its own answer's time
-                    if now - pt > 600:
+                    if now - pt > BUS_MAX_S:
                         continue
                     for d in plan.stop_arrivals(self.built, stop, rows, "kr-bus-stop"):
                         d.due -= int(t0 - pt)
@@ -791,7 +823,8 @@ class Transit:
         if view != "air" and tt is not None:
             src.insert(0, "GTFS-RT" if rt or positions else "GTFS")
         src = " ".join(dict.fromkeys(src))
-        return 200, "application/json", contract.bundle(b["v"], age, plan.next_poll(now, events), src[:15],
+        nxt = plan.NEXT_MIN if self.awaited(view, now) else plan.next_poll(now, events)
+        return 200, "application/json", contract.bundle(b["v"], age, nxt, src[:15],
                                                         veh, air, dep)
 
 
