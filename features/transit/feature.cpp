@@ -139,7 +139,7 @@ uint32_t poll() {
   const HttpGet* r = core::httpStep(body);
   if (!r) return 0;
   g_asking = false;
-  TransitState* s = g_view == kViewMap || g_view == kViewBoard ? transitState() : nullptr;
+  TransitState* s = g_view == transitView() ? transitState() : nullptr;   // not into the other view: the rotation turned meanwhile
   FlightFix fx[kAirMax];
   BundleOut o{kNextDefaultS, 0, 0};
   int k = -1;
@@ -153,7 +153,7 @@ uint32_t poll() {
   if (s && s->err == kTransitOtherVer) s->err = kTransitOk;   // the relay has this pack's area again
   if (g_view != kViewBoard) g_fp.onFix(fx, o.fxN, millis(), g_path, o.ageS * 1000);
   if (s) core::invalidate();
-  return o.nextS * 1000;
+  return g_view == want() ? o.nextS * 1000 : 0;   // 0: another view is up, it asks for its own at once
 }
 
 void upChunk() {
