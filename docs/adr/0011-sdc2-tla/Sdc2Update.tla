@@ -1,91 +1,100 @@
 ---------------------------- MODULE Sdc2Update ----------------------------
-\* The SDC2 board's life across installs, updates and resets (docs/adr/0011, lib/core/src/stock_guard.*,
-\* src/hal/esp32/app_main.cpp, src/net/screen_api.cpp). The question: can any order of resets, saves and
-\* procedure steps leave a device that only opening the case can bring back?
-\* Run: java -cp tla2tools.jar tlc2.TLC -config <A|B|C|D>.cfg -deadlock Sdc2Update.tla  (2026-12-21, 11-14 states)
-\*   A FormatOk=F Mountable=T  holds    B FormatOk=F Mountable=F  holds
-\*   C BadImage=T  violated: an image that stops before StockGuard::boot is started by every reset (README: opened case)
-\*   D FormatOk=T Mountable=F  violated: one save formats the seller volume, the next way back breaks it - why
-\*     boards/juzipi_sdc2/board.h keeps kFsFormatOk false
+\* The SDC2 board across moves, updates and power cuts (docs/adr/0011, lib/core/src/slot_guard.*,
+\* src/hal/esp32/app_main.cpp, src/hal/esp32/lan_update.cpp, src/net/screen_api.cpp).
+\* The question: which documented procedure can leave a device that no network action and no power cycle brings back?
+\* Run (in this folder): java -cp tla2tools.jar tlc2.TLC -noGenerateSpecTE -config <A..E>.cfg Sdc2Update.tla   (2026-12-22, 3-85 states)
+\*   A old README ("through the seller once more"), kit ccb18c5, volume stock, no stray cuts   violated
+\*   B new README (3e6bce4: the seller step only while fs is stock), same device               holds
+\*   C new README, kit ccb18c5, volume shared, power cuts and crashes at any time              violated
+\*   D new README, both slots kit 35faf9f (after the first own update), shared, any cuts       holds
+\*   E new README, kit 35faf9f in app1, seller still in app0, shared, any cuts                 violated
+\*
+\* Device facts (2026-12-21/22), taken as given, not derived:
+\*   - two app slots; otadata names the boot slot; the bootloader never rolls back (otadata UNDEFINED)
+\*   - seller boot: power-on + untouched volume -> on Wi-Fi (3/3); soft restart -> off Wi-Fi until a power cycle
+\*     (2/2); volume touched by kit (files written, or formatted) -> never on Wi-Fi, every boot (2 devices).
+\*     Why is not known. The seller never changes otadata on its own.
+\*   - seller /update_ota writes the slot it does not run and soft-restarts into it
+\*   - kit firmware boots fine after either kind of reset
 EXTENDS Naturals
 
 CONSTANTS
-  FormatOk,      \* board::kFsFormatOk: may a save format a volume we cannot mount (H3); juzipi_sdc2 says FALSE
-  Mountable,     \* our LittleFS mounts the seller's volume (fs "stock"/"shared" in /api/diag)
-  BadImage       \* an uploaded image may stop before StockGuard::boot runs
+  Readme,   \* "old": go through the seller once more, any time (and POST /api/stock); "new": only while fs is stock
+  Cuts,     \* TRUE: power cuts and crashes may come at any moment (normal life), not only as procedure steps
+  Fw0,      \* kit image in app1 at the start: "old" = ccb18c5 (POST /api/stock, no own /update), "new" = 35faf9f
+  Slot0,    \* app0 at the start: "seller" or "new" (after the first own /update overwrote it)
+  Vol0      \* the seller's LittleFS volume at the start: "stock" (untouched) or "shared" (kit wrote to it)
 
 VARIABLES
-  otadata,       \* the slot the next boot starts: "stock" | "kit"
-  running,       \* "off" | "stock" | "kit"
-  guard,         \* kit's StockGuard: "none" | "Trial" | "Kept" | "Leaving"
-  img,           \* kit slot: "none" | "good" | "bad"
-  fs,            \* the seller's volume: "intact" | "formatted"
-  wifi,          \* the seller's Wi-Fi in NVS: "saved" | "erased"
-  okFor          \* kit's unbroken healthy time, in steps of the 3-minute window (0..1)
+  slot,     \* slot[i]: "seller" | "old" | "new"
+  boot,     \* otadata: the slot the next boot starts
+  on,       \* the chip runs
+  run,      \* the slot that runs (meaningful while on)
+  guard,    \* kit SlotGuard: "none" | "Trial" | "Kept" | "Updated" | "Stock" (ccb18c5 POST /api/stock?restart=0)
+  net,      \* the seller firmware: "none" | "ok" | "stuck" (off Wi-Fi, power cycle helps) | "dead"
+  vol,      \* "stock" | "shared"; never back without a serial cable
+  cause     \* how the chip last went down: "power" | "soft"
 
-vars == <<otadata, running, guard, img, fs, wifi, okFor>>
+vars == <<slot, boot, on, run, guard, net, vol, cause>>
+Other(i) == 1 - i
+Seller == on /\ slot[run] = "seller"
+Kit    == on /\ slot[run] # "seller"
 
-Init == /\ otadata = "stock" /\ running = "stock" /\ guard = "none" /\ img = "none"
-        /\ fs = "intact" /\ wifi = "saved" /\ okFor = 0
+Init == /\ slot = [i \in 0..1 |-> IF i = 0 THEN Slot0 ELSE Fw0]
+        /\ boot = 1 /\ on = FALSE /\ run = 1 /\ guard = "none" /\ net = "none" /\ vol = Vol0 /\ cause = "power"
 
-\* Any reset: power cut, crash, watchdog, restart. The next boot starts what otadata names.
-Reset == /\ running # "off"
-         /\ running' = "off" /\ guard' = "none" /\ okFor' = 0
-         /\ UNCHANGED <<otadata, img, fs, wifi>>
+\* The bootloader starts what otadata names. Kit: SlotGuard::boot points otadata at the other slot first thing.
+Boot == /\ ~on /\ on' = TRUE /\ run' = boot
+        /\ IF slot[boot] = "seller"
+             THEN /\ net' = IF vol = "shared" THEN "dead" ELSE IF cause = "soft" THEN "stuck" ELSE "ok"
+                  /\ UNCHANGED <<slot, boot, guard, vol, cause>>
+             ELSE /\ guard' = "Trial" /\ boot' = Other(boot) /\ net' = "none"
+                  /\ UNCHANGED <<slot, vol, cause>>
 
-\* Observed 12-21 (.101): the first seller boot after POST /api/stock showed its Wi-Fi setup screen with no AP; one
-\* power cycle later it was back on the home network. Reset covers that step.
-\* The seller firmware: with its volume formatted it never joins a network nor opens its AP (.97, 12-12).
-StockUp   == fs = "intact" /\ wifi = "saved"
-StockAP   == fs = "intact" /\ wifi = "erased"
+Down(c) == /\ on' = FALSE /\ cause' = c /\ guard' = "none" /\ net' = "none"
 
-Boot == /\ running = "off"
-        /\ IF otadata = "stock"
-             THEN running' = "stock" /\ UNCHANGED <<otadata, guard, img, fs, wifi, okFor>>
-           ELSE IF img = "bad"
-             THEN UNCHANGED vars              \* stops before StockGuard::boot; every reset starts it again
-           ELSE /\ running' = "kit" /\ guard' = "Trial"
-                /\ otadata' = "stock"          \* StockGuard::boot, first thing
-                /\ \E w \in {wifi, "erased"} : wifi' = w   \* nvs_flash_init may erase NVS (README)
-                /\ UNCHANGED <<img, fs, okFor>>
+\* Unplugging. Without Cuts only where a procedure says so: on the seller, after kept/updated/restart=0, and the
+\* deliberate cut within 3 minutes on ccb18c5 that starts the seller (new README: only while fs is stock).
+PowerCut == /\ on
+            /\ \/ Cuts \/ Seller \/ guard \in {"Kept", "Updated", "Stock"}
+               \/ (Kit /\ guard = "Trial" /\ slot[run] = "old" /\ slot[Other(run)] = "seller"
+                   /\ (Readme = "old" \/ vol = "stock"))
+            /\ Down("power") /\ UNCHANGED <<slot, boot, run, vol>>
 
-\* The user enters the home Wi-Fi on the seller firmware's AP.
-UserWifi == /\ running = "stock" /\ StockAP /\ wifi' = "saved"
-            /\ UNCHANGED <<otadata, running, guard, img, fs, okFor>>
+\* Panic, watchdog: a soft reset.
+Crash == Cuts /\ Kit /\ Down("soft") /\ UNCHANGED <<slot, boot, run, vol>>
 
-\* The procedure: on the seller's update page, a new SDC2_smalltv.bin; the seller's updater points at it and restarts.
-Upload == /\ running = "stock" /\ StockUp
-          /\ \E i \in IF BadImage THEN {"good", "bad"} ELSE {"good"} : img' = i
-          /\ otadata' = "kit" /\ running' = "off"
-          /\ UNCHANGED <<guard, fs, wifi, okFor>>
+\* SlotGuard::step: Wi-Fi, clock and web fine for kConfirmS (180 s) -> otadata back at us.
+Confirm == /\ Kit /\ guard = "Trial" /\ boot' = run /\ guard' = "Kept"
+           /\ UNCHANGED <<slot, on, run, net, vol, cause>>
 
-\* StockGuard::step: online (kit uses the seller's saved Wi-Fi), clock and web fine for kConfirmS.
-Healthy == /\ running = "kit" /\ guard = "Trial" /\ wifi = "saved" /\ okFor = 0 /\ okFor' = 1
-           /\ UNCHANGED <<otadata, running, guard, img, fs, wifi>>
-Confirm == /\ running = "kit" /\ guard = "Trial" /\ okFor = 1
-           /\ otadata' = "kit" /\ guard' = "Kept"
-           /\ UNCHANGED <<running, img, fs, wifi, okFor>>
+\* A save after GET /api/stock/fs: the first kit file on the seller's volume (both kit versions).
+Write == /\ Kit /\ vol = "stock" /\ vol' = "shared"
+         /\ UNCHANGED <<slot, boot, on, run, guard, net, cause>>
 
-\* POST /api/stock: StockGuard::toStock, then restart.
-ToStock == /\ running = "kit" /\ guard \in {"Trial", "Kept"}
-           /\ otadata' = "stock" /\ running' = "off" /\ guard' = "none" /\ okFor' = 0
-           /\ UNCHANGED <<img, fs, wifi>>
+\* ccb18c5 POST /api/stock: otadata -> the seller slot, then ESP.restart() or (restart=0) wait for a power cycle.
+ToStock == /\ Readme = "old" /\ Kit /\ slot[run] = "old" /\ slot[Other(run)] = "seller"
+           /\ guard \in {"Trial", "Kept"} /\ boot' = Other(run)
+           /\ \/ Down("soft") /\ UNCHANGED <<slot, run, vol>>
+              \/ guard' = "Stock" /\ UNCHANGED <<slot, on, run, net, vol, cause>>
 
-\* A save (settings, screen, picture). A seller volume that mounts gets our own file names only, after its backup
-\* (ADR-0011 "FS 공유"): the seller's files stay, so fs stays "intact" (assumed, not modelled: the seller reads the
-\* volume after our writes); one that does not mount is formatted only when the board allows it (fsReady).
-Save == /\ running = "kit"
-        /\ fs' = IF ~Mountable /\ FormatOk THEN "formatted" ELSE fs
-        /\ UNCHANGED <<otadata, running, guard, img, wifi, okFor>>
+\* 35faf9f POST /update: writes the slot it does not run, SlotGuard::handOver, ESP.restart().
+Update == /\ Kit /\ slot[run] = "new" /\ guard \in {"Trial", "Kept"}
+          /\ slot' = [slot EXCEPT ![Other(run)] = "new"] /\ boot' = Other(run)
+          /\ Down("soft") /\ UNCHANGED <<run, vol>>
 
-Next == Reset \/ Boot \/ UserWifi \/ Upload \/ Healthy \/ Confirm \/ ToStock \/ Save
+\* The seller's /update_ota with the new SDC2_smalltv.bin.
+SellerUpload == /\ Seller /\ net = "ok"
+                /\ slot' = [slot EXCEPT ![Other(run)] = "new"] /\ boot' = Other(run)
+                /\ Down("soft") /\ UNCHANGED <<run, vol>>
+
+Next == Boot \/ PowerCut \/ Crash \/ Confirm \/ Write \/ ToStock \/ Update \/ SellerUpload
 Spec == Init /\ [][Next]_vars
 
-\* Reachable without the case: the seller firmware works (on the network or with its AP), or kit is kept and online.
-Reachable == \/ (otadata = "stock" /\ (StockUp \/ StockAP))
-             \/ (otadata = "kit" /\ img = "good" /\ guard \in {"none", "Kept"} /\ wifi = "saved")
-             \/ (otadata = "kit" /\ img = "good" /\ running = "off")
-             \/ (running = "kit" /\ guard = "Trial")
-
-NeverCase == Reachable
+\* Dead: the next or current image is the seller's and the volume is touched. The seller never moves otadata and
+\* every boot of it is dead, so no network action or power cycle leaves this (DeadStays checks that).
+Dead == /\ vol = "shared" /\ slot[boot] = "seller"
+        /\ (~on \/ slot[run] = "seller")
+NotDead == ~Dead
+DeadStays == [](Dead => []Dead)
 =============================================================================
