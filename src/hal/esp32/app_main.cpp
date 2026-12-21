@@ -1,6 +1,6 @@
 // ESP32 boards' boot (env build_src_filter puts this in place of src/app_main.cpp, src/boot/ and src/hal/esp8266/: the
-// ESP8266 recovery path, its ledger sector and raw /update have no meaning where the seller firmware stays in the
-// other app slot). The way back is the seller firmware itself (lib/core/src/stock_guard.h, docs/adr/0011).
+// ESP8266 recovery path, its ledger sector and raw /update have no meaning with two app slots). The way back is the
+// image in the other slot, the one the running image replaced (lib/core/src/slot_guard.h, docs/adr/0011).
 #include <Arduino.h>
 #include <WiFi.h>
 #include <esp_ota_ops.h>
@@ -9,51 +9,40 @@
 #include "app/normal.h"
 #include "feature_api.h"
 #include "net/screen_api.h"
-#include "net/write_guard.h"
-#include "stock_guard.h"
+#include "slot_guard.h"
 
 namespace {
 struct OtaSlots : SlotPort {
   // esp_ota_set_boot_partition verifies the image in the slot first, so a slot that does not hold a valid image is
   // never named. Built without CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE (platformio.ini): the entry is written
-  // UNDEFINED, as the seller's updater writes it, so no bootloader ever aborts the seller's image.
-  bool bootStock() override {
+  // UNDEFINED, as the seller's updater writes it, so no bootloader ever aborts an image that does not confirm itself.
+  bool bootOther() override {
     const esp_partition_t* p = esp_ota_get_next_update_partition(nullptr);
     return p && esp_ota_set_boot_partition(p) == ESP_OK;
   }
   bool bootSelf() override { return esp_ota_set_boot_partition(esp_ota_get_running_partition()) == ESP_OK; }
 };
 OtaSlots g_slots;
-StockGuard g_guard(g_slots);
+SlotGuard g_guard(g_slots);
 
 const char* stName() {
   switch (g_guard.state()) {
     case GuardSt::Trial: return "trial";
     case GuardSt::Kept: return "kept";
-    case GuardSt::Leaving: return "leaving";
+    case GuardSt::Updated: return "updated";
     case GuardSt::Unarmed: break;
   }
   return "unarmed";
 }
 
-// GET /api/stock: the guard. POST /api/stock (write_guard.h): back to the seller firmware, now or, with restart=0,
-// at the next power-on (otadata only; the guard is Leaving, so nothing points the boot back at us).
+// GET /api/stock: the guard (the name is from when the other slot always held the seller firmware).
 uint32_t g_servedMs;   // last /api/stock GET answered, ours or from the LAN
 void handleGet() {
   g_servedMs = millis();
   char b[96];
   snprintf(b, sizeof b, "{\"guard\":\"%s\",\"ok_since_s\":%lu,\"confirm_s\":%lu}", stName(),
-           (unsigned long)g_guard.okSinceS(), (unsigned long)StockGuard::kConfirmS);
+           (unsigned long)g_guard.okSinceS(), (unsigned long)SlotGuard::kConfirmS);
   core::server().send(200, "application/json", b);
-}
-void handlePost() {
-  ESP8266WebServer& s = core::server();
-  if (denyWrite(s)) return;
-  if (!g_guard.toStock()) { s.send(500, "application/json", "{\"error\":\"stock_slot\"}"); return; }
-  if (s.arg("restart") == "0") { s.send(200, "application/json", "{\"stock\":true,\"restart\":false}"); return; }
-  s.send(200, "application/json", "{\"stock\":true}");
-  delay(200);
-  ESP.restart();
 }
 
 // A partition as it is, read only. true = every byte was read and handed to the connection.
@@ -71,15 +60,20 @@ bool sendPartition(const esp_partition_t* p) {
   return true;
 }
 
-// GET /api/stock/image: the seller's slot (for reading the seller firmware; NVS is never sent).
+// GET /api/stock/image: the other slot while it still holds the seller firmware (for archiving it; NVS is never sent).
+// Ours = the same project name as the running image (esp_app_desc_t; the seller's SDC2 V1.2.x has an empty one):
+// once our own update has overwritten app0 there is no seller image left to read, so 404 not_stock.
 void handleImage() {
-  const esp_partition_t* p = esp_ota_get_next_update_partition(nullptr);
-  if (!p || p == esp_ota_get_running_partition()) { core::server().send(404, "application/json", "{\"error\":\"stock_slot\"}"); return; }
+  const esp_partition_t *p = esp_ota_get_next_update_partition(nullptr), *r = esp_ota_get_running_partition();
+  esp_app_desc_t a, b;
+  bool ours = p && esp_ota_get_partition_description(p, &a) == ESP_OK && esp_ota_get_partition_description(r, &b) == ESP_OK &&
+              !strncmp(a.project_name, b.project_name, sizeof a.project_name);
+  if (!p || p == r || ours) { core::server().send(404, "application/json", ours ? "{\"error\":\"not_stock\"}" : "{\"error\":\"stock_slot\"}"); return; }
   sendPartition(p);
 }
 
-// GET /api/stock/fs: the whole FS partition, the seller's LittleFS volume, raw: its backup before any write of ours
-// (docs/adr/0011). Nothing writes it while this streams (one loop). Sent in full = our files may share it (fsBackedUp).
+// GET /api/stock/fs: the whole FS partition, the seller's LittleFS volume (kept, never formatted), raw: its backup
+// before any write of ours (docs/adr/0011). Nothing writes it while this streams (one loop). Sent in full = our files may share it (fsBackedUp).
 void handleFs() {
   const esp_partition_t* p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "spiffs");
   if (!p) { core::server().send(404, "application/json", "{\"error\":\"fs_partition\"}"); return; }
@@ -114,11 +108,10 @@ void probeStep() {
 }  // namespace
 
 void appSetup() {
-  g_guard.boot();   // first: from here on any reset starts the seller firmware
+  g_guard.boot();   // first: from here on any reset starts the other slot's image
   enableLoopWDT();  // a hang is a reset too (CONFIG_ESP_TASK_WDT_PANIC, platformio.ini)
   normalSetup(0);   // no boot ledger on this chip: /api/diag boots stays 0
   core::server().on("/api/stock", HTTP_GET, handleGet);
-  core::server().on("/api/stock", HTTP_POST, handlePost);
   core::server().on("/api/stock/image", HTTP_GET, handleImage);
   core::server().on("/api/stock/fs", HTTP_GET, handleFs);
 }
@@ -132,3 +125,5 @@ void appLoop() {
   g_guard.step(GuardIn{last / 1000, core::online(), time(nullptr) >= core::kTimeValidFrom,
                        g_webOk || (g_servedMs && last - g_servedMs < kServedMs)});
 }
+
+bool slotHandOver() { return g_guard.handOver(); }   // src/hal/esp32/lan_update.cpp, after esp_ota_end

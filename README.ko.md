@@ -28,7 +28,7 @@
 |---|---|---|---|
 | GeekMagic SmallTV-Ultra | ESP8266 (ESP-12F, 4 MB) | `geekmagic_ultra-first`(첫 설치), `geekmagic_ultra`(업데이트) | 기본 기능 전부 |
 | JUZIPi-tech SD Pro (Smart Weather Clock) | ESP8266 (ESP-12F, 4 MB) | `juzipi_sdpro-first`(첫 설치), `juzipi_sdpro`(업데이트) | 기본 기능 전부 |
-| JUZIPi SD PRO, ESP32-C2 판(판매자 펌웨어 `SDC2 V1.2.x`) | ESP32-C2 | `juzipi_sdc2` | **시험 중, 설치하지 마세요.** 시험한 한 대는 kit 펌웨어로 자리 잡지 못했고, 판매자 펌웨어로 돌아간 뒤 화면이 깨지고 네트워크에 붙지 않았습니다. 날씨만. 판매자 펌웨어의 `/update_ota`에 `SDC2_smalltv.bin`으로 설치. 판매자 펌웨어를 다른 앱 슬롯에 두고 스스로 그쪽으로 돌아감. LAN 업데이트와 복구 모드 없음. `POST /api/stock`으로 판매자 펌웨어에 돌아간 기기 한 대가 네트워크에도 AP에도 나오지 않았습니다. 원인을 찾을 때까지 판매자 펌웨어로 돌리지 마세요([ADR-0011](docs/adr/0011-sdc2-stock-slot-and-fs.md)) |
+| JUZIPi SD PRO, ESP32-C2 판(판매자 펌웨어 `SDC2 V1.2.x`) | ESP32-C2 | `juzipi_sdc2` | **시험 중, 설치하지 마세요.** 시험한 한 대는 kit 펌웨어로 자리 잡지 못했고, 판매자 펌웨어로 돌아간 뒤 화면이 깨지고 네트워크에 붙지 않았습니다. 날씨만. 처음 한 번은 판매자 펌웨어의 `/update_ota`에 `SDC2_smalltv.bin`으로 설치하고, 그 뒤로는 LAN 업데이트(`POST /update`)가 다른 앱 슬롯에 씀(첫 번째가 판매자 펌웨어를 덮어씀). 복구 모드 없음: 3분 동안 버티지 못한 새 이미지는 그 이미지가 바꾼 슬롯으로 돌아감([ADR-0011](docs/adr/0011-sdc2-stock-slot-and-fs.md)) |
 
 세 보드 모두 쓸 수 있는 시리얼 포트가 없습니다. 자세한 내용은 [보드](docs/reference/boards.md), [하드웨어](docs/reference/hardware.md), [메모리 지도](docs/reference/memory-map.md)를 보세요. 새 보드를 붙이려면 [보드 이식](docs/make/porting.md)으로 가면 됩니다.
 
@@ -47,7 +47,7 @@ Ultra 기준입니다.
 2. **올리기.** 먼저 순정 펌웨어로 기기를 집 와이파이에 붙이고 기기 주소를 알아 둡니다(새것이거나 초기화한 Ultra는 접속점 `GIFTV`를 엽니다. 거기 접속해 `http://192.168.4.1`을 열고 집 네트워크를 고르세요). 순정 버전을 적어 두고 같은 버전의 순정 이미지도 받아 두세요. 순정으로 되돌릴 때 필요합니다. 그런 다음 순정 업데이트 화면 `http://<기기 주소>/update`에 `.pio/build/geekmagic_ultra-first/firmware.bin`을 올립니다. 순정 업데이터가 올릴 수 있는 크기를 제한하기 때문에 첫 설치 이미지에는 시계와 날씨만 들어 있습니다. 자세히: [올리기](docs/start/flash.md).
 3. **와이파이 연결.** 저장된 와이파이가 없거나 3분 안에 붙지 못하면 기기가 `SmallTV-Setup`을 열고 그 QR 코드를 화면에 띄웁니다. 접속해서 `http://192.168.4.1/`을 열고 집 네트워크를 고르면 됩니다. 이어서 전체 이미지를 LAN으로 올립니다: `ENV_NAME=geekmagic_ultra scripts/lan-update.sh <기기 주소>`. 자세히: [와이파이 연결](docs/start/wifi.md), [업데이트](docs/use/update.md).
 
-SD Pro는 `juzipi_sdpro-first`와 `juzipi_sdpro`를 쓰세요. SD Pro의 순정 업데이트는 `POST /update_ota`이고, 파일 이름이 `SDP`로 시작해야 합니다(예: `SDP_smalltv.bin`). SDC2는 `juzipi_sdc2`를 빌드해 `.pio/build/juzipi_sdc2/SDC2_smalltv.bin`을 판매자 펌웨어의 `/update_ota`에 올립니다.
+SD Pro는 `juzipi_sdpro-first`와 `juzipi_sdpro`를 쓰세요. SD Pro의 순정 업데이트는 `POST /update_ota`이고, 파일 이름이 `SDP`로 시작해야 합니다(예: `SDP_smalltv.bin`). SDC2는 `juzipi_sdc2`를 빌드합니다. 처음 설치만 `.pio/build/juzipi_sdc2/SDC2_smalltv.bin`을 판매자 펌웨어의 `/update_ota`에 올리고, 그 뒤로는 다른 보드처럼 LAN 업데이트를 씁니다.
 
 ## 복구와 순정 되돌리기
 
@@ -57,7 +57,7 @@ ESP8266 보드(Ultra, SD Pro)에서는 전원 껐다 켜기를 세 번 연달아
 
 새 이미지가 복구 코드가 실행되기도 전에 멈출 때, 플래시에서 앱 영역 밖이 덮어써졌을 때, 부트로더가 복사하는 중에 전원이 끊겼을 때는 복구로도 살릴 수 없습니다. 그때는 모듈 패드에 시리얼 프로그래머를 붙이는 수밖에 없고, 이 프로젝트는 그 방법을 다루지 않습니다. 자세히: [복구](docs/use/recovery.md).
 
-SDC2에는 복구 모드가 없습니다. kit 펌웨어가 와이파이·시계·웹 서버를 3분 동안 끊김 없이 유지해야 다음 부팅도 kit 펌웨어로 하고, 그 전에는 판매자 펌웨어로 부팅합니다. 그래서 부팅 뒤 3분 안에 전원을 끊으면 판매자 펌웨어로 돌아가고, `POST /api/stock`도 같은 일을 일부러 합니다(`POST /api/stock?restart=0`은 다음 부팅만 판매자 펌웨어로 정하고, 재시작은 전원을 뽑았다 꽂는 사람에게 맡깁니다). 설정·화면·그림은 판매자 볼륨을 백업으로 한 번 받은 뒤에야 저장됩니다: `curl -o sdc2-fs.bin http://<기기>/api/stock/fs`(2,555,904 B). 그 전에는 `/api/diag`가 `"fs":"stock"`, 그 뒤에는 `"shared"`입니다. kit 코드가 시작되기도 전에 멈추는 이미지는 이 길을 쓸 수 없어, 케이스를 열어야 합니다([ADR-0011](docs/adr/0011-sdc2-stock-slot-and-fs.md)).
+SDC2에는 복구 모드가 없습니다. 부팅할 때마다 먼저 다음 부팅을 다른 앱 슬롯으로 돌려 두고, kit 펌웨어가 와이파이·시계·웹 서버를 3분 동안 끊김 없이 유지해야 다시 자기로 돌립니다. 그래서 부팅 뒤 3분 안에 멈추거나 전원이 끊기면 다른 슬롯의 이미지로 부팅합니다. 첫 LAN 업데이트가 덮어쓰기 전에는 판매자 펌웨어이고, 그 뒤로는 그 업데이트가 바꾼 kit 이미지입니다. `POST /update`는 지금 돌지 않는 슬롯에 쓰고 재시작합니다. `GET /api/stock`이 지침 상태(`trial`, `kept`, `updated`, `unarmed`)를 알려 줍니다. 설정·화면·그림은 판매자 볼륨을 백업으로 한 번 받은 뒤에야 저장됩니다: `curl -o sdc2-fs.bin http://<기기>/api/stock/fs`(2,555,904 B). 그 전에는 `/api/diag`가 `"fs":"stock"`, 그 뒤에는 `"shared"`입니다. 다른 슬롯에 판매자 펌웨어가 남아 있는 동안은 `curl -o sdc2-app0.bin http://<기기>/api/stock/image`(786,432 B)로 사본을 받아 둘 수 있습니다. 자체 `/update`가 없는 kit 펌웨어(409 `via_stock`으로 답함)를 돌리는 기기는 판매자를 한 번 더 거칩니다: 전원을 뽑았다 꽂고, kit 펌웨어가 뜬 뒤 3분 안에 한 번 더 뽑았다 꽂습니다(이 부팅이 판매자 펌웨어입니다). 그 `/update_ota`에 `SDC2_smalltv.bin`을 올리고, `GET /api/stock`이 `kept`가 될 때까지 전원을 그대로 둡니다. 그 뒤로는 LAN 업데이트를 씁니다([ADR-0011](docs/adr/0011-sdc2-stock-slot-and-fs.md)). kit 코드가 시작되기도 전에 멈추는 이미지는 돌아갈 수 없어, 케이스를 열어야 합니다.
 
 ## 중계와 개인정보
 

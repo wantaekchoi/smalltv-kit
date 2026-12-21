@@ -1,12 +1,11 @@
-# PlatformIO post script for ESP32 boards that install through the seller's updater (docs/adr/0011). After firmware.bin:
-#   - the sdkconfig in force has no bootloader app rollback (else esp_ota_set_boot_partition writes the seller's slot
-#     NEW, and a rollback bootloader would abort the seller firmware, which never confirms itself)
+# PlatformIO post script for ESP32 boards with two app slots and no bootloader rollback (docs/adr/0011). After firmware.bin:
+#   - the sdkconfig in force has no bootloader app rollback (else esp_ota_set_boot_partition writes the other slot
+#     NEW, and a rollback bootloader would abort an image that never confirms itself: the seller firmware)
 #   - firmware.bin starts 0xE9 and names chip id custom_chip_id (12 = ESP32-C2)
 #   - its size is within board.h kBinMax and within the app slot of the board's partitions.csv
 #   - no atomic instruction (amo*.w, lr.w, sc.w): the ESP32-C2 is RV32IMC and stops on one (tools/esp32_isa.py)
-#   - nothing that writes an app slot is linked (esp_ota_begin/write, the Update library): the only other slot is the
-#     seller's
-#   - a copy named <custom_stock_prefix>smalltv.bin next to it: the seller's page takes only that prefix
+#   - a copy named <custom_stock_prefix>smalltv.bin next to it: the seller's page takes only that prefix (the one
+#     install through the seller firmware; after it our own POST /update takes firmware.bin)
 # Any failure deletes firmware.bin and the copy and fails the build.
 import os, re, subprocess, sys
 Import("env")  # noqa: F821
@@ -16,7 +15,6 @@ board = env.GetProjectOption("custom_board")  # noqa: F821
 prefix = env.GetProjectOption("custom_stock_prefix")  # noqa: F821
 chip = int(env.GetProjectOption("custom_chip_id"))  # noqa: F821
 bdir = os.path.join(kit, "boards", board)
-FORBIDDEN = ("esp_ota_begin", "esp_ota_write", "esp_ota_end", "UpdateClass")
 
 
 def fail(build, msg):
@@ -57,20 +55,13 @@ def check(target, source, env):
     cap, slot = bin_max(), slot_size()
     if not cap or not slot:
         fail(build, "cannot read kBinMax from board.h or an app slot from partitions.csv in %s" % bdir)
-    nm = env.subst("$CC").replace("gcc", "nm")
-    syms = subprocess.run([nm, "-C", elf], capture_output=True, text=True).stdout
-    if not syms:
-        fail(build, "%s gave no symbols" % nm)
-    bad = sorted({s for s in FORBIDDEN if s in syms})
-    if bad:
-        fail(build, "links code that writes an app slot: %s" % ", ".join(bad))
     dis = subprocess.run([env.subst("$CC").replace("gcc", "objdump"), "-d", elf], capture_output=True, text=True).stdout
     if not dis:
         fail(build, "objdump gave nothing")
     amo = re.findall(r"\s(amo[a-z]+\.w|lr\.w|sc\.w)(?:\.(?:aq|rl|aqrl))?\s", dis)   # objdump writes amoadd.w.aqrl
     if amo:
         fail(build, "%d atomic instructions (%s): the C2 has no A extension (tools/esp32_isa.py)" % (len(amo), amo[0]))
-    print("esp32_image.py: bin=%d/%d (kBinMax) slot=%d free=%d; rollback off; chip %d; no app-slot writer; no atomics"
+    print("esp32_image.py: bin=%d/%d (kBinMax) slot=%d free=%d; rollback off; chip %d; no atomics"
           % (len(data), cap, slot, cap - len(data), chip))
     if len(data) > cap or len(data) > slot:
         fail(build, "firmware.bin %d B is over kBinMax %d or the slot %d" % (len(data), cap, slot))

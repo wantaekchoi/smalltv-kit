@@ -195,7 +195,8 @@ paths:
         `tools/make_manifest.py` writes next to it (line 1 the manifest, line 2 the board); the page shows the
         device board and the file board, sends nothing when they differ, and otherwise sends POST /update with
         `X-SmallTV: 1`, `X-Manifest` and `X-Board` by fetch(), shows the answer and polls /api/diag `fw_seq` afterwards. It warns not
-        to cut the power and how to reach recovery. The recovery access point has its own /update page.
+        to cut the power and how to reach recovery (on an ESP32 board: that the image goes to the other app slot and
+        must stay up for 3 minutes, ADR-0011). The recovery access point has its own /update page.
       responses:
         '200':
           description: HTML
@@ -212,8 +213,10 @@ paths:
         install an image, and that image need not contain recovery (ADR-0010 "Cost"). It is
         checked (`X-Board` equal to this build's board, else 400 `board`; format, size, then seq > the running `fw_seq`) before anything is written to
         flash. The image is committed only when the bytes received equal the manifest size, their SHA-256
-        equals the manifest digest and the image header is an ESP8266 one; then the device answers 200 and
-        restarts into it. Any other answer leaves the running firmware and keeps the device running
+        equals the manifest digest and the image header is one for the board's chip (ESP8266; on an ESP32 board the
+        chip id, and ESP-IDF verifies the whole image); then the device answers 200 and restarts into it. An ESP32 board
+        (ADR-0011) writes the app slot it does not run from, and the new image must keep Wi-Fi, the clock and its web
+        server up for 3 minutes, else the next boot is the image it replaced. Any other answer leaves the running firmware and keeps the device running
         (no restart). A dropped connection aborts the same way, without an answer. `/api/diag`
         `upd_last` keeps the last result. The recovery upload is a different path.
       parameters:

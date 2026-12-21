@@ -142,7 +142,7 @@ cmd_lock() {
 
 # ESP32 board (boards/<b>/partitions.csv, docs/adr/0011): the ESP8266 checks (IRAM, _FS_end, ledger, raw settings
 # sectors, recovery handler) have no subject there. The build's tools/esp32_image.py already refused rollback,
-# atomics, an app-slot writer and a size over kBinMax or the slot; this repeats the size and the locks.
+# atomics and a size over kBinMax or the slot; this repeats the size and the locks.
 cmd_pre_esp32() {
   fail=0
   check_lock "$LOCK" lock_files || fail=1

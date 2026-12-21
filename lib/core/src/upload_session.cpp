@@ -1,11 +1,10 @@
 #include "upload_session.h"
-#include "image_check.h"
 
 void upReset(UpSession& s) { s = UpSession{}; }
 
 static void reject(UpSession& s, UpErr e) { s.st = UpSt::Rejected; s.err = e; }
 
-void upStart(UpSession& s, bool headerOk, ManErr e, const Manifest& m) {
+void upStart(UpSession& s, bool headerOk, ManErr e, const Manifest& m, bool (*imageOk)(const uint8_t*, uint32_t)) {
   if (s.st != UpSt::Idle) return;
   if (!headerOk) return reject(s, UpErr::Header);
   if (e != ManErr::Ok) { s.man = e; return reject(s, UpErr::Manifest); }
@@ -13,13 +12,14 @@ void upStart(UpSession& s, bool headerOk, ManErr e, const Manifest& m) {
   s.seq = m.seq;
   s.size = m.size;
   s.got = 0;
+  s.hdrOk = imageOk;
   for (int i = 0; i < 32; i++) s.sha[i] = m.sha256[i];
 }
 
 int32_t upChunk(UpSession& s, const uint8_t* b, uint32_t n) {
   if (s.st != UpSt::Writing) return -1;
   if (n == 0) return 0;   // the server's last WRITE call can be empty
-  if (s.got == 0 && !imageHeaderOk(b, n)) { reject(s, UpErr::Image); return -1; }
+  if (s.got == 0 && !s.hdrOk(b, n)) { reject(s, UpErr::Image); return -1; }
   if (n > s.size - s.got) { reject(s, UpErr::Size); return -1; }
   s.got += n;
   if (s.got < s.size) return (int32_t)n;

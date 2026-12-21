@@ -105,7 +105,7 @@ static void onDone(ESP8266WebServer& s) {
 }
 
 void lanUpdateRoutes(ESP8266WebServer& s) {
-  s.on("/update", HTTP_GET, [&s] { sendPage(s, kUpdatePage); });   // the form; it POSTs below
+  s.on("/update", HTTP_GET, [&s] { sendPage(s, kUpdateWarn, kUpdatePage); });   // the form; it POSTs below
   s.on("/update", HTTP_POST, [&s] { onDone(s); }, [&s] { onChunk(s); });
 }
 

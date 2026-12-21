@@ -119,6 +119,18 @@ void bad_image_header_writes_nothing() {
   TEST_ASSERT_EQUAL_STRING("image", upErrName(g_s));
 }
 
+// Another chip's adapter passes its own first-chunk check (src/hal/esp32/lan_update.cpp): it decides, not the ESP8266's.
+static bool firstIs7(const uint8_t* b, uint32_t n) { return n > 0 && b[0] == 7; }
+void adapter_image_check_decides() {
+  upStart(g_s, true, ManErr::Ok, man(10), firstIs7);
+  TEST_ASSERT_EQUAL(-1, upChunk(g_s, g_img, 10));   // an ESP8266 header, refused by this check
+  TEST_ASSERT_EQUAL_STRING("image", upErrName(g_s));
+  upReset(g_s);
+  g_img[0] = 7;
+  upStart(g_s, true, ManErr::Ok, man(10), firstIs7);
+  TEST_ASSERT_EQUAL(9, upChunk(g_s, g_img, 10));
+}
+
 // Review Focus 3: the connection drops mid-way: the caller aborts, nothing committed.
 void aborted_mid_way_no_commit() {
   const uint32_t c[] = {2048};
@@ -260,6 +272,7 @@ int main() {
   RUN_TEST(too_few_bytes_no_commit);
   RUN_TEST(empty_file_is_size);
   RUN_TEST(bad_image_header_writes_nothing);
+  RUN_TEST(adapter_image_check_decides);
   RUN_TEST(aborted_mid_way_no_commit);
   RUN_TEST(header_missing_403);
   RUN_TEST(host_must_be_device_address);

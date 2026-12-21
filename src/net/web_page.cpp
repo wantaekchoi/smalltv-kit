@@ -20,11 +20,12 @@ b{display:block;font-weight:400;font-size:var(--ui-text-s);color:var(--ui-err)}a
 .w{border:1px solid var(--ui-warn);border-radius:8px;padding:0 var(--ui-s4);margin-top:var(--ui-s4)}:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
 </style>)CSS";
 
-void sendPage(ESP8266WebServer& s, const char* page) {
+void sendPage(ESP8266WebServer& s, const char* page, const char* then) {
   s.setContentLength(CONTENT_LENGTH_UNKNOWN);
   s.send(200, "text/html", "");
   s.sendContent_P(kPageHead);
   s.sendContent_P(page);
+  if (then) s.sendContent_P(then);
 }
 
 // Face buttons PUT one of the built-in screen files (T5 Ruling 3); the JSON comes from the same files the
@@ -116,12 +117,7 @@ $('tzs').onchange=function(){if(this.value!='x')$('tz').value=this.value;$('tz')
 // An inline onsubmit sees the form's controls by id as names (test/page/form_scope.mjs): a button id=go
 // made `go` the button there, so the handler threw and the browser sent the form as a GET.
 const char kUpdatePage[] PROGMEM =
-R"HTML(<title>SmallTV 펌웨어 업데이트</title>
-<h1>펌웨어 업데이트</h1>
-<div class=w><p><strong>올리는 동안 전원을 끄지 마세요.</strong> 실패해서 기기가 켜지지 않으면 전원을 빠르게 세 번 껐다 켜세요. 와이파이 <code>SmallTV-Recovery</code> 가 뜨고 화면에 접속 QR 이 나와요. 거기 접속해 <code>192.168.4.1/update</code> 에 알려진 좋은 <code>firmware.bin</code> 을 올리세요.
-<p lang=en><strong>Do not cut the power while uploading.</strong> If it fails: power-cycle 3 times quickly; the access point <code>SmallTV-Recovery</code> starts and the screen shows its QR. Join it and upload a known-good <code>firmware.bin</code> at <code>192.168.4.1/update</code>.
-<p><small>서명하지 않은 업데이트예요. 직접 빌드한 파일만 올리세요. / Unsigned: upload only images you built.</small></div>
-<p class=n>지금 펌웨어 fw_seq <span id=s>?</span> · 이 기기 보드 <strong id=b>?</strong> · 파일 보드 <strong id=fb>-</strong>
+R"HTML(<p class=n>지금 펌웨어 fw_seq <span id=s>?</span> · 이 기기 보드 <strong id=b>?</strong> · 파일 보드 <strong id=fb>-</strong>
 <form onsubmit="return go()">
 <label for=bin>firmware.bin</label><input type=file id=bin accept=.bin required>
 <label for=man>firmware.manifest</label><input type=file id=man accept=.manifest required>
@@ -151,4 +147,13 @@ say(d.fw_seq==n?'설치했어요 (fw_seq '+n+')':d.fw_seq==S0?'설치되지 않�
 function(){if(t<90)p();else say('90초 동안 답이 없어요. 아직 복사 중일 수 있으니 몇 분 더 전원을 두고 /api/diag 를 확인하세요')})},3000)})()}
 diag().then(function(d){S0=d.fw_seq;B0=d.board;show(d)},function(){say('기기가 답하지 않아요')});
 </script>
+)HTML";
+
+// Before kUpdatePage on the ESP8266 boards (src/net/lan_update.cpp): the way back is recovery mode.
+const char kUpdateWarn[] PROGMEM =
+R"HTML(<title>SmallTV 펌웨어 업데이트</title>
+<h1>펌웨어 업데이트</h1>
+<div class=w><p><strong>올리는 동안 전원을 끄지 마세요.</strong> 실패해서 기기가 켜지지 않으면 전원을 빠르게 세 번 껐다 켜세요. 와이파이 <code>SmallTV-Recovery</code> 가 뜨고 화면에 접속 QR 이 나와요. 거기 접속해 <code>192.168.4.1/update</code> 에 알려진 좋은 <code>firmware.bin</code> 을 올리세요.
+<p lang=en><strong>Do not cut the power while uploading.</strong> If it fails: power-cycle 3 times quickly; the access point <code>SmallTV-Recovery</code> starts and the screen shows its QR. Join it and upload a known-good <code>firmware.bin</code> at <code>192.168.4.1/update</code>.
+<p><small>서명하지 않은 업데이트예요. 직접 빌드한 파일만 올리세요. / Unsigned: upload only images you built.</small></div>
 )HTML";
