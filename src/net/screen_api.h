@@ -10,7 +10,9 @@ void screenLoad(Screen& cur, char* scratch);
 // GET /api/screen (the file in use), PUT /api/screen (X-SmallTV: 1, body = the file).
 // onChanged runs after a PUT replaced cur.
 void screenApiBegin(ESP8266WebServer& server, Screen& cur, void (*onChanged)());
-const char* screenFsName();   // "mounted" | "none" | "formatted" | "stock" (ESP32: the seller's volume, left alone)
+// "mounted" | "none" | "formatted", or on ESP32 the seller's volume: "stock" | "shared" | "shared_full" (shared_fs.h)
+const char* screenFsName();
+void fsBackedUp();   // ESP32: a full GET /api/stock/fs was sent, the seller's volume may hold our files from now on
 bool screenFromFile();        // false: the built-in default is on screen
 uint8_t screenDropped();      // items of the screen in use this build has no component for (left out)
 

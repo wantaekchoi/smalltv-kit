@@ -30,11 +30,19 @@ JUZIPi SD PRO 에 ESP32-C2(ESP8684H) 판이 있다. 순정 펌웨어는 `SDC2 V1
 | `otadata` | 0xE000 | 0x2000 | `esp_ota_set_boot_partition` 로만, 부팅마다 두 번(아래) |
 | `app0` | 0x10000 | 0xC0000 | 순정. 쓰지도 지우지도 않는다 |
 | `app1` | 0xD0000 | 0xC0000 | 우리 이미지. 순정 `/update_ota` 가 쓴다 |
-| `spiffs` | 0x190000–0x3FFFFF | 0x270000 = 2,555,904 B | **우리 LittleFS, 파티션 전체** |
+| `spiffs` | 0x190000–0x3FFFFF | 0x270000 = 2,555,904 B | 순정 LittleFS 볼륨. 백업 뒤 우리 파일을 옆에 둔다(공유). 포맷하지 않는다 |
 
 - 파티션 표는 바꾸지 않는다. `boards/juzipi_sdc2/partitions.csv` 는 순정 표의 사본이고 빌드(슬롯 크기)만 읽는다. 플래시에 쓰이지 않는다. `boards/juzipi_sdc2/boot.lock` 이 이 파일을 잠근다.
-- FS 차지: 부팅 때 `spiffs` 를 포맷 없이 마운트한다. 마운트되는데 표시 파일 `/smalltv.fs` 가 없으면 그것은 순정의 볼륨이다. 포맷하지도 쓰지도 않고 바로 마운트를 푼다(`src/net/screen_api.cpp` `screenLoad`). 그 부팅 동안 FS 는 없는 것과 같다. 화면은 기본 화면, 설정은 기본값이고, 화면·설정·그림 저장은 포맷 없이 `fs` 오류로 끝난다. `/api/diag` 의 fs 는 `stock` 이다. 표시 파일이 있으면(전에 차지한 기기) 그대로 우리 것으로 쓴다. 마운트가 안 되면 다른 보드처럼 첫 쓰기 때 포맷한다(H3).
-  - **틀린 전제(2026-12-12):** 처음 규칙은 순정 볼륨을 한 번 포맷하고 차지했다. 순정은 이 볼륨의 아이콘(`/ico`·`/ico2`·`/weather`)과 사진 설정을 쓴다. 포맷 뒤 순정으로 돌아간 기기는 화면이 깨지고 LAN 에 붙지 않았다. 그래서 위처럼 바꿨다. 다시 설계하기 전까지 이 보드는 순정 볼륨을 차지하지 않는다.
+- FS 공유(2026-12-21): 부팅 때 `spiffs` 를 포맷 없이 마운트한다. 표시 파일 `/smalltv.fs` 가 있으면(전에 포맷해 차지한 기기) 우리 것이다(`/api/diag` fs `mounted`). 없으면 순정의 볼륨이고, 마운트한 채로 둔다(`src/net/screen_api.cpp` `screenLoad`, `lib/core/src/shared_fs.h`):
+  - `stock`: 백업을 아직 읽지 않았다. 읽기만 하고 쓰지 않는다. 화면·설정·그림 저장은 `fs`(설정은 `flash`) 오류다.
+  - `GET /api/stock/fs` 가 `spiffs` 파티션 전체(2,555,904 B)를 날것으로 끝까지 보내면 그때 `/smalltv.shared` 를 만든다. 우리의 첫 쓰기다. 그 뒤 부팅부터는 그 파일을 보고 바로 `shared` 다.
+  - `shared`: 우리 이름의 파일만 쓴다. `/screen.json`·`/screen.tmp`, 설정 `/smalltv-set.a`·`.b`·`.tmp`, 그림 `/<슬롯>.stv`·`/asset.tmp`, `/smalltv.shared`. 순정이 읽는 경로(`/ico/…`·`/ico2/…`·`/weather/…`, `/photo_config.json`, `/theme_config.txt`, `/code.jpg`, 글꼴 `.vlw`, 웹 페이지)와 겹치지 않는다(`test/test_shared_fs`). 순정 파일은 읽지도 지우지도 않는다.
+  - `shared_full`: 남은 공간이 `kSharedFreeMin`(그림 한 장 256 KiB + 64 KiB) 아래면 우리 쓰기를 거절한다. 우리 쓰기 하나가 가장 크게 잡는 것이 그림 한 장이라 그 뒤에도 순정에게 64 KiB 가 남는다. 우리 파일을 다 합해도 많아야 약 0.8 MB(그림 두 장과 임시 파일 하나, 화면 2 KB, 설정)다.
+  - 포맷은 그대로 금지다(`kFsFormatOk = false`). 마운트가 안 되는 볼륨은 마운트하지 않은 채로 두고(`none`) 쓰지 않는다.
+  - **왜 써도 되나:** 순정은 자기 경로만 읽는다(위 목록). 모르는 이름의 파일은 순정에게 보이지 않는 것과 같다. LittleFS 는 쓰기마다 새 블록에 쓰고 메타데이터 쌍을 번갈아 쓰므로(copy-on-write), 쓰다가 전원이 나가도 전의 상태가 남는다. 그래도 루트 디렉터리의 메타데이터는 순정 파일과 같이 다시 쓰인다. 그래서 첫 쓰기 전에 볼륨 전체를 백업으로 받는다. 받아 둔 이미지를 같은 주소에 되쓰면 순정 볼륨이 그대로 돌아온다.
+  - **왜 백업을 조건으로 거나:** 한 번 읽으면 영구히 풀리는 조건이라 비용은 한 번이다. 조건을 기억할 곳은 볼륨 자신뿐이다(NVS 는 쓰지 않는다). 그런데 그 표시 파일은 백업을 다 보낸 뒤에야 만들어지므로 "백업 전에는 아무것도 쓰지 않는다"가 코드로 지켜진다. 보낸 쪽이 끝까지 보냈다는 것이지 받은 쪽이 저장했다는 것은 아니다. 받은 파일의 크기(2,555,904 B)는 받는 사람이 본다.
+  - 디스크 판: 우리 LittleFS 는 littlefs 2.11(디스크 2.1, `joltwallet__littlefs`)이다. 순정(Arduino-on-IDF 5.3.2)의 littlefs 판은 재지 않았다. 순정이 2.1 보다 옛 디스크 판만 읽는다면 우리 쓰기 뒤 순정이 볼륨을 못 읽을 수 있다. 그때 길은 백업 되쓰기다.
+  - **틀린 전제(2026-12-12):** 처음 규칙은 순정 볼륨을 한 번 포맷하고 차지했다. 순정은 이 볼륨의 아이콘(`/ico`·`/ico2`·`/weather`)과 사진 설정을 쓴다. 포맷 뒤 순정으로 돌아간 기기는 화면이 깨지고 LAN 에 붙지 않았다. 그래서 한동안(2026-12-12–12-21) 순정 볼륨을 마운트하자마자 풀었고, 설정이 저장되지 않았다(`POST /api/settings` → `{"error":"flash"}`). 위의 공유로 바꾼 것은 소유자 지시다(2026-12-21).
 - 설정은 FS 안의 파일이다(`FileSector` + `LittleFsOps`, `SettingsReady::AfterFsMount`). FS 밖의 raw 플래시는 모두 순정의 것이라 섹터를 따로 두지 않는다. 부트 장부도 없다.
 
 ### 순정으로 돌아가는 길 (`lib/core/src/stock_guard.h`, `src/hal/esp32/app_main.cpp`)
@@ -43,7 +51,7 @@ JUZIPi SD PRO 에 ESP32-C2(ESP8684H) 판이 있다. 순정 펌웨어는 `SDC2 V1
 2. 와이파이 연결·시계(NTP)·우리 웹 서버 응답이 **끊김 없이 180 s**(`StockGuard::kConfirmS`) 유지되면 그때 자기 슬롯을 다시 부팅 파티션으로 정한다. 부팅마다 한 번.
    - 웹 서버 응답: 20 s 마다 자기 IP 의 `GET /api/stock` 을 보내고 다음 루프들에서 `HTTP/1.x 200` 을 받는다(`httpOk`). WebServer 는 요청의 판으로 답하므로 우리 HTTP/1.0 요청에는 `HTTP/1.0 200` 이 온다. 처음 코드는 `HTTP/1.1 200` 만 받아 확정이 한 번도 되지 않았다(2026-12-12 기기)(lwIP 루프백, `CONFIG_LWIP_NETIF_LOOPBACK`).
 3. 그 전에 리셋·크래시·워치독(루프 WDT 15 s, panic)·전원 차단이 나면 다음 부팅은 순정이다. 순정은 부팅을 우리에게 돌려주지 않는다.
-4. 웹: `POST /api/stock`(`X-SmallTV: 1`, Host 검사) → 순정 슬롯으로 정하고 재시작. `GET /api/stock` 은 `{"guard":"trial|kept|leaving|unarmed",...}`.
+4. 웹: `POST /api/stock`(`X-SmallTV: 1`, Host 검사) → 순정 슬롯으로 정하고 재시작. `?restart=0`(또는 폼 필드 `restart=0`)이면 otadata 만 바꾸고 `{"stock":true,"restart":false}` 로 답한다. 재시작은 사람이 전원을 뽑았다 꽂아서 한다. 지침은 `Leaving` 이 되어 다시 우리로 확정하지 않는다. 소프트 재시작 뒤 순정이 와이파이에 붙지 못한 기기가 2대 중 2대였고, 전원을 넣어 순정이 뜨는 길은 잘 된다. 그래서 이 길을 따로 둔다. `GET /api/stock` 은 `{"guard":"trial|kept|leaving|unarmed",...}`. `GET /api/stock/image` 는 순정 앱 슬롯, `GET /api/stock/fs` 는 `spiffs` 파티션을 날것으로 보낸다(읽기만, NVS 는 보내지 않는다).
 5. 롤백 끔: `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=n`. 켜져 있으면 `esp_ota_set_boot_partition` 이 순정 슬롯을 NEW 로 쓰고, 롤백을 아는 부트로더라면 스스로 확인하지 않는 순정을 버린다. `tools/esp32_image.py` 가 sdkconfig 를 보고 켜진 빌드를 거부한다.
 
 결과로 생기는 동작: 전원을 넣고 3분 안에 뽑으면 다음 부팅은 순정이다(일부러 쓰는 탈출구이기도 하다).
@@ -67,7 +75,8 @@ JUZIPi SD PRO 에 ESP32-C2(ESP8684H) 판이 있다. 순정 펌웨어는 `SDC2 V1
 
 - 기기에 올리지 않았다. 부팅·화면·와이파이·확정·순정 복귀는 모두 기기에서 확인해야 한다.
 - `app_main` 이전에 멈추는 이미지(IDF 시작, 정적 생성자, 잘못된 sdkconfig)는 1번 단계에 닿지 못한다. 그때는 순정 부트로더가 같은 이미지를 계속 부른다 = 벽돌. 같은 툴체인 계열(IDF 5.5.x, 26 MHz, rv32imc)로 이 기기에서 부팅한 기록은 sdc2-desk-clock 의 순수 IDF 이미지뿐이고, Arduino 이미지가 이 기기에서 부팅한 기록은 giovi321 의 것(다른 sdkconfig)뿐이다.
-- 순정 볼륨을 우리 LittleFS 가 마운트하지 못하면(디스크 버전 차이 등) 첫 저장이 그것을 포맷한다(H3). 그러면 순정의 아이콘·사진 파일이 지워진다. 이미 포맷된 기기는 순정으로 돌아가도 순정 파일이 없다.
+- 이미 포맷된 기기(2026-12-12 전 규칙)는 순정으로 돌아가도 순정 파일이 없다.
+- 공유한 볼륨을 순정이 다시 읽는지는 기기에서 확인하지 않았다(위 「디스크 판」).
 - Arduino 의 `nvs_flash_init` 은 NVS 가 꽉 찼거나(`NO_FREE_PAGES`) 새 형식이면 NVS 파티션을 지운다. 그러면 순정의 와이파이 자격도 지워진다(벽돌은 아님).
 - 포털로 넣은 새 네트워크는 RAM 에만 있다(재부팅하면 순정이 저장한 네트워크로 돌아간다).
 - `transit` 기능은 ESP32 에서 컴파일되지 않는다(`WiFiClient::keepAlive`). 이 보드의 기능 목록은 `weather` 하나다.

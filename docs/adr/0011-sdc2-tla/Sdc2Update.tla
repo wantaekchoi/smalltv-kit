@@ -11,7 +11,7 @@ EXTENDS Naturals
 
 CONSTANTS
   FormatOk,      \* board::kFsFormatOk: may a save format a volume we cannot mount (H3); juzipi_sdc2 says FALSE
-  Mountable,     \* our LittleFS mounts the seller's volume (fs "stock" in /api/diag)
+  Mountable,     \* our LittleFS mounts the seller's volume (fs "stock"/"shared" in /api/diag)
   BadImage       \* an uploaded image may stop before StockGuard::boot runs
 
 VARIABLES
@@ -71,8 +71,9 @@ ToStock == /\ running = "kit" /\ guard \in {"Trial", "Kept"}
            /\ otadata' = "stock" /\ running' = "off" /\ guard' = "none" /\ okFor' = 0
            /\ UNCHANGED <<img, fs, wifi>>
 
-\* A save (settings, screen, picture). A seller volume that mounts is left alone (screen_api.cpp screenLoad); one
-\* that does not is formatted only when the board allows it (fsReady).
+\* A save (settings, screen, picture). A seller volume that mounts gets our own file names only, after its backup
+\* (ADR-0011 "FS 공유"): the seller's files stay, so fs stays "intact" (assumed, not modelled: the seller reads the
+\* volume after our writes); one that does not mount is formatted only when the board allows it (fsReady).
 Save == /\ running = "kit"
         /\ fs' = IF ~Mountable /\ FormatOk THEN "formatted" ELSE fs
         /\ UNCHANGED <<otadata, running, guard, img, wifi, okFor>>

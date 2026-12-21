@@ -8,6 +8,7 @@
 #include "app_main.h"
 #include "app/normal.h"
 #include "feature_api.h"
+#include "net/screen_api.h"
 #include "net/write_guard.h"
 #include "stock_guard.h"
 
@@ -35,7 +36,8 @@ const char* stName() {
   return "unarmed";
 }
 
-// GET /api/stock: the guard. POST /api/stock (write_guard.h): back to the seller firmware now.
+// GET /api/stock: the guard. POST /api/stock (write_guard.h): back to the seller firmware, now or, with restart=0,
+// at the next power-on (otadata only; the guard is Leaving, so nothing points the boot back at us).
 uint32_t g_servedMs;   // last /api/stock GET answered, ours or from the LAN
 void handleGet() {
   g_servedMs = millis();
@@ -48,25 +50,40 @@ void handlePost() {
   ESP8266WebServer& s = core::server();
   if (denyWrite(s)) return;
   if (!g_guard.toStock()) { s.send(500, "application/json", "{\"error\":\"stock_slot\"}"); return; }
+  if (s.arg("restart") == "0") { s.send(200, "application/json", "{\"stock\":true,\"restart\":false}"); return; }
   s.send(200, "application/json", "{\"stock\":true}");
   delay(200);
   ESP.restart();
 }
 
-// GET /api/stock/image: the seller's slot as it is, read only (for reading the seller firmware; NVS is never sent).
-void handleImage() {
+// A partition as it is, read only. true = every byte was read and handed to the connection.
+bool sendPartition(const esp_partition_t* p) {
   ESP8266WebServer& s = core::server();
-  const esp_partition_t* p = esp_ota_get_next_update_partition(nullptr);
-  if (!p || p == esp_ota_get_running_partition()) { s.send(404, "application/json", "{\"error\":\"stock_slot\"}"); return; }
   static uint8_t buf[2048];
   s.setContentLength(p->size);
   s.send(200, "application/octet-stream", "");
   for (uint32_t off = 0; off < p->size; off += sizeof buf) {
     uint32_t n = p->size - off < sizeof buf ? p->size - off : sizeof buf;
-    if (esp_partition_read(p, off, buf, n) != ESP_OK) break;
-    s.sendContent((const char*)buf, n);
+    if (esp_partition_read(p, off, buf, n) != ESP_OK) return false;
+    if (s.client().write(buf, n) != n) return false;   // the client went away (not chunked: setContentLength)
     feedLoopWDT();   // 2 MB over the LAN takes longer than the loop watchdog
   }
+  return true;
+}
+
+// GET /api/stock/image: the seller's slot (for reading the seller firmware; NVS is never sent).
+void handleImage() {
+  const esp_partition_t* p = esp_ota_get_next_update_partition(nullptr);
+  if (!p || p == esp_ota_get_running_partition()) { core::server().send(404, "application/json", "{\"error\":\"stock_slot\"}"); return; }
+  sendPartition(p);
+}
+
+// GET /api/stock/fs: the whole FS partition, the seller's LittleFS volume, raw: its backup before any write of ours
+// (docs/adr/0011). Nothing writes it while this streams (one loop). Sent in full = our files may share it (fsBackedUp).
+void handleFs() {
+  const esp_partition_t* p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "spiffs");
+  if (!p) { core::server().send(404, "application/json", "{\"error\":\"fs_partition\"}"); return; }
+  if (sendPartition(p)) fsBackedUp();
 }
 
 // Our own web server answers: a GET of /api/stock over loopback, one every kProbeMs (on .97 the station address
@@ -103,6 +120,7 @@ void appSetup() {
   core::server().on("/api/stock", HTTP_GET, handleGet);
   core::server().on("/api/stock", HTTP_POST, handlePost);
   core::server().on("/api/stock/image", HTTP_GET, handleImage);
+  core::server().on("/api/stock/fs", HTTP_GET, handleFs);
 }
 
 void appLoop() {

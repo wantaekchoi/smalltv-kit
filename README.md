@@ -57,7 +57,7 @@ To go back to stock, upload the vendor image you downloaded before the first ins
 
 Recovery cannot help when the new image crashes before the recovery code runs, when flash outside the application area is overwritten, or when power is lost during the bootloader's copy. Then only a serial programmer on the module's pads helps, which this project does not document. Details: [recovery](docs/use/recovery.md).
 
-The SDC2 has no recovery mode. It boots the seller firmware again unless the kit firmware has kept Wi-Fi, the clock and its web server up for 3 minutes, so cutting the power within 3 minutes of boot brings the seller firmware back; `POST /api/stock` does the same on purpose. An image that stops before the kit's code starts cannot do this, and the device then needs its case opened ([ADR-0011](docs/adr/0011-sdc2-stock-slot-and-fs.md)).
+The SDC2 has no recovery mode. It boots the seller firmware again unless the kit firmware has kept Wi-Fi, the clock and its web server up for 3 minutes, so cutting the power within 3 minutes of boot brings the seller firmware back; `POST /api/stock` does the same on purpose (`POST /api/stock?restart=0` only points the next boot at the seller firmware and leaves the restart to your power cycle). Settings, the screen and pictures are saved only after you have read the seller's volume once as a backup: `curl -o sdc2-fs.bin http://<device>/api/stock/fs` (2,555,904 B); until then `/api/diag` says `"fs":"stock"`, after it `"shared"`. An image that stops before the kit's code starts cannot do this, and the device then needs its case opened ([ADR-0011](docs/adr/0011-sdc2-stock-slot-and-fs.md)).
 
 ## Relay and privacy
 

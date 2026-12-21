@@ -6,12 +6,29 @@
 #include "screen_file.h"
 #include "write_guard.h"
 #include "feature_api.h"
+#include "shared_fs.h"
 
 static ESP8266WebServer* g_srv;
 static Screen* g_cur;
 static void (*g_onChanged)();
 static bool g_mounted, g_formatted, g_fromFile;
-static bool g_foreign;   // ESP32: the volume mounted without our marker = the seller's; never formatted or written
+static bool g_foreign;   // ESP32: the volume mounted without our marker = the seller's, mounted and shared, never formatted
+#if defined(ESP32)
+static bool g_backedUp;  // g_foreign: a full GET /api/stock/fs was sent once (kShared is on the volume)
+static const char kShared[] = "/smalltv.shared";
+static const char* sharedName() { return sharedFsName(g_backedUp, LittleFS.totalBytes(), LittleFS.usedBytes()); }
+static bool mounted() { return g_mounted; }   // LittleFsOps (below)
+
+void fsBackedUp() {
+  if (!g_foreign || g_backedUp) return;
+  File m = LittleFS.open(kShared, "w");   // the first write of ours on the seller's volume, after its backup
+  g_backedUp = m;
+  m.close();
+}
+#else
+static const char* sharedName() { return "stock"; }   // never called: g_foreign is set on ESP32 only
+static bool mounted() { FSInfo i; return LittleFS.info(i); }   // info() is false when not mounted
+#endif
 
 static void sendJson(int code, const char* body) { g_srv->send(code, "application/json", body); }
 
@@ -25,6 +42,7 @@ static bool fsReady() {
     if (g_mounted) { File m = LittleFS.open("/smalltv.fs", "w"); m.close(); }   // ours (screenLoad)
 #endif
   }
+  if (g_foreign) return strcmp(sharedName(), "shared") == 0;   // the seller's volume: after a backup, with room left
   return g_mounted;
 }
 
@@ -36,15 +54,13 @@ static bool parseDefault(Screen& cur, char* scratch) {
 void screenLoad(Screen& cur, char* scratch) {
 #if defined(ESP32)
   // The FS partition ("spiffs") holds the seller firmware's LittleFS (icons, fonts, web pages): it needs it after a
-  // way back. Ours is marked by kClaimed; a volume that mounts without it is the seller's and is left as it is,
-  // unmounted, so no read or write of ours touches it (docs/adr/0011). One that does not mount waits for a write (H3).
+  // way back. Ours is marked by kClaimed; a volume that mounts without it is the seller's: it stays mounted and is
+  // shared, never formatted, our own file names only, written only after its backup was read (fsBackedUp,
+  // lib/core/src/shared_fs.h, docs/adr/0011). One that does not mount stays unmounted (kFsFormatOk is false).
   static const char kClaimed[] = "/smalltv.fs";
   g_mounted = LittleFS.begin(false);
-  if (g_mounted && !LittleFS.exists(kClaimed)) {
-    LittleFS.end();
-    g_mounted = false;
-    g_foreign = true;
-  }
+  g_foreign = g_mounted && !LittleFS.exists(kClaimed);
+  g_backedUp = g_foreign && LittleFS.exists(kShared);
 #else
   LittleFSConfig cfg;
   cfg.setAutoFormat(false);
@@ -121,7 +137,7 @@ bool fsMounted() { return g_mounted; }
 bool fsWritable() { return fsReady(); }
 }
 
-const char* screenFsName() { return g_formatted ? "formatted" : g_mounted ? "mounted" : g_foreign ? "stock" : "none"; }
+const char* screenFsName() { return g_foreign ? sharedName() : g_formatted ? "formatted" : g_mounted ? "mounted" : "none"; }
 bool screenFromFile() { return g_fromFile; }
 uint8_t screenDropped() { return g_cur ? g_cur->dropped : 0; }
 
@@ -240,12 +256,6 @@ void assetRoutes(ESP8266WebServer& server, void (*onSaved)()) {
 // .cpp: a new file that includes LittleFS.h reorders the library link and moves code in the image. Boards
 // that do not use it lose it to --gc-sections.
 #include "littlefs_ops.h"
-
-#if defined(ESP32)
-static bool mounted() { return g_mounted; }
-#else
-static bool mounted() { FSInfo i; return LittleFS.info(i); }   // info() is false when not mounted
-#endif
 
 int LittleFsOps::read(const char* path, uint32_t off, uint8_t* buf, uint32_t n) {
   if (!mounted()) return -2;

@@ -21,13 +21,13 @@ they show what the code cannot (when data moves, and how a personal copy follows
 %%{init: {"flowchart": {"wrappingWidth": 110, "nodeSpacing": 16, "rankSpacing": 40, "padding": 6, "subGraphTitleMargin": {"top": 4, "bottom": 14}}}}%%
 flowchart TD
   k["kit<br/><small>four subsystems, by the directories git lists</small>"]
-  g1["firmware<br/><small>191 files</small>"]
+  g1["firmware<br/><small>192 files</small>"]
   k --> g1
   n2["src/<br/><small>43 files · app/, boot/, display/, hal/, net/</small>"]
   g1 --> n2
   n3["boards/<br/><small>16 files · example_generic/, geekmagic_ultra/, juzipi_sdc2/, juzipi_sdpro/</small>"]
   g1 --> n3
-  n4["lib/<br/><small>56 files · core/, model/, transit/</small>"]
+  n4["lib/<br/><small>57 files · core/, model/, transit/</small>"]
   g1 --> n4
   n5["features/<br/><small>76 files · aurora/, birds/, companion/, feeds/, fire/, fish/, jelly/ +5</small>"]
   g1 --> n5
@@ -57,9 +57,9 @@ flowchart TD
   k --> n1
   n2["boards/<br/><small>16 files · example_generic/, geekmagic_ultra/, juzipi_sdc2/, juzipi_sdpro/</small>"]
   k --> n2
-  n3["lib/<br/><small>56 files · core/, model/, transit/</small>"]
+  n3["lib/<br/><small>57 files · core/, model/, transit/</small>"]
   k --> n3
-  n4["core/<br/><small>47 files · src/</small>"]
+  n4["core/<br/><small>48 files · src/</small>"]
   n3 --> n4
   n5["model/<br/><small>4 files</small>"]
   n3 --> n5

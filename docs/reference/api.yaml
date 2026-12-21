@@ -411,8 +411,8 @@ components:
       enum: [connecting, online, portal]
     FsState:
       type: string
-      enum: [mounted, none, formatted]
-      description: 'LittleFS: mounted at boot, not mounted (boot never formats), or formatted by a PUT /api/screen'
+      enum: [mounted, none, formatted, stock, shared, shared_full]
+      description: 'LittleFS: mounted at boot, not mounted (boot never formats), or formatted by a PUT /api/screen. ESP32 boards whose FS partition holds the seller''s volume (ADR-0011): stock = no backup read yet (GET /api/stock/fs), read only; shared = our files allowed next to the seller''s; shared_full = below the free-space reserve, read only'
     ScreenFile:
       description: 'Screen file v1, defined by docs/reference/screen.schema.json; the device parser is the authority (ADR-0007)'
       type: object
