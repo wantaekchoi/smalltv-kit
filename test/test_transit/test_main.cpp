@@ -12,6 +12,7 @@
 #include "face_rotate.h"
 #include "flight_render.h"
 #include "pack.h"
+#include "poll_sched.h"
 #include "screen_file.h"
 #include "transit_view.h"
 #include "ui_tokens.h"
@@ -383,6 +384,47 @@ static void six_board_stops() {
   leave();
 }
 
+// A poll that ends after the face turned: its rows stay out of the other view, which asks for its own at once, after a
+// failure as after a good answer.
+static void poll_end_by_view() {
+  TEST_ASSERT_TRUE(transitTakes(kViewBoard, kViewBoard));
+  TEST_ASSERT_FALSE(transitTakes(kViewMap, kViewBoard));
+  TEST_ASSERT_FALSE(transitTakes(kViewAir, kViewNone));   // the takeover's poll has no view
+  TEST_ASSERT_EQUAL_UINT32(300000, transitWaitMs(kViewMap, kViewMap, true, 300));
+  TEST_ASSERT_EQUAL_UINT32(kNextDefaultS * 1000u, transitWaitMs(kViewMap, kViewMap, false, 0));
+  TEST_ASSERT_EQUAL_UINT32(0, transitWaitMs(kViewMap, kViewBoard, true, 300));
+  TEST_ASSERT_EQUAL_UINT32(0, transitWaitMs(kViewMap, kViewBoard, false, 0));
+  TEST_ASSERT_EQUAL_UINT32(0, transitWaitMs(kViewAir, kViewMap, false, 0));
+}
+
+// The core's schedule (poll_sched.h) with a relay that fails every poll after 2 s and a face that turns every 30 s, each
+// time 1 s into a poll: every turn's view is asked for within 2 s, and the relay gets at most 2 requests in any 10 s.
+static void failing_polls_across_turns() {
+  PollSlot slot{0, 0};
+  uint8_t busy = kPollNone, view = kViewMap, asked = kViewNone;
+  uint32_t doneAt = 0, turnAt = 0, now = 0;
+  static uint32_t at[1000];
+  int n = 0;
+  bool seen = true;
+  auto poll = [&](uint8_t) -> uint32_t {
+    if (asked == kViewNone) { asked = view; doneAt = now + 2000; if (n < 1000) at[n++] = now; if (now > turnAt) seen = true; }
+    if (now < doneAt) return 0;
+    uint8_t a = asked;
+    asked = kViewNone;
+    return transitWaitMs(a, view, false, 0);
+  };
+  for (now = 1000; now < 600000; now += 100) {
+    if (now % 30000 == 0) { slot.waitMs = 0; }                        // a poll starts just before the turn
+    if (now % 30000 == 1000 && now > 1000) {
+      view = view == kViewMap ? kViewBoard : kViewMap; turnAt = now; seen = false; slot.waitMs = 0;   // load()
+    }
+    pollTurn(1, busy, now, false, false, [&](uint8_t) { return &slot; }, [](uint8_t) { return true; }, poll);
+    if (!seen && now - turnAt > 2000) TEST_FAIL_MESSAGE("the view shown is not asked for");
+  }
+  TEST_ASSERT_TRUE(n < 1000);
+  for (int i = 2; i < n; i++) TEST_ASSERT_TRUE(at[i] - at[i - 2] > 10000);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(pack_streams_and_checks);
@@ -395,5 +437,7 @@ int main() {
   RUN_TEST(aircraft_on_the_map);
   RUN_TEST(both_views_are_faces);
   RUN_TEST(six_board_stops);
+  RUN_TEST(poll_end_by_view);
+  RUN_TEST(failing_polls_across_turns);
   return UNITY_END();
 }

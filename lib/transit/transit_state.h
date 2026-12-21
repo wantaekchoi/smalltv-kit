@@ -37,6 +37,16 @@ struct TransitState {
   char text[kTextSlots][kTextLen + 1];   // names the pack lacks (label kLabelText + slot)
 };
 
+// A poll that ended (features/transit/feature.cpp): asked is the view it asked for, shown the view on the face now,
+// wanted what would be asked now; the rotation may have turned meanwhile.
+// Its rows go into the shown view's block only when it asked for that view.
+inline bool transitTakes(uint8_t asked, uint8_t shown) { return asked == shown; }
+// The wait before the next poll (ms): the bundle's next, the default after a failure, 0 when something else is wanted
+// now: it asks for its own at once, whether this poll was good or not. One extra poll a turn at most.
+inline uint32_t transitWaitMs(uint8_t asked, uint8_t wanted, bool ok, uint32_t nextS) {
+  return asked != wanted ? 0 : (ok ? nextS : kNextDefaultS) * 1000;
+}
+
 // Where vehicle v is drawn at nowMs: near-map pixel (*x, *y), and the track there pointed the way it goes (dx, dy;
 // 0, 0 on a point-long piece). False when its route or stops are not in the pack.
 bool transitPos(const TransitState& s, const Vehicle& v, uint32_t nowMs, int32_t* x, int32_t* y, int32_t* dx = nullptr,
