@@ -114,7 +114,7 @@ inline GenMem& genMem() { static GenMem m{nullptr, nullptr}; return m; }
 struct GenSlot { void* p; uint8_t comp; uint16_t noMem; uint32_t stepCy; };
 inline GenSlot& genSlot() { static GenSlot g{nullptr, kNoComponent, 0, 0}; return g; }
 #ifdef ARDUINO
-inline uint32_t genCycles() { uint32_t c; __asm__ __volatile__("rsr %0, ccount" : "=a"(c)); return c; }   // ESP.getCycleCount()
+uint32_t genCycles();   // ESP.getCycleCount(), both cores (src/app/normal.cpp: Esp.h is L4); the Xtensa ccount asm did not build for RISC-V (SDC2)
 #else
 inline uint32_t genCycles() { return 0; }
 #endif

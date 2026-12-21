@@ -40,6 +40,8 @@
 #error "SPI_HZ comes from platformio.ini build_flags"
 #endif
 
+uint32_t genCycles() { return ESP.getCycleCount(); }   // gen_kit.h: Esp.h (through Arduino.h) on both cores
+
 #if !defined(ESP32)
 ADC_MODE(ADC_VCC);
 #endif
