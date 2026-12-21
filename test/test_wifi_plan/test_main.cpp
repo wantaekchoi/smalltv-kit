@@ -101,8 +101,25 @@ void ip_banner_millis_wrap() {
   TEST_ASSERT_TRUE(b.visible(0x00000100u)); TEST_ASSERT_FALSE(b.visible(0xFFFFF000u + IpBanner::kShowMs));
 }
 
+// The lease ran out and the router did not answer: lwIP takes a 169.254 address by itself and the SDK can still say
+// connected. No server is reachable there, so it is a drop: the join, and with it DHCP, starts again.
+static void link_local_address_is_a_drop() {
+  TEST_ASSERT_TRUE(wifiUsable(true, 192, 168));
+  TEST_ASSERT_FALSE(wifiUsable(true, 169, 254));
+  TEST_ASSERT_TRUE(wifiUsable(true, 169, 253));
+  TEST_ASSERT_FALSE(wifiUsable(true, 0, 0));
+  TEST_ASSERT_FALSE(wifiUsable(false, 192, 168));
+  WifiPlan p;
+  p.step({true, wifiUsable(true, 192, 168), 0, 0});
+  TEST_ASSERT_TRUE(p.mode == WifiMode::Online);
+  TEST_ASSERT_TRUE(p.step({true, wifiUsable(true, 169, 254), 0, 1000}));
+  TEST_ASSERT_TRUE(p.mode == WifiMode::Connecting);
+  TEST_ASSERT_TRUE(p.retryDue(1000 + WifiPlan::kRetryMs));
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(link_local_address_is_a_drop);
   RUN_TEST(no_saved_goes_portal_now); RUN_TEST(connecting_to_online); RUN_TEST(connect_timeout_opens_portal);
   RUN_TEST(portal_closes_when_connected); RUN_TEST(portal_held_while_client); RUN_TEST(portal_idle_counts_from_open);
   RUN_TEST(portal_no_saved_never_times_out); RUN_TEST(online_drop_reconnects); RUN_TEST(millis_wrap); RUN_TEST(first_step_nonzero_now); RUN_TEST(retry_while_connecting);

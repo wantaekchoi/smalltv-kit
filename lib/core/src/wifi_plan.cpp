@@ -1,5 +1,7 @@
 #include "wifi_plan.h"
 
+bool wifiUsable(bool joined, uint8_t ip0, uint8_t ip1) { return joined && ip0 != 0 && !(ip0 == 169 && ip1 == 254); }
+
 bool WifiPlan::step(const WifiIn& in) {
   const uint32_t now = in.nowMs;
   if (!started) { started = true; sinceMs = lastClientMs = retryMs = now; }

@@ -4,6 +4,10 @@
 // Wi-Fi fallback state machine. Pure: the caller passes in observations, acts on the returned change.
 enum class WifiMode { Connecting, Online, Portal };
 
+// WifiIn.connected: joined and holding an address a server can be reached from. 169.254.x.x is what lwIP gives itself
+// when DHCP does not answer; the SDK still says connected.
+bool wifiUsable(bool joined, uint8_t ip0, uint8_t ip1);
+
 struct WifiIn { bool hasSaved; bool connected; uint8_t portalClients; uint32_t nowMs; };
 
 struct WifiPlan {

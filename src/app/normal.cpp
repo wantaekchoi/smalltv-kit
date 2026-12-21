@@ -380,7 +380,8 @@ static void busyTick() {
 }
 
 static void beginSta() {
-  WiFi.begin();
+  if (WiFi.status() == WL_CONNECTED) WiFi.reconnect();   // joined without a usable address: leave first, so DHCP starts over
+  else WiFi.begin();
   rtcDiag().ring.attempts++;
   rtcDiagSave();
 }
@@ -475,7 +476,8 @@ void normalLoop() {
   uint32_t heap = ESP.getFreeHeap();
   if (heap < g_heapMin) g_heapMin = heap;
   WifiMode was = g_plan.mode;
-  WifiIn in{g_hasSaved || portalSubmitted(), WiFi.status() == WL_CONNECTED, portalClients(), millis()};
+  const IPAddress ip = WiFi.localIP();
+  WifiIn in{g_hasSaved || portalSubmitted(), wifiUsable(WiFi.status() == WL_CONNECTED, ip[0], ip[1]), portalClients(), millis()};
   if (!g_plan.step(in)) {
     if (g_plan.retryDue(millis())) beginSta();
     uint32_t ms = sleepMs(), t0 = micros();
