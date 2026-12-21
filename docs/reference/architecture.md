@@ -307,5 +307,5 @@ What the chart says before any device step:
 - A kit firmware older than 35faf9f, whose volume is already `shared`, has **no safe way forward**. Its only exit to the seller ends in the
   dead box. It must stay where it is, and a power cut within 180 s of its boot sends it there too.
 - The seller is only a safe step while its volume is untouched (`/api/diag` `"fs":"stock"`).
-- The cause of the dead box is not known. The seller's LittleFS accepts on-disk version 2.1 (its `lfs_mount` compares against
-  `0x20001`), so the version bump the kit's writes cause is not it.
+- The cause of the dead box: the seller pins LittleFS disk version 2.0, and a kit up to 35faf9f raised the volume to 2.1 with its
+  first write. The seller's mount then fails and its setup ends before Wi-Fi. The kit now writes 2.0 too (ADR-0011).

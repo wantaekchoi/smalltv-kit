@@ -49,6 +49,9 @@ def check(target, source, env):
         fail(build, "no %s to check" % cfg)
     if re.search(r"^CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y", text, re.M):
         fail(build, "CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y in %s" % cfg)
+    # A 2.1 write to the seller's volume leaves the seller unable to mount it, so off Wi-Fi for good (ADR-0011).
+    if not re.search(r"^CONFIG_LITTLEFS_DISK_VERSION_2_0=y", text, re.M):
+        fail(build, "CONFIG_LITTLEFS_DISK_VERSION_2_0=y missing in %s" % cfg)
     data = open(binp, "rb").read()
     if len(data) < 24 or data[0] != 0xE9 or int.from_bytes(data[12:14], "little") != chip:
         fail(build, "firmware.bin is not an ESP image for chip id %d" % chip)
