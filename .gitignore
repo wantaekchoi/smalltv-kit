@@ -22,3 +22,6 @@ flight_path.env
 managed_components/
 sdkconfig.*
 dependencies.lock
+
+# CodeGraph index (codegraph init), local only
+.codegraph/
