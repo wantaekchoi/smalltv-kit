@@ -1,3 +1,4 @@
+#include <lwip/dns.h>
 #include <Arduino.h>
 #include <stdarg.h>
 #include <ESP8266WiFi.h>
@@ -180,8 +181,8 @@ static void handleDiag(ESP8266WebServer& server) {
       (unsigned)dd.busyPct, dd.timeValid ? 1 : 0, screenFsName(), screenFromFile() ? "file" : "default",
       (unsigned)screenDropped(), (unsigned long)dd.spi20Full, (unsigned long)dd.spi40Full, (unsigned)genNoMem());
   // TCP PCBs now (this request's own is one of the active), and the shared HTTP client's failed connects (docs/reference/budgets.md).
-  d.addP(PSTR(",\"tcp_active\":%u,\"tcp_tw\":%u,\"http_conn_fails\":%u"), pcbs(tcp_active_pcbs), pcbs(tcp_tw_pcbs),
-        (unsigned)core::httpConnFails());
+  d.addP(PSTR(",\"tcp_active\":%u,\"tcp_tw\":%u,\"http_conn_fails\":%u,\"http_last\":%d,\"dns0\":\"%s\""), pcbs(tcp_active_pcbs),
+        pcbs(tcp_tw_pcbs), (unsigned)core::httpConnFails(), (int)core::httpLast(), ipaddr_ntoa(dns_getserver(0)));
   for (uint8_t i = 0; i < featureCount(); i++) if (auto diag = featureFn(i, &Feature::diag)) diag(d);
   char face[16];
   normalFace(face);

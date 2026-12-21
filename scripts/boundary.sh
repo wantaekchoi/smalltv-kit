@@ -7,6 +7,7 @@
 # transit model and use cases the feature of that name builds on, docs/adr/0010-one-model-clean-architecture.md 2.7):
 #   - a feature directory's name (a directory under features/) as a word, code or comment
 #   - an #include "features/..." or a FEATURE_... macro
+# And: chip #ifs (ESP32/ESP8266) outside src/hal/ past CHIP_IF_MAX.
 # Files in boot.lock are skipped: they change only with a relock and an ADR (their stale comments are
 # listed in docs/adr/0001-framework-boundary.md).
 #   boundary.sh --builds   also ADR-0005 F2: [kit] custom_features minus one feature at a time, each built for
@@ -37,6 +38,13 @@ for f in $(ls features); do
 done
 grep -rnIE '#include "features/|(^|[^A-Za-z0-9_])FEATURE_[A-Za-z0-9]' src lib > "$T/hits"
 check "feature include or FEATURE_ macro in the core (F1)"
+# A chip difference belongs in that chip's adapter, src/hal/<chip>/ (build_src_filter) or src/net/io/<chip>/ (include path),
+# kept to the port's contract (lib/core), not in a new #if in shared code. A ceiling: lower it as old ones move out.
+CHIP_IF_MAX=23
+grep -rnIE 'defined\((ESP32|ESP8266)\)|ifn?def ESP(32|8266)' src lib features | grep -vE '^src/(hal|net/io)/' > "$T/chipif"
+if [ "$(wc -l < "$T/chipif")" -gt "$CHIP_IF_MAX" ]; then
+  echo "boundary: chip #if outside src/hal/ grew past $CHIP_IF_MAX (move it into the chip's adapter)"; sed 's/^/  /' "$T/chipif"; fail=1
+fi
 if [ "${1:-}" = "--builds" ]; then
   E="${F2_ENV:-$(sed -n 's/^default_envs *= *\([^ ,]*\).*/\1/p' platformio.ini)}"
   all=$(python3 tools/features.py list) || exit 2

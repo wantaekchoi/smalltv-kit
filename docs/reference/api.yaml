@@ -523,6 +523,7 @@ components:
         tcp_active: { type: integer, minimum: 1, description: 'TCP connections lwIP has open now (tcp_active_pcbs), this request included. Missing on firmware before 2026-11-24' }
         tcp_tw: { type: integer, minimum: 0, description: 'TCP connections in TIME-WAIT now (tcp_tw_pcbs): closed by the device, held 2 MSL. Missing on firmware before 2026-11-24' }
         http_conn_fails: { type: integer, minimum: 0, description: 'connects of the shared HTTP client (weather, flight, feeds) that failed since boot: refused, timed out or no PCB (heap). DNS failures are not counted. Missing on firmware before 2026-11-24' }
+        http_last: { type: integer, description: 'code of the shared HTTP client''s last finished request: 200, another HTTP status, or below 0 (-1 DNS or connect, -2 send, -5 lost, -7 no HTTP answer, -11 time limit); 0 before the first. Missing on firmware before 2026-12-21' }
         gen_nomem: { type: integer, minimum: 0, description: 'faces entered whose generated background got no state block (heap short; it drew its plain background instead). Missing on firmware before 2026-11-22' }
         wx_ok: { type: integer, enum: [0, 1], description: '1 when a forecast is shown (Open-Meteo, ADR-0009); 0 before the first good fetch or after the place changed' }
         wx_age_s: { type: integer, minimum: -1, description: 'seconds since the last good fetch, -1 = none since boot' }

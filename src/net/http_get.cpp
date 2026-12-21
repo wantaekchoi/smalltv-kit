@@ -1,8 +1,7 @@
-// The core HTTP service (feature_api.h core::httpStart/httpStep): lib/core's HttpGet on a WiFiClient, DNS by lwIP's
-// callback so it is polled, not waited on. One request at a time (the schedule runs one poll under way), so one
-// instance serves every feature.
+// The core HTTP service (feature_api.h core::httpStart/httpStep): lib/core's HttpGet on the chip's Io, NetIo in
+// src/net/io/<chip>/net_io.h (the env's include path picks it), DNS by lwIP's callback so it is polled, not waited on. One
+// request at a time (the schedule runs one poll under way), so one instance serves every feature.
 #include <Arduino.h>
-#include <ESP8266WiFi.h>
 #include <lwip/dns.h>
 #include "feature_api.h"
 
@@ -16,43 +15,23 @@ void onDns(const char*, const ip_addr_t* a, void* arg) {
   if (a) g_ip = *a;
   g_dns = a ? 1 : -1;
 }
+}  // namespace
 
-struct Net {
-  WiFiClient c;
-  uint32_t ms() { return millis(); }
-  bool dnsStart(const char* name) {
-    g_gen++;
-    g_dns = 0;
-    ip_addr_t a;
-    err_t e = dns_gethostbyname(name, &a, onDns, (void*)(uintptr_t)g_gen);
-    if (e == ERR_OK) { g_ip = a; g_dns = 1; }
-    return e == ERR_OK || e == ERR_INPROGRESS;
-  }
-  int8_t dnsPoll() { return g_dns; }
-  bool connect(uint16_t port, uint16_t boundMs) {
-    c.setTimeout(boundMs);   // WiFiClient waits this long for the SYN's answer, then gives up
-#if defined(ESP32)
-    if (!c.connect(IPAddress(&g_ip), port)) return false;
-#else
-    if (!c.connect(IPAddress(g_ip), port)) return false;
-#endif
-    c.setNoDelay(true);
-    return true;
-  }
-  bool write(const char* s, size_t n) { return c.write((const uint8_t*)s, n) == n; }
-  int available() { return c.available(); }
-  int read() { return c.read(); }
-  int read(uint8_t* b, size_t n) { return c.read(b, n); }
-  bool connected() { return c.connected(); }
-  void stop() { c.stop(); }
-  uint32_t heap() { return ESP.getFreeHeap(); }
-};
-Net g_net;
+#include <net_io.h>   // after the DNS state it uses
+
+namespace {
+NetIo g_net;
 HttpGet g_get;
 }  // namespace
 
 namespace core {
 void httpStart(const char* host, void (*path)(char*, size_t), uint32_t limitMs) { g_get.start(g_net, host, path, limitMs); }
-const HttpGet* httpStep(char* body) { return g_get.step(g_net, body) ? &g_get : nullptr; }
+int16_t g_last;
+const HttpGet* httpStep(char* body) {
+  if (!g_get.step(g_net, body)) return nullptr;
+  g_last = g_get.code;
+  return &g_get;
+}
+int16_t httpLast() { return g_last; }
 uint16_t httpConnFails() { return g_get.connFails; }
 }

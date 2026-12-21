@@ -81,6 +81,7 @@ bool fsWritable();                   // mounted, or formatted now when it was no
 // ":port"; path writes "/..." when the request goes out. No turn waits longer than kHttpConnectMs (the connect).
 void httpStart(const char* host, void (*path)(char* out, size_t cap), uint32_t limitMs);
 const HttpGet* httpStep(char* body);
+int16_t httpLast();         // the last request's code: 200, another status, or kHttp* < 0 (/api/diag http_last)
 uint16_t httpConnFails();   // the shared client's failed connects since boot (/api/diag http_conn_fails)
 constexpr time_t kTimeValidFrom = 1704067200;   // 2024-01-01T00:00:00Z; time() earlier = the clock was never set
 }

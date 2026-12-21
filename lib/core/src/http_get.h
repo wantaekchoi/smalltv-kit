@@ -14,6 +14,8 @@
 //   uint32_t ms();  bool dnsStart(const char* name);  int8_t dnsPoll();   // 1 resolved, 0 waiting, -1 no answer
 //   bool connect(uint16_t port, uint16_t ms);  bool write(const char* s, size_t n);
 //   int available();  int read();  int read(uint8_t* b, size_t n);  bool connected();  void stop();  uint32_t heap();
+// connected() is 0 once the peer closed, bytes still unread or not: a body without Content-Length ends there. Each
+// chip's Io keeps this (the ESP32 core's own connected() does not: src/net/io/esp32/net_io.h); test_http's fake does too.
 static constexpr uint16_t kHttpConnectMs = 1500;   // the bound on a loop turn's wait (spec 9 틱 보장)
 // Transport failures keep the old HTTPClient numbers (docs/reference/api.yaml tr_code).
 enum : int16_t { kHttpConnect = -1, kHttpSend = -2, kHttpLost = -5, kHttpNoServer = -7, kHttpTimeout = -11 };

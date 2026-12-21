@@ -71,3 +71,7 @@ JUZIPi SD PRO 에 ESP32-C2(ESP8684H) 판이 있다. 순정 펌웨어는 `SDC2 V1
 - Arduino 의 `nvs_flash_init` 은 NVS 가 꽉 찼거나(`NO_FREE_PAGES`) 새 형식이면 NVS 파티션을 지운다. 그러면 순정의 와이파이 자격도 지워진다(벽돌은 아님).
 - 포털로 넣은 새 네트워크는 RAM 에만 있다(재부팅하면 순정이 저장한 네트워크로 돌아간다).
 - `transit` 기능은 ESP32 에서 컴파일되지 않는다(`WiFiClient::keepAlive`). 이 보드의 기능 목록은 `weather` 하나다.
+
+## 검증 모델(2026-12-21)
+
+설치, 3분 확정, 판매자 펌웨어로 돌아가기, 저장의 순서를 TLA+로 모두 따져 보았습니다([0011-sdc2-tla/Sdc2Update.tla](0011-sdc2-tla/Sdc2Update.tla)). `kFsFormatOk`가 거짓이면 어떤 순서에서도 케이스를 열지 않고 되돌릴 수 있습니다. 반례는 두 가지입니다. `kFsFormatOk`를 참으로 바꾸면 저장 한 번 뒤 판매자 펌웨어가 망가지고, 우리 코드가 시작되기 전에 멈추는 이미지는 매번 다시 부팅됩니다.

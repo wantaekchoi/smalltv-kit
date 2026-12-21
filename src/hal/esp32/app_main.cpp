@@ -53,6 +53,22 @@ void handlePost() {
   ESP.restart();
 }
 
+// GET /api/stock/image: the seller's slot as it is, read only (for reading the seller firmware; NVS is never sent).
+void handleImage() {
+  ESP8266WebServer& s = core::server();
+  const esp_partition_t* p = esp_ota_get_next_update_partition(nullptr);
+  if (!p || p == esp_ota_get_running_partition()) { s.send(404, "application/json", "{\"error\":\"stock_slot\"}"); return; }
+  static uint8_t buf[2048];
+  s.setContentLength(p->size);
+  s.send(200, "application/octet-stream", "");
+  for (uint32_t off = 0; off < p->size; off += sizeof buf) {
+    uint32_t n = p->size - off < sizeof buf ? p->size - off : sizeof buf;
+    if (esp_partition_read(p, off, buf, n) != ESP_OK) break;
+    s.sendContent((const char*)buf, n);
+    feedLoopWDT();   // 2 MB over the LAN takes longer than the loop watchdog
+  }
+}
+
 // Our own web server answers: a GET of /api/stock over loopback, one every kProbeMs (on .97 the station address
 // never answered: ok_since_s stayed 0), or a GET of it from the LAN in the last kServedMs. The TCP handshake
 // is lwIP's (the listen backlog), the answer comes from handleClient in a later loop, so nothing here waits on it.
@@ -86,6 +102,7 @@ void appSetup() {
   normalSetup(0);   // no boot ledger on this chip: /api/diag boots stays 0
   core::server().on("/api/stock", HTTP_GET, handleGet);
   core::server().on("/api/stock", HTTP_POST, handlePost);
+  core::server().on("/api/stock/image", HTTP_GET, handleImage);
 }
 
 void appLoop() {
