@@ -78,7 +78,7 @@
         "routes": {"type": "array", "items": {"type": "object"}, "description": "Routes a region source asks about (kr-bus: gtfs route_id and the provider's id)."}
       }
     },
-    "board_stops": {"type": "array", "maxItems": 4, "items": {"type": "string"}, "description": "GTFS stop_ids (or a source's own ids) on the board."},
+    "board_stops": {"type": "array", "maxItems": 6, "items": {"type": "string"}, "description": "GTFS stop_ids (or a source's own ids) on the board."},
     "air_mode": {
       "type": "object", "additionalProperties": false,
       "properties": {
@@ -109,7 +109,7 @@
             "track": {"type": "array", "maxItems": 250, "items": {"type": "array", "prefixItems": [{"type": "integer"}, {"type": "integer"}, {"type": "integer", "minimum": 0}], "minItems": 3, "maxItems": 3},
               "description": "[e, n, m]: metres east and north of origin, metres along the track."}
           }}},
-        "board": {"type": "array", "maxItems": 4, "items": {"type": "object", "additionalProperties": false, "required": ["id", "label"],
+        "board": {"type": "array", "maxItems": 6, "items": {"type": "object", "additionalProperties": false, "required": ["id", "label"],
           "properties": {"id": {"type": "string"}, "label": {"type": "integer", "minimum": 0, "maximum": 239}, "mode": {"type": "string"}}}},
         "labels": {"type": "array", "maxItems": 64, "items": {"type": "string"}}
       }

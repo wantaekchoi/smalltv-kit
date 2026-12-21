@@ -14,6 +14,7 @@
 #include "pack.h"
 #include "screen_file.h"
 #include "transit_view.h"
+#include "ui_tokens.h"
 
 void setUp() {}
 void tearDown() {}
@@ -254,7 +255,7 @@ static void views_draw() {
     TEST_ASSERT_TRUE(bundleParse(b, len, g_head.v, 0, &t, nullptr, 0, &o) > 0);
     draw(bd, frameAt(1000));
     ppm(th ? "board_light" : "board_dark");
-    // two board stops: one a page, every 6 s; the first row is the stop's name, its departures under it
+    // two board stops: one a page, every 5 s; the first row is the stop's name, its departures under it
     const uint16_t c0 = th ? t.route[0].light : t.route[0].dark, c1 = th ? t.route[1].light : t.route[1].dark;
     TEST_ASSERT_TRUE(count(c0, {6, 20, 4, 190}) >= 16 * 5);   // a bar a row
     TEST_ASSERT_EQUAL_UINT32(0, count(c0, {6, 20, 4, 24}));   // not on the name's row
@@ -354,6 +355,34 @@ static void both_views_are_faces() {
   leave();
 }
 
+// Six board stops, the contract's most: the pack's head and the bundle take them, a seventh is refused (the pack) or
+// dropped (its row). Every page is shown within the rotation's shortest turn; a pack without board stops says so.
+static void six_board_stops() {
+  loadPack();
+  uint8_t head[kPackHeadB];
+  memcpy(head, g_pack, sizeof head);
+  PackHead h{};
+  for (uint8_t n = 0; n <= 6; n++) { head[32] = n; TEST_ASSERT_EQUAL_STRING("ok", packHead(head, 0, &h)); }
+  head[32] = 7;
+  TEST_ASSERT_EQUAL_STRING("range", packHead(head, 0, &h));
+  Screen bd = face("board");
+  TransitState& s = *enter(bd);
+  char b[400];
+  int n = snprintf(b, sizeof b, "{\"v\":%u,\"age\":0,\"next\":300,\"dep\":[[0,0,0,600,0,1],[0,0,5,600,0,1],[0,0,6,600,0,1]]}", g_head.v);
+  BundleOut o{};
+  TEST_ASSERT_EQUAL_INT(2, bundleParse(b, (uint32_t)n, g_head.v, 0, &s, nullptr, 0, &o));
+  TEST_ASSERT_EQUAL_UINT8(5, s.dep[1].stop);
+  s.nBoard = 6;
+  int shown = 0;
+  const uint16_t c = s.route[0].dark;
+  for (uint32_t ms = 0; ms < rotateMs(kRotate30s); ms += 1000) { draw(bd, frameAt(ms)); shown += count(c, {6, 44, 4, 24}) > 0; }
+  TEST_ASSERT_EQUAL_INT(10, shown);   // stops 0 and 5, 5 s each
+  s.nBoard = 0; s.nDep = 0;
+  draw(bd, frameAt(0));
+  TEST_ASSERT_TRUE(count(kUiWarn, {120, 210, 120, 20}) > 0);   // "NO STOP" in the bottom band
+  leave();
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(pack_streams_and_checks);
@@ -365,5 +394,6 @@ int main() {
   RUN_TEST(deep_nesting_refused);
   RUN_TEST(aircraft_on_the_map);
   RUN_TEST(both_views_are_faces);
+  RUN_TEST(six_board_stops);
   return UNITY_END();
 }

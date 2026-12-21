@@ -13,7 +13,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "relay"))
 import area  # noqa: E402
-from test_transit import feed_zip  # noqa: E402
+from test_transit import feed_zip, schema_tool  # noqa: E402
 
 FEAT = {"lines": [{"k": "road", "w": 2, "p": [[-20000, -3000], [0, 500], [21000, 4000]]},
                   {"k": "runway", "w": 3, "p": [[-1500, 6000], [1800, 7200]]},
@@ -163,6 +163,18 @@ class Routes(unittest.TestCase):
         a = {"origin": {"lat": 10.0, "lon": 20.0}, "modes": {"bus": {"stops": ["90004", "90005"], "names": {"90004": "HARBOUR"}}}}
         b = area.build(a, font="default")[0]["built"]
         self.assertEqual([b["labels"][x["label"]] for x in b["board"]], ["HARBOUR", "90005"])   # no name: the id
+
+    def test_board_takes_six_stops(self):
+        ids = ["9000%d" % i for i in range(7)]
+        a = {"origin": {"lat": 10.0, "lon": 20.0}, "modes": {"bus": {"stops": ids[:6]}}}
+        got = area.build(a, font="default")[0]
+        self.assertEqual([x["id"] for x in got["built"]["board"]], ids[:6])
+        self.assertEqual(schema_tool.errors(got, schema_tool.load("area.schema.json")), [])
+        self.assertEqual(area.BOARD_MAX, dict(x[:2] for x in schema_tool.limits())["kBoardMax"])
+        a["modes"]["bus"]["stops"] = ids
+        with self.assertRaises(SystemExit) as e:
+            area.build(a, font="default")
+        self.assertIn("6 stops", str(e.exception))
 
     def test_refuses_a_tracked_directory(self):
         with self.assertRaises(SystemExit):

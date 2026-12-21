@@ -11,14 +11,15 @@ const uint16_t kPal[2][4] PROGMEM = {{0x0000, 0x1189, 0x39E8, 0x6BB0}, {0xEF5C, 
 constexpr int16_t kBandH = 20, kTop = kBandH, kW = 240, kH = 190, kCx = 120, kCy = kTop + kH / 2;
 constexpr int16_t kX0 = kMapW / 2 - kCx, kY0 = kMapH / 2 - kH / 2;   // the map pixel under the window's top-left
 constexpr int16_t kBandX = 6, kDotR = 4, kRowH = 24;
-constexpr uint32_t kPageMs = 6000;   // the board: one stop a page while it has two or more
+constexpr uint32_t kPageMs = 5000;   // the board: one stop a page while it has two or more
+static_assert(kBoardMax * kPageMs <= 30000, "the rotation's shortest turn (face_rotate.h kRotate30s) shows every page");
 // An aircraft on the map: the takeover's icon at 11 px with a 2 px outline, a tick 4 px ahead of its nose; drawn only
 // when the whole of it is inside the window.
 constexpr int16_t kAirPx = 11, kAirHalf = (kAirPx + 4) / 2 + 2, kAirTick = 4;
 constexpr Rect mapRect() { return {0, kTop, kW, kH}; }   // a function: a const Rect would sit in RAM
 
 const char kWifiTxt[] PROGMEM = "와이파이 끊김", kNoPackTxt[] PROGMEM = "NO MAP", kBadTxt[] PROGMEM = "BAD MAP",
-           kVerTxt[] PROGMEM = "MAP VER", kMinTxt[] PROGMEM = " MIN", kNowTxt[] PROGMEM = "NOW", kSecTxt[] PROGMEM = " S";
+           kVerTxt[] PROGMEM = "MAP VER", kNoStopTxt[] PROGMEM = "NO STOP", kMinTxt[] PROGMEM = " MIN", kNowTxt[] PROGMEM = "NOW", kSecTxt[] PROGMEM = " S";
 const char* P(const char* p, char* b, int cap = 24) {
   int i = 0;
   for (; i < cap - 1 && (b[i] = (char)pgm_read_byte(p + i)); i++) {}
@@ -96,7 +97,7 @@ Rect arrow(Rect area, uint16_t* buf, int32_t cx, int32_t cy, int32_t dx, int32_t
 uint32_t ageMin(const TransitState* s, uint32_t ms) { return s && s->polls ? (ms - s->atMs) / 60000 : 0; }
 
 // The top band (the time, the sources) and the bottom band (what is wrong, else the data's age from 5 minutes).
-void bands(const TransitState* s, const Frame& f, bool light, Rect area, uint16_t* buf, int16_t bottom) {
+void bands(const TransitState* s, const Frame& f, bool light, Rect area, uint16_t* buf, int16_t bottom, bool board = false) {
   const uint16_t bg = role(light, kUiBg), fg = role(light, kUiFg), muted = role(light, kUiMuted), rule = role(light, kUiLine);
   const int16_t ty = (kBandH - kText16.h) / 2;
   fillRect(area, buf, clipRect(area, {0, 0, kScreenW, kBandH}), bg);
@@ -109,7 +110,7 @@ void bands(const TransitState* s, const Frame& f, bool light, Rect area, uint16_
   if (s && s->src[0]) drawText(kText16, (int16_t)(kScreenW - kBandX - textWidth(kText16, s->src)), ty, s->src, muted, area, buf);
   char msg[24] = {0};
   const char* m = f.wifiLost ? kWifiTxt : !s || s->err == kTransitNoPack ? kNoPackTxt : s->err == kTransitBadPack ? kBadTxt
-                : s->err == kTransitOtherVer ? kVerTxt : nullptr;
+                : s->err == kTransitOtherVer ? kVerTxt : board && !s->nBoard ? kNoStopTxt : nullptr;
   if (m) P(m, msg);
   else if (uint32_t a = ageMin(s, f.ms); a >= 5) {
     int n = 0, k = 0;
@@ -253,7 +254,7 @@ void boardDraw(const Item&, const Frame& f, uint16_t, Rect area, uint16_t* buf) 
   GenHead* h = transitBlock();
   TransitState* s = loaded(h) ? genBody<TransitState>(h) : nullptr;
   const int16_t bottom = kTop + kH;
-  bands(s, f, light, area, buf, bottom);
+  bands(s, f, light, area, buf, bottom, true);
   const uint16_t bg = role(light, kUiBg), fg = role(light, kUiFg), muted = role(light, kUiMuted);
   Rect body = clipRect(area, {0, kTop, kScreenW, kH});
   if (!body.w) return;

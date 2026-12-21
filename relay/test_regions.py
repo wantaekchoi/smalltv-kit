@@ -373,6 +373,11 @@ class Relayed(unittest.TestCase):
         got = plan.per_stop(deps, 2)
         self.assertEqual([(d.stop, d.due) for d in got], [(0, t) for t in range(10, 130, 10)] + [(1, 900), (1, 1200)])
         self.assertEqual(len(plan.per_stop(deps, 1)), 24)
+        got = plan.per_stop([model.Departure(0, 0, s, t) for s in range(6) for t in range(10, 300, 10)], 6)
+        self.assertEqual([sum(d.stop == s for d in got) for s in range(6)], [4] * 6)
+        doc = json.loads(relay.contract.bundle(1, 0, 300, "BUS", [], [], got))
+        self.assertEqual(len(doc["dep"]), 24)   # nothing cut off the body
+        self.assertEqual(schema_tool.errors(doc, SCHEMA), [])   # six stops: the contract's most
 
     def test_parsers_reject_other_shapes(self):
         self.assertIsNone(kr_bus.positions(b"<xml/>", {}, "r"))

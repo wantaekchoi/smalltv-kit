@@ -36,7 +36,7 @@
       "description": "Departures from the board's stops, soonest first: route, headsign, board stop index, the timetable's time (seconds after the bundle was true), predicted delay (s), flags (1 real time, 2 estimated, 4 cancelled).",
       "items": {"type": "array", "prefixItems": [
         {"$ref": "#/$defs/route"}, {"$ref": "#/$defs/label"},
-        {"type": "integer", "minimum": 0, "maximum": 3},
+        {"type": "integer", "minimum": 0, "maximum": 5},
         {"type": "integer", "minimum": -3600, "maximum": 14400}, {"type": "integer", "minimum": -3600, "maximum": 3600},
         {"$ref": "#/$defs/flags"}], "minItems": 6, "maxItems": 6}
     }
