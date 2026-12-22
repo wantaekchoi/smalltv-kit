@@ -20,7 +20,9 @@ boards: boundary
 	mkdir -p .pio/gate; for e in $(ENVS); do pio run -e $$e || exit 1; ENV_NAME=$$e scripts/gate.sh pre > .pio/gate/$$e.txt; s=$$?; cat .pio/gate/$$e.txt; [ $$s = 0 ] || { rm -f .pio/gate/$$e.txt; exit 1; }; done
 # ADR-0001: no board macro, board name or flash address literal outside boards/ (scripts/boundary.sh).
 # ADR-0010 2.1: the layers' include and import rule, region names, and docs/reference/architecture.md's generated diagrams (scripts/arch.py).
+# The recovery path's hash locks too, so a changed locked file fails before the boards are built.
 boundary:
+	shasum -a 256 -c --quiet boot.lock boards/*/boot.lock
 	scripts/boundary.sh
 	python3 scripts/arch.py --selftest
 	python3 scripts/arch.py --check
