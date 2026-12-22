@@ -175,6 +175,19 @@ int8_t assetId(const String& name) {
   return -1;
 }
 
+// The upload is over: with e "ok" its file replaces the old one; the slot shows the file there is. Returns e, or "fs".
+const char* acEnd(const char* e) {
+  if (g_acId >= 0) {
+    g_af[g_acId].close();
+    if (strcmp(e, "ok") == 0 && !LittleFS.rename("/asset.tmp", AssetPath((uint8_t)g_acId).s)) e = "fs";
+    if (g_mounted) LittleFS.remove("/asset.tmp");
+    uint8_t sb[256];
+    assetOpen((uint8_t)g_acId, sb, sizeof sb);   // the new file, or the old one again
+  }
+  g_acErr = nullptr; g_acId = -1; g_acCheck = AssetCheck();
+  return e;
+}
+
 void acChunk() {
   HTTPUpload& u = g_srv->upload();
   switch (u.status) {
@@ -202,7 +215,7 @@ void acChunk() {
       if (g_af[g_acId].write(u.buf, u.currentSize) != u.currentSize) g_acErr = "fs";
       break;
     case UPLOAD_FILE_END: break;
-    case UPLOAD_FILE_ABORTED: if (!g_acErr) g_acErr = "aborted"; break;
+    case UPLOAD_FILE_ABORTED: acEnd("aborted"); break;   // the client went: no acDone follows
   }
 }
 
@@ -217,15 +230,7 @@ void acDone() {
   AssetHead h{};
   const char* e = g_acErr ? g_acErr : g_acId < 0 ? "no_file" : g_acCheck.end(&h);
   if (strcmp(e, "ok") == 0 && g_acId >= 0 && (h.w > pgm_read_word(&kAssetMaxPx[g_acId]) || h.h > pgm_read_word(&kAssetMaxPx[g_acId]))) e = "range";
-  if (g_acId >= 0) {
-    g_af[g_acId].close();
-    if (strcmp(e, "ok") == 0 && !LittleFS.rename("/asset.tmp", AssetPath((uint8_t)g_acId).s)) e = "fs";
-    if (g_mounted) LittleFS.remove("/asset.tmp");
-    uint8_t sb[256];
-    assetOpen((uint8_t)g_acId, sb, sizeof sb);   // the new file, or the old one again
-  }
-  acReply(e);
-  g_acErr = nullptr; g_acId = -1; g_acCheck = AssetCheck();
+  acReply(acEnd(e));
 }
 
 void acDelete() {
