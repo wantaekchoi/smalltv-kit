@@ -100,7 +100,7 @@ void frame(Frame& f) { frameWx(f) = g_wx; }
 
 // ok = a forecast is shown, age_s = seconds since the last good fetch (-1 = none), fails = failures in a row,
 // err = last outcome ("none", "ok", "net", "http", or a parser name), bytes = body bytes of the last answer
-// (Content-Length when it was refused unread). No place or city here: /api/settings has them.
+// (Content-Length when it was refused unread). No place or city here: GET /api/state has them.
 void diag(DiagOut& d) {
   int32_t age = g_everOk ? (int32_t)((millis() - g_okMs) / 1000) : -1;
   d.add(",\"wx_ok\":%d,\"wx_age_s\":%ld,\"wx_fails\":%lu,\"wx_err\":\"%s\",\"wx_bytes\":%lu",

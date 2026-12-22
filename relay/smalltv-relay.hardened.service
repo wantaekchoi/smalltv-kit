@@ -25,7 +25,7 @@ RestartSec=10
 DynamicUser=yes
 # secrets.env appears read-only at $CREDENTIALS_DIRECTORY/secrets.env (relay.py reads it from there).
 LoadCredential=secrets.env:/etc/smalltv-relay/secrets.env
-# The one writable place (/var/lib/smalltv-relay). relay.py keeps nothing on disk today; it is the working directory.
+# The one writable place (/var/lib/smalltv-relay): relay.py keeps the GTFS zips here; it is also the working directory.
 StateDirectory=smalltv-relay
 WorkingDirectory=/var/lib/smalltv-relay
 

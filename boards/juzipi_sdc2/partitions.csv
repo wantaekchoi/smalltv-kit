@@ -1,5 +1,5 @@
 # The seller's table, as read from a device dump (andrewng77/sdc2-desk-clock docs/DEVICE-FACTS.md 2). Never flashed by
-# us: the seller's /update_ota writes only app1. The build reads it for the slot size and the FS partition.
+# us: updates (the seller's /update_ota and our /update) write only the app slot not running. The build reads it for the slot size and the FS partition.
 nvs,      data, nvs,     0x9000,   0x5000,
 otadata,  data, ota,     0xe000,   0x2000,
 app0,     app,  ota_0,   0x10000,  0xc0000,

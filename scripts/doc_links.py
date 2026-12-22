@@ -1,4 +1,4 @@
-"""The tracked .md files (docs/release-checklist.md "문서"), stdlib only:
+"""The tracked .md files (docs/reference/release-checklist.md "문서"), stdlib only:
   - every relative Markdown link and <img src> points at a file that exists;
   - README.md, README.ko.md and docs/**/*.md (not docs/adr/, not docs/reference/release-checklist.md, which are records
     and the rule's own text) describe the current state: no change dates, before/after labels, "changed" or "used to";
