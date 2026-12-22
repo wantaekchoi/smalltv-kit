@@ -4,7 +4,7 @@ info:
   version: t5
   description: >
     Served on port 80 in normal mode. Write endpoints (POST /api/settings, PUT /api/screen,
-    POST /update) need the header `X-SmallTV: 1` (a plain cross-site form cannot set it) and a
+    POST and DELETE /api/asset, POST /api/area-pack, POST /api/measure, POST /update) need the header `X-SmallTV: 1` (a plain cross-site form cannot set it) and a
     `Host` header that is the device's IP or its mDNS name `smalltv-xxxx.local` (xxxx = last four
     hex digits of the station MAC, lower case), bare or with `:80` (a page reached through DNS
     rebinding sends its own name): 403 `header` or `host` otherwise. Address the device by its
@@ -388,6 +388,40 @@ paths:
         '200': { description: Now in force, content: { application/json: { schema: { type: object, required: [measure], properties: { measure: { type: string } } } } } }
         '400': { description: Unknown face, content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string, const: face } } } } } }
         '403': { description: Missing X-SmallTV or wrong Host, content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string, enum: [header, host] } } } } } }
+  /api/stock:
+    get:
+      tags: [update]
+      operationId: getStock
+      summary: The app-slot guard (ESP32 boards only, ADR-0011)
+      responses:
+        '200':
+          description: 'guard: trial = this start is not confirmed yet, a reset boots the other slot; kept = confirmed; updated = an update was just handed over; unarmed = the guard could not be set'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [guard, ok_since_s, confirm_s]
+                properties:
+                  guard: { type: string, enum: [trial, kept, updated, unarmed] }
+                  ok_since_s: { type: integer, description: 'seconds Wi-Fi, clock and web server have been up without a break' }
+                  confirm_s: { type: integer, const: 180 }
+  /api/stock/image:
+    get:
+      tags: [update]
+      operationId: getStockImage
+      summary: The other app slot while it still holds the seller firmware (ESP32 boards only, ADR-0011)
+      responses:
+        '200': { description: The whole slot, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        '404': { description: 'not_stock (the slot holds a kit image) or stock_slot (no other slot)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/stock/fs:
+    get:
+      tags: [update]
+      operationId: getStockFs
+      summary: The whole FS partition, the seller's LittleFS volume (ESP32 boards only, ADR-0011)
+      description: Sent in full it counts as the backup, and /api/diag fs goes from stock to shared; the kit's files may then be written next to the seller's. After that the seller firmware must not boot again (docs/use/recovery.md).
+      responses:
+        '200': { description: The raw partition, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        '404': { description: fs_partition, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
 components:
   parameters:
     XSmallTV:
@@ -527,6 +561,7 @@ components:
         tcp_tw: { type: integer, minimum: 0, description: 'TCP connections in TIME-WAIT now (tcp_tw_pcbs): closed by the device, held 2 MSL. Missing on firmware before 2026-11-24' }
         http_conn_fails: { type: integer, minimum: 0, description: 'connects of the shared HTTP client (weather, flight, feeds) that failed since boot: refused, timed out or no PCB (heap). DNS failures are not counted. Missing on firmware before 2026-11-24' }
         http_last: { type: integer, description: 'code of the shared HTTP client''s last finished request: 200, another HTTP status, or below 0 (-1 DNS or connect, -2 send, -5 lost, -7 no HTTP answer, -11 time limit); 0 before the first. Missing on firmware before 2026-12-21' }
+        dns0: { type: string, description: 'the first DNS server in use' }
         gen_nomem: { type: integer, minimum: 0, description: 'faces entered whose generated background got no state block (heap short; it drew its plain background instead). Missing on firmware before 2026-11-22' }
         wx_ok: { type: integer, enum: [0, 1], description: '1 when a forecast is shown (Open-Meteo, ADR-0009); 0 before the first good fetch or after the place changed' }
         wx_age_s: { type: integer, minimum: -1, description: 'seconds since the last good fetch, -1 = none since boot' }
