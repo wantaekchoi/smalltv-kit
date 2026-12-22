@@ -20,13 +20,13 @@ Run from the same Wi-Fi network with `HOST` set to the device address. Each step
 
 ## Weather, Chuva 12h
 
-Same setup (`HOST` set, same network). The commands read the device's place from `/api/settings` into shell variables; they are not printed.
+Same setup (`HOST` set, same network). The commands read the device's place from `/api/state` into shell variables, rounded to 0.01° as the device asks; they are not printed.
 
 1. Diagnostics: `curl -s http://$HOST/api/diag`. Expect `"wx_ok":1`, `"wx_err":"ok"`, `"wx_fails":0`, `wx_bytes` between 600 and 2048, and `wx_age_s` under 900 (a fetch every 15 minutes; within a few seconds of joining Wi-Fi after boot). `heap` stays at 12000 or more.
 2. The rain screen: `curl -s -w ' %{http_code}\n' -X PUT -H 'X-SmallTV: 1' -H 'Content-Type: application/json' --data-binary @docs/screens/chuva12.json http://$HOST/api/screen` returns `{"saved":true,...} 200`. The screen shows the time, the date line with today's temperature and high/low, the sentence, and the 12 bars.
 3. Compare with the same question asked from the computer at about the same time:
    ```sh
-   LAT=$(curl -s http://$HOST/api/settings | jq -r '.lat/1e6'); LON=$(curl -s http://$HOST/api/settings | jq -r '.lon/1e6')
+   LAT=$(curl -s http://$HOST/api/state | jq -r '(.lat/1e4|round)/100'); LON=$(curl -s http://$HOST/api/state | jq -r '(.lon/1e4|round)/100')
    curl -s "http://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&current=temperature_2m&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min&forecast_hours=12&forecast_days=1&timezone=auto&timeformat=unixtime" \
      | jq -c '{t: .current.temperature_2m, hi: .daily.temperature_2m_max[0], lo: .daily.temperature_2m_min[0], hp: .hourly.precipitation_probability, h0: (.hourly.time[0] | localtime | .[3])}'
    ```
