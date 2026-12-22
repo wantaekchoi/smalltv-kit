@@ -14,7 +14,7 @@ constexpr uint8_t kBackoffMin[] = {1, 2, 4, 8};
 
 PollSlot g_slot;
 uint8_t g_at;                // the slot being asked, or the next one
-bool g_asking;
+bool g_asking, g_again;      // g_again: the names changed, the next request starts the round over
 uint32_t g_fails, g_okN, g_bytes;
 const char* g_err = "none";
 int16_t g_code;
@@ -32,7 +32,7 @@ void tick() {
     feedClear(i);
     changed = true;
   }
-  if (changed && !g_asking) { g_slot.waitMs = 0; g_at = 0; g_fails = 0; }
+  if (changed) { g_slot.waitMs = 0; g_again = true; }
 }
 
 // The next named slot from g_at on, or kSrcMax.
@@ -44,6 +44,7 @@ uint8_t nextNamed(uint8_t from) {
 uint32_t poll() {
   if (!FEEDS_TOKEN[0]) { g_err = "no_host"; return kEveryMs * 10; }
   if (!g_asking) {
+    if (g_again) { g_again = false; g_at = 0; g_fails = 0; }
     g_at = nextNamed(g_at);
     if (g_at >= kSrcMax) { g_at = 0; return kEveryMs; }   // nothing named (R2 keeps it from here without items)
     memcpy(g_asked, g_feeds[g_at].name, kSrcName);
