@@ -30,6 +30,7 @@
 #include "gen_kit.h"
 #include "screen_file.h"
 #include "settings.h"
+#include "sta_join.h"   // src/net/io/<chip>/ (the env's include path picks it)
 #include "sun.h"
 #include "text.h"
 #include "wifi_plan.h"
@@ -380,8 +381,7 @@ static void busyTick() {
 }
 
 static void beginSta() {
-  if (WiFi.status() == WL_CONNECTED) WiFi.reconnect();   // joined without a usable address: leave first, so DHCP starts over
-  else WiFi.begin();
+  staJoin();
   rtcDiag().ring.attempts++;
   rtcDiagSave();
 }
