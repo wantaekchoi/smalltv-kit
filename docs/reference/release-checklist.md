@@ -64,11 +64,12 @@
 | 파일 | 무엇 |
 |---|---|
 | `faces.gif` | 페이스 순회(날씨·시계·물고기·새 떼·모래·산수화·오로라·해파리·불꽃·레니아·비행기·근처 지도·도착 안내판) |
+| `grid-*.png`, `grid-fish.gif` | README 맨 위 그림 여섯 칸 |
 | `face-*.png` | 기능 표의 썸네일 120 px |
 | `weather-dark.png`, `weather-light.png`, `transit-light.png` | 테마 비교 |
 | `settings.png` | 설정 페이지(520 px 폭, 헤드리스 Chrome) |
 
-전체 약 0.5 MB.
+전체 약 0.6 MB.
 
 ## 7. 이름과 언어
 

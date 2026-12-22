@@ -16,12 +16,17 @@
 | 날씨 (페이스) | Chuva 12h, `chuva12.json`, `SCREEN_DEFAULT_JSON` | 기본 페이스. 시각·날짜·비 소식·막대 |
 | 시계 (페이스) | clock, `clock.json` | 큰 시계 |
 | 해파리 (페이스) | jelly, `jelly.json` | |
+| 근처, 도착 (페이스) | `transit_map`, `board` (`features/transit/`) | 영역 지도와 도착 안내판. 중계와 영역 파일이 있어야 나옵니다 |
+| 물고기, 새 떼, 산수화, 레니아, 모래, 불꽃, 오로라 (페이스) | `fish`, `birds`, `ridges`, `lenia`, `sand`, `fire`, `aurora` | 움직이는 배경 페이스. 기능 이름과 컴포넌트 이름이 같습니다 |
+| 그림 | `picture`, `/picture.stv` | 페이스에 놓는 내 그림. 스튜디오 픽셀 편집기가 만들고 「그림 올리기」 가 올립니다 |
 | 컴패니언 | companion, `{"t":"companion"}`, `features/companion/`, `sprite_companion.h` | 페이스 테두리를 걷는 캐릭터 컴포넌트. 기본 그림은 티비 친구(`tools/draw_tvbuddy.py`). 옛 이름 `tomato`도 같은 것으로 받습니다. 빼려면 `custom_features`에서 지웁니다 |
 | 티비 친구 | `/companion.stv` 기본 그림 | 컴패니언의 기본 그림. 그림을 바꾸면 그 그림의 이름으로 부릅니다 |
 | 직접 만든 페이스 | custom | 내장 페이스가 아닌 화면 파일이 올라가 있을 때 |
 | 페이스 자동 전환 | face rotation, `rotate_min` (0, 255 = 30초, 1, 5, 10, 30) | "끔" 또는 "N분마다". 체크한 내장 페이스(`rotate_faces`, 기본 전부) 차례, 직접 만든 페이스는 안 돕니다 |
 | 비행기 화면 | aircraft takeover | 머리 위에 비행기가 있으면 어느 페이스든 이것으로 바뀌는 고정 장면 |
 | 영역 파일, 영역 팩 | `/area.pack` (`studio/area.py`, `POST /api/area-pack`) | 근처 보기와 비행기 화면 뒤에 그리는 지도, 노선·정류장 표, 이름 그림. 설정 페이지 「영역 파일」 에서 올립니다(`transit`이 든 빌드만) |
+| 시각 표시 | `h12` (0, 1) | 24시간 또는 12시간 |
+| 테마 | `theme` (0 자동, 1 어두움, 2 밝음) | 자동은 해가 떠 있는 동안 밝게 그립니다 |
 | 밝기 | `bri` (0 to 255) | 사용자에겐 0~100%, 5% 단위, 로그 눈금(5% = 1, 50% = 14, 100% = 255) |
 | 밤 밝기 | `night_bri` | 0% = 꺼짐 |
 | 밤 시간 (몇 시부터 몇 시까지) | `night_from`, `night_to` | |
