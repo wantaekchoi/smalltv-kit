@@ -4,6 +4,8 @@ The recovery mode is inside the firmware and is hash-locked, so a bad update can
 
 ## Enter recovery
 
+**ESP8266 boards only (Ultra, SD Pro). Never do this on an SDC2**: it has no recovery mode, and one power cut within 3 minutes of a start boots its other app slot. While that slot still holds the seller firmware and the kit has written to the volume, only a serial cable brings the device back ([README](../../README.md#recovery-and-going-back-to-stock), [ADR-0011](../adr/0011-sdc2-stock-slot-and-fs.md)).
+
 Cut power and restore it three times in a row, each time within 30 seconds of boot. On the third boot the firmware starts the access point `SmallTV-Recovery`, protected by the `RECOVERY_AP_PASS` you built in, and serves an upload page that accepts an unsigned image. The screen turns on and shows a join QR with `SmallTV-Recovery` and `192.168.4.1/update` under it ([ADR-0004](../adr/0004-recovery-screen-qr.md)): scan it with a phone, or join with the password from your `secrets.env`. The QR contains the recovery password, which is acceptable because the screen shows it only after three power cycles by someone holding the device. The access point and the upload page start before the screen is drawn, so they come up even if the display does not.
 
 Open `http://192.168.4.1/update` and upload a known-good raw `firmware.bin`. A healthy boot marks itself normal after 30 seconds of uptime and clears the boot count.

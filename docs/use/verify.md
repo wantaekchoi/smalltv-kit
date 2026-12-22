@@ -12,7 +12,7 @@ Run from the same Wi-Fi network with `HOST` set to the device address. Each step
    - off screen: `printf '{"v":1,"bg":"#000000","items":[{"t":"clock","x":200,"y":86,"c":"#FFFFFF","h12":false}]}' | curl ...` returns `{"error":"bounds"} 400`.
    - after each: `curl -s http://$HOST/api/screen | cmp - before.json` prints nothing.
 4. A good file: `printf '{"v":1,"bg":"#000040","items":[{"t":"clock","x":0,"y":20,"c":"#FFD000","h12":false}]}' | curl ...` returns `{"saved":true,"fs":"mounted"} 200` (`"formatted"` when the file system did not mount at boot). The clock moves to the top in yellow on dark blue at once, and `curl -s http://$HOST/api/screen` returns the file just sent.
-5. Survives a restart: wait at least 30 s after the last boot (so the power cycle does not count toward recovery), cut and restore power once, then `/api/diag` shows `"screen":"file"` and the screen keeps the step 4 layout.
+5. Survives a restart: wait at least 30 s after the last boot (so the power cycle does not count toward recovery). On an SDC2 wait until `GET /api/stock` says `"guard":"kept"` (3 minutes or more): an earlier power cut boots the other app slot, which can be a dead end ([ADR-0011](../adr/0011-sdc2-stock-slot-and-fs.md)). Then cut and restore power once, then `/api/diag` shows `"screen":"file"` and the screen keeps the step 4 layout.
 6. Time zone without a reboot: `curl -s -H 'X-SmallTV: 1' -d tz=UTC0 http://$HOST/api/settings` returns `"saved":true`; within a second the clock shows UTC (9 hours behind KST). Put it back with `-d tz=KST-9`.
 7. To go back to the big clock screen, `PUT` `docs/screens/clock.json` (same command with `--data-binary @docs/screens/clock.json`).
 

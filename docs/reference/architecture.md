@@ -305,8 +305,10 @@ flowchart TD
 What the chart says before any device step:
 
 - A kit firmware older than 35faf9f, whose volume is already `shared`, has **no safe way forward**. Its only exit to the seller ends in the
-  dead box. It must stay where it is, and a power cut within 180 s of its boot sends it there too.
-- The seller is only a safe step while its volume is untouched (`/api/diag` `"fs":"stock"`).
+  dead box. It must stay where it is, powered for at least 180 s after every start (until `GET /api/stock` says `kept`): an earlier power cut
+  sends it there too.
+- The seller is only a safe step while its volume is untouched: `/api/diag` says exactly `"fs":"stock"`. Any other value (`shared`, `shared_full`, `mounted`,
+  `none`) is not safe. On ccb18c5 a full `GET /api/stock/fs` turns `stock` into `shared`.
 - The cause of the dead box: the seller pins LittleFS disk version 2.0, and a kit up to 35faf9f raised the volume to 2.1 with its
   first write. The seller's mount then fails and its setup ends before Wi-Fi. The kit now writes 2.0 too (ADR-0011).
 

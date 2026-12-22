@@ -20,8 +20,15 @@ Status: accepted (2026-12-09), changed 2026-12-22 (판매자 펌웨어를 버리
 
 **마지막 한 번(kit `ccb18c5` 를 돌리는 기기):** 그 펌웨어에는 우리 `/update` 가 없다(409 `via_stock`). 이 kit 로 옮기는 길은 판매자를 한 번 더 거친다. 소프트 재시작을 쓰는 `POST /api/stock` 대신 전원을 쓴다:
 
+> **경고(2026-12-23 덧붙임). 먼저 `curl http://<기기>/api/diag` 의 `fs` 를 본다. 정확히 `"fs":"stock"` 일 때만 아래를 한다.**
+>
+> - `"fs":"shared"` 면 **절대 하지 않는다.** kit 가 이미 쓴 볼륨(LittleFS 디스크 2.1)이라 판매자 펌웨어가 와이파이를 켜기 전에 멈추고, 시리얼로만 되살릴 수 있다. 이렇게 두 대를 잃었다(아래 「왜 써도 되나」, 「디스크 판」, 「검증 모델」 A·C).
+> - `ccb18c5` 의 다른 값도 안전하지 않다(그 커밋의 `src/net/screen_api.cpp` `screenFsName`, `lib/core/src/shared_fs.h`): `shared_full` 은 `shared` 이면서 자리가 없는 것, `mounted`·`formatted` 는 kit 가 포맷한 볼륨, `none` 은 마운트되지 않는 볼륨이다.
+> - `ccb18c5` 에서 `GET /api/stock/fs` 를 끝까지 받으면 그 순간 `/smalltv.shared` 를 써서 `stock` 이 `shared` 가 된다. 옮기기 전에는 이 백업을 받지 않는다.
+> - `stock` 이 아닌 기기는 `ccb18c5` 에 그대로 두고, 켤 때마다 `GET /api/stock` 이 `"guard":"kept"` 가 될 때까지(적어도 3분) 전원을 끊지 않는다. 그 전에 끊기면 판매자로 부팅한다. 다른 펌웨어로 옮기는 길은 시리얼뿐이다.
+
 1. 이 kit 의 `juzipi_sdc2` 를 빌드한다: `.pio/build/juzipi_sdc2/SDC2_smalltv.bin`(778,240 B 이하).
-2. 기기의 전원을 뽑았다 꽂는다. 우리 이미지(`ccb18c5`)가 뜨고 3분 안에(`GET /api/stock` 이 `"guard":"trial"` 인 동안) 전원을 다시 뽑았다 꽂는다. `ccb18c5` 의 지침이 부팅 첫 줄에 다음 부팅을 판매자 슬롯으로 돌려 두었으므로 이 부팅은 판매자 펌웨어다(전원으로 뜸, H1 을 피함).
+2. (`"fs":"stock"` 을 확인한 기기만) 기기의 전원을 뽑았다 꽂는다. 우리 이미지(`ccb18c5`)가 뜨고 3분 안에(`GET /api/stock` 이 `"guard":"trial"` 인 동안) 전원을 다시 뽑았다 꽂는다. `ccb18c5` 의 지침이 부팅 첫 줄에 다음 부팅을 판매자 슬롯으로 돌려 두었으므로 이 부팅은 판매자 펌웨어다(전원으로 뜸, H1 을 피함).
 3. 판매자 업데이트 화면(`http://<기기>/update_ota`, 파일 이름이 `SDC2` 로 시작)에 `SDC2_smalltv.bin` 을 올린다. 판매자는 자기가 돌지 않는 `app1` 에 쓰고 재시작한다.
 4. 새 이미지가 뜨면 3분 동안 전원을 그대로 둔다. `GET /api/stock` 이 `"guard":"kept"` 가 되면 자리 잡은 것이다. 이 동안의 다른 슬롯은 아직 판매자다.
 5. 그 뒤로는 우리 `POST /update` 다(`ENV_NAME=juzipi_sdc2 scripts/lan-update.sh <기기>` 또는 `/update` 화면). 첫 번째가 `app0` 의 판매자를 덮어쓴다. 판매자를 다시 거칠 일은 없다.
