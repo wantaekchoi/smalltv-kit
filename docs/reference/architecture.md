@@ -9,8 +9,8 @@ layer may use; `make boundary` fails on a break, with the file and line.
 
 Each diagram answers one question, asked just above it, in at most 12 boxes. The module trees, the layers and the dependencies are made by `make archdoc`. The trees come from the directories git lists
 (`SUBSYSTEMS` in `scripts/arch.py`), a box a directory; the layers and dependencies from that table and the code's own `#include` and `import` lines: a box is a part (`PARTS` in `scripts/arch.py`), and
-`make boundary` fails when they differ from the code or a diagram grows past 12 boxes. The last two are drawn by hand:
-they show what the code cannot (when data moves, and how a personal copy follows the kit).
+`make boundary` fails when they differ from the code or a diagram grows past 12 boxes. The last four are drawn by hand:
+they show what those lines cannot (when data moves, how a personal copy follows the kit, and what an update or a power cut does to each chip).
 
 ## Module tree
 
@@ -309,3 +309,39 @@ What the chart says before any device step:
 - The seller is only a safe step while its volume is untouched (`/api/diag` `"fs":"stock"`).
 - The cause of the dead box: the seller pins LittleFS disk version 2.0, and a kit up to 35faf9f raised the volume to 2.1 with its
   first write. The seller's mount then fails and its setup ends before Wi-Fi. The kit now writes 2.0 too (ADR-0011).
+
+## ESP8266 boot and update flow (from the code)
+
+Read from the code, not from devices: the boot ledger (`lib/core/src/boot_ledger.cpp`), its use (`src/app_main.cpp`), the update handlers
+(`src/net/lan_update.cpp`, `src/boot/raw_upload.cpp`) and the core's eboot; addresses are in the [memory map](memory-map.md). The red box is a
+dead end: only a serial cable leaves it.
+
+Where does a power cut, an update or a restart take an ESP8266 board from each state?
+
+```mermaid
+flowchart TD
+  P([power on / restart]) --> E{eboot: is a copy<br/>asked for in RTC memory?}
+  E -->|no| L{boot ledger: third boot<br/>in a row not marked healthy?}
+  E -->|yes| C[eboot copies the staged image<br/>over the running one]
+  C -->|copied, request cleared| L
+  C -->|power cut: half a copy,<br/>and the request is gone| DEAD[does not boot]:::dead
+  L -->|no| N[normal mode]
+  N -->|crash or power cut within 30 s| P
+  N -->|healthy for 30 s: marked in the ledger| N
+  N -->|POST /update| V{header, board, newer seq,<br/>size and SHA-256 all right?}
+  V -->|no, or upload cut off:<br/>nothing asked for, old firmware runs on| N
+  V -->|yes: copy asked for, restart| P
+  L -->|yes, or ledger unreadable| R[recovery mode: own Wi-Fi network,<br/>/update takes a raw .bin]
+  R -->|image header all right:<br/>copy asked for, restart| P
+  R -->|power cycle: normal mode again| P
+
+  classDef dead fill:#fdd,stroke:#c00
+```
+
+What the chart says before any device step:
+
+- There is **one firmware slot and no way back by itself**. A new image that crashes early ends in recovery mode on its third boot; the
+  old image is gone once the copy ran. (The SDC2 has two slots and falls back.)
+- Recovery mode is part of the image. One that crashes before it reaches the ledger never gets there: serial only.
+- The only step where a power cut kills the device is the copy, a few seconds after an update restarts. A cut during the upload costs nothing.
+- Recovery checks the image's header only, no manifest or board: the right file is the user's care.
