@@ -136,7 +136,8 @@ def check(files, exists):
             t_ko = t[:-3] + ".ko.md"
             if (polite(rel) or rel.startswith("docs/adr/")) and t.endswith(".md") and t_ko in files and t_ko != rel:
                 out.append("%s: %s has a Korean version, link to that" % (rel, raw))
-        if not polite(rel) and not rel.startswith("docs/adr/") and rel[:-3] + ".ko.md" not in files:
+        # personal/ is a private copy's own folder: its owner picks the language
+        if not polite(rel) and not rel.startswith(("docs/adr/", "personal/")) and rel[:-3] + ".ko.md" not in files:
             out.append("%s: no Korean version (%s.ko.md), or add it to POLITE" % (rel, rel[:-3]))
         if rel.endswith(".ko.md") and rel[:-6] + ".md" in files:
             out += pair_problems(rel[:-6] + ".md", rel, files)
@@ -197,6 +198,7 @@ def selftest():
     assert len(bad) == 1 and "has a Korean version" in bad[0], bad
     bad = check({k: v for k, v in ok.items() if k != "docs/a.ko.md"}, lambda p: True)
     assert len(bad) == 1 and bad[0].startswith("docs/a.md: no Korean version"), bad
+    assert not check(dict(ok, **{"personal/a.md": "x"}), lambda p: True)
     print("doclinks selftest ok")
 
 
