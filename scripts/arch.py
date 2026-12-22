@@ -489,6 +489,7 @@ def diagram_problems(text, where="docs/reference/architecture.md", types=None):
     return probs
 
 
+DOCS = ("docs/reference/architecture.md", "docs/reference/architecture.ko.md")   # the generated blocks are the same in both
 BLOCK = re.compile(r"(<!-- generated:(\w+) -->)(.*?)(<!-- /generated:\2 -->)", re.S)
 
 
@@ -497,21 +498,22 @@ def render_doc(text, gen):
 
 
 def main(argv, root):
-    doc = os.path.join(root, "docs/reference/architecture.md")
+    docs = [d for d in DOCS if os.path.exists(os.path.join(root, d))]
     probs, _ = scan(root)
     if "--write" in argv:
-        text = open(doc, encoding="utf-8").read()
-        open(doc, "w", encoding="utf-8").write(render_doc(text, diagrams(root)))
-        print("arch: wrote docs/reference/architecture.md")
-    elif "--check" in argv and os.path.exists(doc):
-        text = open(doc, encoding="utf-8").read()
-        found = {m.group(2) for m in BLOCK.finditer(text)}
+        for d in docs:
+            text = open(os.path.join(root, d), encoding="utf-8").read()
+            open(os.path.join(root, d), "w", encoding="utf-8").write(render_doc(text, diagrams(root)))
+            print("arch: wrote " + d)
+    elif "--check" in argv and docs:
         probs += tree_problems(root)
-        if found != set(diagrams(root)):
-            probs.append("docs/reference/architecture.md: needs the generated blocks %s" % ", ".join(sorted(diagrams(root))))
-        elif render_doc(text, diagrams(root)) != text:
-            probs.append("docs/reference/architecture.md: generated diagrams differ from the code (make archdoc)")
-        probs += diagram_problems(text, types=DIAGRAM_TYPES)
+        for d in docs:
+            text = open(os.path.join(root, d), encoding="utf-8").read()
+            if {m.group(2) for m in BLOCK.finditer(text)} != set(diagrams(root)):
+                probs.append("%s: needs the generated blocks %s" % (d, ", ".join(sorted(diagrams(root)))))
+            elif render_doc(text, diagrams(root)) != text:
+                probs.append("%s: generated diagrams differ from the code (make archdoc)" % d)
+            probs += diagram_problems(text, d, DIAGRAM_TYPES)
         probs += ["%s: in no diagram part (scripts/arch.py PARTS)" % f for f in tracked(root) if layer(f) and not part(f)]
     for p in probs:
         print("arch: " + p)

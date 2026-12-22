@@ -1,5 +1,7 @@
 # Pick a face and set the device
 
+English · [한국어](settings.ko.md)
+
 Open `http://<device address>/` on the home network. This is the settings page (the words are in the [glossary](../reference/glossary.md); the page source is `src/net/web_page.cpp`). It needs no internet, fills itself from `/api/state` and sends only the fields you changed.
 
 <p align="center"><img src="../images/settings.png" width="360" alt="Settings page"></p>

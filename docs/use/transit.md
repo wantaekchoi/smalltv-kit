@@ -1,5 +1,7 @@
 # Show what moves nearby
 
+English · [한국어](transit.ko.md)
+
 The `transit` feature shows the subway, trains, trams, buses, ferries and aircraft around one place: a map with the vehicles moving on it (`transit_map`), a departure board counted down on the device (`board`), and the aircraft takeover that replaces any face while one passes overhead. The device holds the place's map in an **area pack**; the relay answers with what moves there ([bundle format](../reference/relay-api.md)).
 
 You need a relay on the home network ([run the relay](relay.md)), a build with `RELAY_HOST` and `RELAY_TOKEN` ([build](../start/build.md)) and an area. The steps below make the area. The area tool runs with [uv](https://docs.astral.sh/uv/) (it fetches `osmium` and `pillow` for the run) and needs the network once, for the font.

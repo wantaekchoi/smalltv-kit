@@ -1,6 +1,6 @@
 # 메모리 맵
 
-ESP8266(ESP-12F) 두 보드의 플래시 4 MB와 칩 내부 RAM 배치를 정리했습니다. ESP32-C2 보드(SDC2)의 파티션은 [hardware.md](hardware.md)의 SDC2 절과 [ADR-0011](../adr/0011-sdc2-stock-slot-and-fs.md)에 있습니다. 숫자의 출처는 각 표 아래에 적었습니다. 크기는 `pio run`(더미 secrets 아님) 결과이고 `xtensa-lx106-elf-size -A .pio/build/<env>/firmware.elf`로 다시 뽑습니다.
+ESP8266(ESP-12F) 두 보드의 플래시 4 MB와 칩 내부 RAM 배치를 정리했습니다. ESP32-C2 보드(SDC2)의 파티션은 [hardware.ko.md](hardware.ko.md)의 SDC2 절과 [ADR-0011](../adr/0011-sdc2-stock-slot-and-fs.md)에 있습니다. 숫자의 출처는 각 표 아래에 적었습니다. 크기는 `pio run`(더미 secrets 아님) 결과이고 `xtensa-lx106-elf-size -A .pio/build/<env>/firmware.elf`로 다시 뽑습니다.
 
 ## 플래시 (4 MB, 오프셋 = 주소 − 0x40200000)
 

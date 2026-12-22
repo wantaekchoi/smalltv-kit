@@ -1,5 +1,7 @@
 # Architecture
 
+English · [한국어](architecture.ko.md)
+
 The kit is four layers. An inner layer never includes or imports an outer one: L1 entities (the model of what moves,
 stops and departures, distance and time), L2 use cases (choosing what is in range, counting down, moving a vehicle
 along its line, the screens' logic), L3 interface adapters (formats: the relay's answer, the area pack, a provider's

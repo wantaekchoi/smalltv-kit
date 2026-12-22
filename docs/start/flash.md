@@ -1,5 +1,7 @@
 # Flash it for the first time
 
+English · [한국어](flash.ko.md)
+
 The device has no usable serial port. Once a bad image is on it, only the recovery mode inside the firmware gets you back ([recovery](../use/recovery.md)). This page is for the Ultra and the SD Pro. The SDC2 has no recovery mode and other rules; do not install on it ([README](../../README.md#devices)). Read [hardware](../reference/hardware.md) first. Flashing from stock firmware and returning to stock have been tried only on the author's own devices.
 
 ## 1. Keep a way back to stock

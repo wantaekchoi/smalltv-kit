@@ -1,5 +1,7 @@
 # Check the device from a computer
 
+English · [한국어](verify.ko.md)
+
 Run from the same Wi-Fi network with `HOST` set to the device address. Each step names what must come back; anything else is a failure. `jq` is optional (`| jq .` only pretty-prints).
 
 ## Clock, screen file, time zone

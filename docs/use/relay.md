@@ -13,7 +13,7 @@
 1. 리눅스(systemd): 개발 컴퓨터에서 `relay/deploy.sh <ssh 호스트>`(스튜디오 「중계로 배포…」도 확인창을 거쳐 설정 `smalltv.relayHost`로 같은 명령을 돌립니다). `secrets.env`는 보내지 않습니다. 첫 실행 때 `install.sh`가 `~/smalltv-relay/secrets.env`를 예시로 만들고 멈추니, 그 파일을 채우고 다시 돌리세요. 그러면 systemd 사용자 서비스 `smalltv-relay`(`relay/smalltv-relay.service`)가 8090에서 뜹니다. 호스트에 격리한 시스템 서비스(아래)가 있으면 `deploy.sh`는 그쪽을 갱신하고 사용자 서비스는 켜지 않습니다.
 2. 맥이나 systemd 없는 리눅스: `relay/`를 복사하고 `secrets.env`를 채운 뒤 `python3 relay.py serve --host 0.0.0.0 --port 8090`을 늘 돌려 둡니다(launchd 등은 각자 설정). `--host`를 빼면 127.0.0.1 에서만 듣습니다.
 3. 공유기에서 중계 컴퓨터의 주소를 고정합니다(DHCP 예약). **공유기 포트는 열지 마세요.** 중계는 루프백과 사설망 클라이언트에게만 답하고(`relay.py` `lan_client`, 파이썬 `ipaddress`의 `is_private`: 10/8, 172.16/12, 192.168/16, fc00::/7과 링크로컬 등), 나머지는 요청을 읽기 전에 끊습니다. 포트를 실수로 열어도 밖에서는 답을 받지 못합니다.
-4. 기기: 빌드 환경의 `RELAY_HOST`에 `192.168.x.x:8090`(중계 컴퓨터의 LAN 주소), `RELAY_TOKEN`에 중계 `secrets.env`의 `RELAY_TOKEN`을 적습니다([빌드](../start/build.md)). 그다음 빌드해서 기기에 올리면 됩니다.
+4. 기기: 빌드 환경의 `RELAY_HOST`에 `192.168.x.x:8090`(중계 컴퓨터의 LAN 주소), `RELAY_TOKEN`에 중계 `secrets.env`의 `RELAY_TOKEN`을 적습니다([빌드](../start/build.ko.md)). 그다음 빌드해서 기기에 올리면 됩니다.
 5. 중계 컴퓨터에 방화벽이 있으면 8090을 집 네트워크에만 여세요. ufw: `sudo ufw allow from 192.168.x.0/24 to any port 8090 proto tcp comment 'smalltv-relay (LAN)'`.
 
 `secrets.env`(`relay/secrets.env.example`)의 키는 다음과 같습니다.
@@ -21,7 +21,7 @@
 | 키 | 뜻 |
 |---|---|
 | `RELAY_TOKEN` | 기기와 나누는 토큰. 8–128자 `A-Za-z0-9_-` |
-| `RELAY_AREA` | `GET /t`가 답할 영역 파일(`studio/area.py`가 만든 `area.json`, 중계 디렉터리 기준 경로, 모드 600). [근처 보기](transit.md) |
+| `RELAY_AREA` | `GET /t`가 답할 영역 파일(`studio/area.py`가 만든 `area.json`, 중계 디렉터리 기준 경로, 모드 600). [근처 보기](transit.ko.md) |
 | `SEOUL_SUBWAY_KEY`, `DATA_GO_KR_KEY` | 영역 파일의 출처가 `${이름}`으로 부르는 상류 키. 쓰는 것만 |
 | `ADSBLOL_KEY` | 선택. adsb.lol 키(틀리면 401 이고, 중계는 키 없이 다시 묻는다) |
 | `UPSTREAM_PER_HOUR` | 공개 상류 하나당 시간당 호출 상한(기본 60) |

@@ -1,5 +1,7 @@
 # Keep your own features and places in a private copy
 
+English · [한국어](personal.ko.md)
+
 Your own features, pictures, home coordinates and keys do not belong in this public repository. Keep them in a private copy of the kit that follows it.
 
 GitHub cannot make a fork of a public repository private, so do not use the fork button. Clone the kit, add it as `upstream`, and push to a private remote of your own:

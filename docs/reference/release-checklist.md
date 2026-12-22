@@ -39,14 +39,14 @@
 | 무엇 | 결과 |
 |---|---|
 | 이 저장소 | `LICENSE` MIT |
-| 글꼴 DOSGothic | `licenses/DOSGothic-MIT.txt`, [sources.md](sources.md) |
-| QR-Code-generator, shan-shui-inf, fishdraw, Lenia | `licenses/`에 MIT 전문, [sources.md](sources.md)에 표기 |
-| jsmn | 파일 머리(`lib/core/src/jsmn.h`)에 MIT 전문. [sources.md](sources.md)에 표기합니다 |
-| tar1090 고도 색 | 코드는 가져오지 않았습니다. 색 띠의 기준점(2,000/10,000/40,000 ft의 색상)만 따라 다시 계산합니다. [sources.md](sources.md)에 출처를 적습니다. tar1090은 GPL 이지만 옮긴 것은 수치 몇 개라 코드 복제가 아닙니다 |
-| OpenStreetMap(ODbL) | `licenses/OpenStreetMap-ODbL.txt`. 지도는 사용자 컴퓨터에서 만듭니다. [sources.md](sources.md) 「Data sources」 에 「지도와 그 그림을 남에게 줄 때 표기를 붙인다」 를 적었습니다 |
-| Open-Meteo(CC BY 4.0) | [sources.md](sources.md) 「Data sources」 에 적었습니다 |
-| adsb.lol(ODbL), adsb.fi(개인·비상업, 출처 표기), hexdb.io | [sources.md](sources.md) 「Data sources」 에 적었습니다 |
-| 서울시 실시간 지하철, 코레일 여객열차 운행정보 | 이용허락범위 제한 없음. [sources.md](sources.md) 「Data sources」 에 출처 표기를 적었습니다. 화면 띠에도 `SEOUL/KORAIL/OSM`이 나옵니다 |
+| 글꼴 DOSGothic | `licenses/DOSGothic-MIT.txt`, [sources.ko.md](sources.ko.md) |
+| QR-Code-generator, shan-shui-inf, fishdraw, Lenia | `licenses/`에 MIT 전문, [sources.ko.md](sources.ko.md)에 표기 |
+| jsmn | 파일 머리(`lib/core/src/jsmn.h`)에 MIT 전문. [sources.ko.md](sources.ko.md)에 표기합니다 |
+| tar1090 고도 색 | 코드는 가져오지 않았습니다. 색 띠의 기준점(2,000/10,000/40,000 ft의 색상)만 따라 다시 계산합니다. [sources.ko.md](sources.ko.md)에 출처를 적습니다. tar1090은 GPL 이지만 옮긴 것은 수치 몇 개라 코드 복제가 아닙니다 |
+| OpenStreetMap(ODbL) | `licenses/OpenStreetMap-ODbL.txt`. 지도는 사용자 컴퓨터에서 만듭니다. [sources.ko.md](sources.ko.md) 「데이터 출처」 에 「지도와 그 그림을 남에게 줄 때 표기를 붙인다」 를 적었습니다 |
+| Open-Meteo(CC BY 4.0) | [sources.ko.md](sources.ko.md) 「데이터 출처」 에 적었습니다 |
+| adsb.lol(ODbL), adsb.fi(개인·비상업, 출처 표기), hexdb.io | [sources.ko.md](sources.ko.md) 「데이터 출처」 에 적었습니다 |
+| 서울시 실시간 지하철, 코레일 여객열차 운행정보 | 이용허락범위 제한 없음. [sources.ko.md](sources.ko.md) 「데이터 출처」 에 출처 표기를 적었습니다. 화면 띠에도 `SEOUL/KORAIL/OSM`이 나옵니다 |
 | `vscode/package-lock.json`의 npm 패키지 | 설치 때 받는 의존성이고 저장소에 들어 있지 않습니다 |
 
 ## 5. 문서
@@ -54,7 +54,7 @@
 규칙: README와 `docs/` 아래 문서는 지금 상태만, 쓰는 사람 기준으로 씁니다. 바뀐 날짜, 「전·후」, 「바꿨다·원래·예전」, 커밋 해시를 이유로 드는 말, 「우리가 쟀다」 같은 자기 서술을 넣지 않습니다. 측정값은 다시 재는 명령과 함께 날짜 없이 적습니다. ADR은 결정 기록이라, 이 점검표는 패턴을 적어야 해서 예외입니다.
 
 - 검사: `make doclinks`(`scripts/doc_links.py`)가 README와 `docs/` 아래 `.md`(이 점검표와 `docs/adr/`는 뺍니다)에서 월-일 날짜(`11-24`, 줄 범위 `:10-12`는 아님), `YYYY-MM-DD`, `전:`·`후:`, `바꿨다`·`원래`·`예전`을 찾으면 실패합니다. `.md`의 `<img src>`가 가리키는 파일도 확인합니다.
-- 그 밖의 검사: README에서 링크로 닿지 않는 `docs/` 문서가 있으면 실패하고, `mermaid` 블록이 `docs/README.md`(문서 트리)와 `docs/reference/architecture.md` 밖에 있으면 실패합니다.
+- 그 밖의 검사: README에서 링크로 닿지 않는 `docs/` 문서가 있으면 실패하고, `mermaid` 블록이 `docs/README.md`(문서 트리)와 `docs/reference/architecture.md`, 그 한국어판 밖에 있으면 실패합니다.
 - 검사가 못 잡는 것(사람이 읽어 확인): 「했다」 투의 경위 서술, 「지금은」 처럼 옛 상태를 깔고 있는 말.
 
 ## 6. README 그림
@@ -75,13 +75,15 @@
 
 - 이름: `smalltv-kit`. 두 README는 특정 제조사 이름이 아니라 무엇인지(240×240 화면 ESP8266·ESP32-C2 탁상 시계용 비공식 펌웨어)로 시작합니다. 제조사·제품 이름은 소개·설명 문장에 쓰지 않고, 「지원 기기」 표와 보드를 실제로 가리키는 문서·코드(하드웨어·보드 문서, env 이름, 판매자 펌웨어를 다루는 절차)에만 둡니다.
 - 저작권자: `LICENSE`의 「wantaek」.
-- README: 영어 `README.md`가 입구, 같은 내용의 한국어 `README.ko.md`. 두 판을 맨 위에서 서로 잇습니다. 한쪽을 고치면 다른 쪽도 고칩니다.
-- 다른 문서의 언어(지금 그대로):
+- 영어 문서에는 모두 같은 내용의 한국어판이 옆에 있습니다(`X.md`와 `X.ko.md`). 입구는 영어 `README.md`입니다. 두 판을 맨 위에서 서로 잇고, 한쪽을 고치면 다른 쪽도 고칩니다. 절마다 제목, 코드 블록, 표의 행 수, 인라인 코드, 숫자가 같은지 `make doclinks`가 봅니다. 문장의 뜻은 보지 못하니 사람이 읽어야 합니다.
+- 한국어 문서의 링크는 한국어판이 있으면 그쪽으로 겁니다.
+- 문서의 언어:
 
 | 언어 | 문서 |
 |---|---|
-| 영어 | `docs/start/`·`docs/use/`의 설치·업데이트·복구 문서(화면 문구는 한국어), `docs/reference/hardware.md`, `docs/reference/asset-format.md`, `docs/reference/api.yaml`, 코드 주석 대부분 |
-| 한국어 | `docs/use/relay.md`, `docs/make/adapters.md`, `docs/reference/relay-api.md`, `docs/explain/security.md`, `docs/reference/glossary.md`, `docs/reference/design-tokens.md`, `docs/reference/face-budget.md`, `docs/reference/budgets.md`, `docs/reference/memory-map.md`, `docs/make/porting.md`, `docs/make/personal.md`, `docs/reference/release-checklist.md`, `docs/adr/*`, `vscode/README.md` |
+| 영어와 한국어 | `README.md`, `docs/README.md`, `docs/start/*`, `docs/use/`의 설정·업데이트·복구·근처 보기·점검, `docs/make/`의 페이스·기능·개인 사본, `docs/reference/`의 구조·하드웨어·보드·기능·검사·그림 형식·출처, `assets/tvbuddy/README.md` |
+| 영어만 | `docs/reference/api.yaml`, 코드 주석 대부분 |
+| 한국어만 | `docs/use/relay.md`, `docs/make/adapters.md`, `docs/reference/relay-api.md`, `docs/explain/security.md`, `docs/reference/glossary.md`, `docs/reference/design-tokens.md`, `docs/reference/face-budget.md`, `docs/reference/budgets.md`, `docs/reference/memory-map.md`, `docs/make/porting.md`, `docs/reference/release-checklist.md`, `docs/adr/*`, `vscode/README.md` |
 | 기기 화면·설정 페이지 | 한국어 |
 
 ## 8. 남은 것

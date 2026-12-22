@@ -48,4 +48,4 @@ def source(adapter, env, place=None):
 - 어댑터에 `"plugin": "<이름>"`을 적으면 `url` 대신 이 함수를 부릅니다. `env`는 중계 `secrets.env` 값이고, `place`는 `None` 입니다. 돌려준 문서는 `out`이 다른 어댑터와 똑같이 다듬습니다.
 - 영역의 출처 `{"type": "plugin", "plugin": "<이름>"}`은 항공 모드에서 `place`가 `(lat, lon, km)`로 불립니다. `model.Fix` 목록이나 readsb `ac` 모양의 사전 목록을 돌려주면 그것을 쓰고, `None` 이면 건너뜁니다. 위치를 보고 「내 수신기 범위면 내 것, 아니면 None」 으로 고르면 됩니다.
 - 예외가 나도 중계는 죽지 않고, 이유(`plugin <이름>: <예외 종류>`)만 남습니다. 어댑터가 없는 플러그인을 부르면 중계가 뜨지 않습니다.
-- 플러그인은 중계 안에서 도는 내 코드입니다. kit에 넣지 말고 자기 저장소에 두세요([개인 저장소](personal.md)). `relay/deploy.sh`는 플러그인 디렉터리를 보내지 않으니 따로 옮겨야 합니다. 집 수신기의 `aircraft.json`은 코드 없이 `readsb-file` 출처로 읽을 수 있습니다([근처 보기](../use/transit.md)).
+- 플러그인은 중계 안에서 도는 내 코드입니다. kit에 넣지 말고 자기 저장소에 두세요([개인 저장소](personal.ko.md)). `relay/deploy.sh`는 플러그인 디렉터리를 보내지 않으니 따로 옮겨야 합니다. 집 수신기의 `aircraft.json`은 코드 없이 `readsb-file` 출처로 읽을 수 있습니다([근처 보기](../use/transit.ko.md)).

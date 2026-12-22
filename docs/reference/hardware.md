@@ -1,5 +1,7 @@
 # SmallTV-Ultra hardware notes
 
+English · [한국어](hardware.ko.md)
+
 This page is about the GeekMagic SmallTV-Ultra; the ESP32-C2 SD PRO has its own section at the end. The JUZIPi-tech SD Pro differs in one pin (display CS on GPIO15, held LOW): see `boards/juzipi_sdpro/board.h` and [adr/0006-sdpro-flash-layout.md](../adr/0006-sdpro-flash-layout.md). Both boards side by side: [datasheet.html](datasheet.html).
 
 There is no official schematic for the GeekMagic SmallTV-Ultra. Everything below comes from community sources and from reading the stock firmware. Every line carries an evidence level:

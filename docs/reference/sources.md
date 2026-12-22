@@ -1,5 +1,7 @@
 # Licence and data sources
 
+English · [한국어](sources.ko.md)
+
 MIT ([LICENSE](../../LICENSE)). Third-party notices are in [licenses/](../../licenses/). The screen font is a 1-bit subset of the 16 px bitmap of DOSGothic (Damheo Lee, MIT), scaled by whole numbers only (`tools/gen_font.py`; the TTF is not included). QR codes use QR-Code-generator (MIT). The ink-wash mountains (`ridges`) follow the structure of shan-shui-inf (LingDong-, MIT); the fish (`fish`) take fishdraw's (LingDong-, MIT) species parameters, body outlines and tail shapes. Lenia's Orbium (`lenia`) is the creature array from Lenia (Bert Chan, MIT). The JSON parser is jsmn (Serge Zaitsev, MIT; licence at the top of `lib/core/src/jsmn.h`). The aircraft altitude colours follow tar1090's altitude colour ramp (orange at 2,000 ft, green at 10,000 ft, magenta at 40,000 ft), recomputed here; no code is taken from it.
 
 ## Data sources

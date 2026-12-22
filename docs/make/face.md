@@ -1,5 +1,7 @@
 # Make a face
 
+English · [한국어](face.ko.md)
+
 A face is one JSON screen file. It changes without rebuilding the firmware: make it in the studio, upload it, and the device draws it with the components built into its firmware.
 
 Two things to know before you start. An animated background that redraws the whole screen costs load that comes from the SPI bus alone ([face budget](../reference/face-budget.md)), and the screen file is at most 2,048 B ([budgets](../reference/budgets.md)).

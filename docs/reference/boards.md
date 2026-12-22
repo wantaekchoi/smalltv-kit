@@ -1,5 +1,7 @@
 # Boards
 
+English · [한국어](boards.ko.md)
+
 | Board | env | Directory |
 |---|---|---|
 | GeekMagic SmallTV-Ultra | `geekmagic_ultra` (updates), `geekmagic_ultra-first` (first install from stock) | [boards/geekmagic_ultra/](../../boards/geekmagic_ultra/) |

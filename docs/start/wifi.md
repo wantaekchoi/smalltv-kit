@@ -1,5 +1,7 @@
 # Join Wi-Fi and see the first screen
 
+English · [한국어](wifi.ko.md)
+
 With no saved Wi-Fi, or none joined within 3 minutes (the saved one is tried again every 30 s), the device opens the access point `SmallTV-Setup` and shows a QR code that joins it. Saved Wi-Fi credentials are expected to survive a first install from stock (the firmware does not write the SDK area on purpose); this is not verified on hardware.
 
 1. Scan the QR code with a phone, or join `SmallTV-Setup` with your `SETUP_AP_PASS` ([build](build.md)).

@@ -6,18 +6,21 @@
   - a mermaid block sits only in docs/README.md (the documentation tree, at most 12 boxes) and docs/reference/architecture.md;
   - the Korean user docs (POLITE) end their sentences in the polite form: no sentence ending in 다. that is not 니다.
     (code blocks, inline code, table rows and quotes are not checked), and a particle sits right after a Latin word,
-    a number, inline code or a closing bracket, with no space ("`relay.py`는", not "`relay.py` 는"; code blocks not checked).
+    a number, inline code or a closing bracket, with no space ("`relay.py`는", not "`relay.py` 는"; code blocks not checked);
+  - X.ko.md is the Korean version of X.md: both name each other above the first heading of level 2, and section by section they have the same
+    heading level, code blocks (a mermaid block: only its number, its labels are translated), number of table rows, inline
+    code and numbers written in digits. A Korean document links to the Korean version where there is one.
   python3 scripts/doc_links.py   (make doclinks)      python3 scripts/doc_links.py --selftest"""
-import pathlib, posixpath, re, subprocess, sys
+import collections, pathlib, posixpath, re, subprocess, sys
 
 # A month-day stamp (11-24; not a line range like :10-12), a full date, before/after labels, "changed" and "used to".
 HISTORY = re.compile(r"(?:^|[^0-9:.\-])1[0-2]-[0-3][0-9](?![0-9])|\b20[0-9]{2}-[01][0-9]-[0-3][0-9]\b|(?:^|\s)(?:전|후):|바꿨다|원래|예전")
 LINK = re.compile(r"\]\(([^)\s]+)\)|<img src=\"([^\"]+)\"")
-MERMAID_OK = ("docs/README.md", "docs/reference/architecture.md")
+MERMAID_OK = ("docs/README.md", "docs/README.ko.md", "docs/reference/architecture.md", "docs/reference/architecture.ko.md")
 TREE_MAX = 12
 HISTORY_FREE = ("docs/adr/", "docs/reference/release-checklist.md")
-# The Korean user docs: 합니다체, not 해라체 (docs/adr/ are records and stay as written).
-POLITE = ("README.ko.md", "docs/use/relay.md", "docs/make/adapters.md", "docs/make/porting.md", "docs/make/personal.md",
+# The Korean user docs with no English version (every *.ko.md is one too): 합니다체, not 해라체 (docs/adr/ are records and stay as written).
+POLITE = ("docs/use/relay.md", "docs/make/adapters.md", "docs/make/porting.md",
           "docs/reference/relay-api.md", "docs/explain/security.md", "docs/reference/glossary.md", "docs/reference/design-tokens.md",
           "docs/reference/face-budget.md", "docs/reference/budgets.md", "docs/reference/memory-map.md",
           "docs/reference/release-checklist.md", "vscode/README.md")
@@ -61,6 +64,56 @@ def plain_endings(text):
             yield n, line.strip()
 
 
+def polite(rel):
+    return rel in POLITE or rel.endswith(".ko.md")
+
+
+def sections(text):
+    """[(heading level, code blocks, table rows, inline code, digits)] of the text before the first heading and of each heading's part."""
+    out, fence = [], None
+    def new(level):
+        out.append((level, [], [0], collections.Counter(), set()))
+    new(0)
+    for line in text.split("\n"):
+        bare = line.strip()
+        if fence is not None:
+            if bare == "```":
+                out[-1][1].append("mermaid" if fence[0] == "```mermaid" else "\n".join(fence))
+                fence = None
+            else:
+                fence.append(line)
+            continue
+        if bare.startswith("```"):
+            fence = [bare]
+            continue
+        h = re.match(r"(#+) ", line)
+        if h:
+            new(len(h.group(1)))
+        _, _, rows, code, digits = out[-1]
+        rows[0] += bare.startswith("|")
+        line = re.sub(r"\]\([^)\s]*\)|<[^>]*>", "] ", line)   # link targets and tags
+        code.update(re.findall(r"`+([^`]+)`+", line))
+        digits |= set(re.findall(r"\d+(?:[.,:]\d+)*", re.sub(r"`+[^`]+`+", "", line)))
+    return out
+
+
+def pair_problems(en, ko, files):
+    """What differs between X.md and its Korean version X.ko.md."""
+    out = []
+    for rel, other in ((en, ko), (ko, en)):
+        if "](%s)" % posixpath.basename(other) not in files[rel].split("\n## ")[0]:
+            out.append("%s: no link to %s at the top" % (rel, posixpath.basename(other)))
+    a, b = sections(files[en]), sections(files[ko])
+    if [s[0] for s in a] != [s[0] for s in b]:
+        return out + ["%s: headings differ from %s (%d and %d, or another level)" % (ko, en, len(b) - 1, len(a) - 1)]
+    for n, (x, y) in enumerate(zip(a, b)):
+        for what, p, q in (("code blocks", x[1], y[1]), ("table rows", x[2], y[2]), ("inline code", x[3], y[3]), ("numbers", x[4], y[4])):
+            if p != q:
+                diff = "" if what in ("code blocks", "table rows") else ": only there %s, only here %s" % (sorted(p - q), sorted(q - p))
+                out.append("%s: section %d (heading %d): %s differ from %s%s" % (ko, n, n, what, en, diff))
+    return out
+
+
 def targets(rel, text):
     """The repository paths the relative links of one file point at (anchors and URLs dropped)."""
     for m in LINK.finditer(text):
@@ -80,13 +133,18 @@ def check(files, exists):
         for raw, t in targets(rel, text):
             if not exists(t):
                 out.append("%s: %s" % (rel, raw))
-        if rel in POLITE:
+            t_ko = t[:-3] + ".ko.md"
+            if (polite(rel) or rel.startswith("docs/adr/")) and t.endswith(".md") and t_ko in files and t_ko != rel:
+                out.append("%s: %s has a Korean version, link to that" % (rel, raw))
+        if rel.endswith(".ko.md") and rel[:-6] + ".md" in files:
+            out += pair_problems(rel[:-6] + ".md", rel, files)
+        if polite(rel):
             out += ["%s:%d: plain 다. ending (write 합니다체): %s" % (rel, n, l[:60]) for n, l in plain_endings(text)]
             out += ["%s:%d: a space before the particle %r" % (rel, n, j) for n, j in loose_particles(text)]
         blocks = re.findall(r"```mermaid\n(.*?)```", text, re.S)
         if blocks and rel not in MERMAID_OK:
             out.append("%s: a mermaid block belongs in docs/README.md or docs/reference/architecture.md" % rel)
-        if rel == "docs/README.md":
+        if rel in ("docs/README.md", "docs/README.ko.md"):
             boxes = sum(len(re.findall(r'^\s*\w+\["', b, re.M)) for b in blocks)
             if not blocks or boxes > TREE_MAX:
                 out.append("%s: the documentation tree is one mermaid block of at most %d boxes (has %d)" % (rel, TREE_MAX, boxes))
@@ -103,7 +161,7 @@ def check(files, exists):
 
 
 def selftest():
-    ok = {"README.md": "[d](docs/README.md) [adr](docs/adr/)", "README.ko.md": "[e](README.md)", "docs/README.md": '```mermaid\nflowchart TD\n  a["x"]\n```\n[a](a.md)', "docs/a.md": "x"}
+    ok = {"README.md": "[k](README.ko.md) [d](docs/README.md) [r](docs/use/relay.md) [adr](docs/adr/)", "README.ko.md": "[e](README.md)", "docs/README.md": '```mermaid\nflowchart TD\n  a["x"]\n```\n[a](a.md)', "docs/a.md": "x"}
     assert check(ok, lambda p: True) == [], check(ok, lambda p: True)
     bad = check(dict(ok, **{"docs/b.md": "x 11-24 and [gone](nope.md)", "docs/c.md": "```mermaid\nflowchart TD\n```"}), lambda p: p != "docs/nope.md")
     for want in ("docs/b.md:1: history", "docs/b.md: nope.md", "docs/c.md: a mermaid block", "docs/b.md: no link", "docs/c.md: no link"):
@@ -111,18 +169,28 @@ def selftest():
     big = '```mermaid\nflowchart TD\n' + "".join('  n%d["x"]\n' % i for i in range(TREE_MAX + 1)) + "```"
     assert any("at most" in b for b in check(dict(ok, **{"docs/README.md": big + "[a](a.md)"}), lambda p: True))
     assert [b for b in check(dict(ok, **{"docs/adr/0001.md": "원래 11-24"}), lambda p: True)] == [], "an ADR is a record"
-    ko = dict(ok, **{"README.ko.md": "[e](README.md)\n기기는 HTTP만 보냅니다. 중계가 나머지를 맡습니다."})
+    ko = dict(ok, **{"docs/use/relay.md": "기기는 HTTP만 보냅니다. 중계가 나머지를 맡습니다."})
     assert check(ko, lambda p: True) == [], "합니다체 passes"
     ko_ok = "`한다.`는 코드다\n| 칸 | 짧은 조각이다. |\n> 인용이다.\n```\n코드 안이다.\n```\n마지막은 됩니다."
-    assert check(dict(ok, **{"README.ko.md": "[e](README.md)\n" + ko_ok}), lambda p: True) == [], "code, table rows and quotes are skipped"
-    bad = check(dict(ok, **{"README.ko.md": "[e](README.md)\n기기는 HTTP만 보낸다. 중계가 맡습니다.\n- 목록도 본다.\n규칙은 이것이 아니다.\n"
+    assert check(dict(ok, **{"docs/use/relay.md": ko_ok}), lambda p: True) == [], "code, table rows and quotes are skipped"
+    bad = check(dict(ok, **{"docs/use/relay.md": "기기는 HTTP만 보낸다. 중계가 맡습니다.\n- 목록도 본다.\n규칙은 이것이 아니다.\n"
                                               "근거를 적는다(`board.h` 참고). 끝은 됩니다(예: 하나).\n"}), lambda p: True)
     assert len([b for b in bad if "plain" in b]) == 4, bad
     josa_ok = "`relay.py`는 GeekMagic과 ESP8266은 [중계](a.md)에 (0.01°)로 이 문서는 바다 이 값\n```\nrelay.py 는 코드\n```"
-    assert check(dict(ok, **{"README.ko.md": "[e](README.md)\n" + josa_ok}), lambda p: True) == [], "joined particles pass"
+    assert check(dict(ok, **{"docs/use/relay.md": josa_ok}), lambda p: True) == [], "joined particles pass"
     josa_bad = "`relay.py` 는 됩니다.\nGeekMagic 과 됩니다.\nESP8266 은 됩니다.\n[중계](a.md) 에 됩니다.\n| `x` 로 |\n(괄호) 를 됩니다."
-    bad = [b for b in check(dict(ok, **{"README.ko.md": "[e](README.md)\n" + josa_bad}), lambda p: True) if "particle" in b]
+    bad = [b for b in check(dict(ok, **{"docs/use/relay.md": josa_bad}), lambda p: True) if "particle" in b]
     assert len(bad) == 6, bad
+    en = "# T\n\n[k](p.ko.md)\n\n## A\n\nUse `x` 3 times.\n\n```sh\nrun x\n```\n\n| a | `b` |\n|---|---|\n| 1 | 2 |\n"
+    kr = "# 제목\n\n[e](p.md)\n\n## 가\n\n`x`를 3번 씁니다.\n\n```sh\nrun x\n```\n\n| 가 | `b` |\n|---|---|\n| 1 | 2 |\n"
+    pair = lambda e, k: check(dict(ok, **{"README.md": ok["README.md"] + " [p](docs/p.md)", "docs/p.md": e, "docs/p.ko.md": k}), lambda p: True)
+    assert pair(en, kr) == [], pair(en, kr)
+    for old, new, want in (("run x", "run y", "code blocks"), ("|---|---|\n", "", "table rows"), ("`x`를", "`y`를", "inline code"),
+                           ("3번", "4번", "numbers"), ("## 가", "### 가", "headings"), ("[e](p.md)", "", "no link to p.md")):
+        bad = pair(en, kr.replace(old, new))
+        assert len(bad) == 1 and want in bad[0], (want, bad)
+    bad = check(dict(ok, **{"docs/README.md": ok["docs/README.md"] + " [p](p.md)", "docs/p.md": en, "docs/p.ko.md": kr, "docs/adr/1.md": "[p](../p.md)"}), lambda p: True)
+    assert len(bad) == 1 and "has a Korean version" in bad[0], bad
     print("doclinks selftest ok")
 
 

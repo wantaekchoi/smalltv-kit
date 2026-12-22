@@ -1,5 +1,7 @@
 # Documentation
 
+English · [한국어](README.ko.md)
+
 Start from what you want to do. Each branch of the tree goes one level down.
 
 ```mermaid

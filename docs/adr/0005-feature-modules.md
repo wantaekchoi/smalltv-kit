@@ -4,7 +4,7 @@ Status: accepted (2026-11-19, 사용자 "응" — 빌드 때 기능 선택·등�
 
 번호는 이 배포판의 ADR이다. 원본 smalltv의 ADR(이 저장소에 없음)과 번호가 겹친다.
 
-> 2026-12-23 덧붙임: 아래의 `flight` 기능은 [ADR-0010](0010-one-model-clean-architecture.md)에서 `transit` 하나로 합쳤다(`features/transit/`). 아래에 나오는 옛 문서 이름은 이렇게 옮겨졌다: `docs/install.md` → [build.md](../start/build.md)·[flash.md](../start/flash.md)·[update.md](../use/update.md), `docs/features.md` → [feature.md](../make/feature.md)(만드는 법)·[features.md](../reference/features.md)(목록).
+> 2026-12-23 덧붙임: 아래의 `flight` 기능은 [ADR-0010](0010-one-model-clean-architecture.md)에서 `transit` 하나로 합쳤다(`features/transit/`). 아래에 나오는 옛 문서 이름은 이렇게 옮겨졌다: `docs/install.md` → [build.ko.md](../start/build.ko.md)·[flash.ko.md](../start/flash.ko.md)·[update.ko.md](../use/update.ko.md), `docs/features.md` → [feature.ko.md](../make/feature.ko.md)(만드는 법)·[features.ko.md](../reference/features.ko.md)(목록).
 
 ## 왜
 

@@ -1,5 +1,7 @@
 # Features and faces
 
+English · [한국어](features.ko.md)
+
 Each feature is one directory `features/<name>/`, put in or left out of a build with the `custom_features` list in `platformio.ini`. The device's own text (settings page, screen labels) is in Korean.
 
 | Feature | Screen | What |

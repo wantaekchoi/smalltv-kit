@@ -1,5 +1,7 @@
 # Picture files (.stv)
 
+English · [한국어](asset-format.ko.md)
+
 The companion (`/companion.stv`) and the picture face component (`/picture.stv`) on LittleFS. The studio
 (`studio/pixel.html`, encoder `studio/asset.js`) does all the work; the device only copies runs
 (`lib/core/src/asset.cpp`, the same code in `studio/renderer.wasm`).

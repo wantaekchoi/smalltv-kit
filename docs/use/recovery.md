@@ -1,5 +1,7 @@
 # Recover a device
 
+English · [한국어](recovery.ko.md)
+
 The recovery mode is inside the firmware and is hash-locked, so a bad update can be replaced without opening the case. Upload rules for every image: [flash it](../start/flash.md#upload-rules).
 
 ## Enter recovery

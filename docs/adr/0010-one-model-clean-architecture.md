@@ -321,7 +321,7 @@ docs/                 —     2.12 의 트리
 
 - 코드 구조를 보여 주는 그림(층 지도, 모듈 의존 그래프)은 `scripts/arch.py` 가 만든다. 2.1 의 include·import 규칙과 같은 표·같은 해석을 쓴다. `make archdoc` 이 `docs/architecture.md` 의 `<!-- generated:layers -->`·`<!-- generated:deps -->` 블록을 다시 쓴다. `make boundary` 안의 `scripts/arch.py --check` 는 커밋된 블록이 코드와 다르면 실패한다.
 - 손으로 쓰는 그림은 코드가 보여 줄 수 없는 흐름 둘뿐이다. 데이터 흐름과 저장소 모델이다. `<!-- hand:… -->` 블록에 두고 생성기는 건드리지 않는다.
-- 그림은 [`docs/architecture.md`](../reference/architecture.md) 에 있다. 층 지도와 모듈 의존은 생성 블록, 데이터 흐름과 공개 kit·개인 저장소 모델은 손 블록이다.
+- 그림은 [구조](../reference/architecture.ko.md) 에 있다. 층 지도와 모듈 의존은 생성 블록, 데이터 흐름과 공개 kit·개인 저장소 모델은 손 블록이다.
 
 ### 2.11 사실마다 한 곳
 

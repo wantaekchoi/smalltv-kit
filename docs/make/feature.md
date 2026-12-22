@@ -1,5 +1,7 @@
 # Make a feature
 
+English · [한국어](feature.ko.md)
+
 A feature is a component or an animated background that is compiled into the firmware. Each one is a directory `features/<name>/`, put in or left out of a build by the `custom_features` list in `platformio.ini`.
 
 ## Do the arithmetic first

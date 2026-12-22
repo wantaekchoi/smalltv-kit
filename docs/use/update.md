@@ -1,5 +1,7 @@
 # Update the firmware over the LAN
 
+English · [한국어](update.ko.md)
+
 A new build goes on over the home Wi-Fi in normal mode: no power cycles, no recovery access point. To go back to an older build or reinstall the same build, use [recovery](recovery.md).
 
 ## What the device requires

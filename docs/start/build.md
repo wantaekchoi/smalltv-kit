@@ -1,5 +1,7 @@
 # Build the firmware
 
+English · [한국어](build.ko.md)
+
 You need PlatformIO (`pio`), git and Python 3. The full test run (`make check`) also needs zig, node, uv and a host C++ compiler.
 
 ## 1. Make your two config files
