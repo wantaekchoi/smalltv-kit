@@ -7,7 +7,7 @@
   - the Korean user docs (POLITE) end their sentences in the polite form: no sentence ending in 다. that is not 니다.
     (code blocks, inline code, table rows and quotes are not checked), and a particle sits right after a Latin word,
     a number, inline code or a closing bracket, with no space ("`relay.py`는", not "`relay.py` 는"; code blocks not checked);
-  - X.ko.md is the Korean version of X.md: both name each other above the first heading of level 2, and section by section they have the same
+  - every English document X.md has a Korean version X.ko.md: both name each other above the first heading of level 2, and section by section they have the same
     heading level, code blocks (a mermaid block: only its number, its labels are translated), number of table rows, inline
     code and numbers written in digits. A Korean document links to the Korean version where there is one.
   python3 scripts/doc_links.py   (make doclinks)      python3 scripts/doc_links.py --selftest"""
@@ -136,6 +136,8 @@ def check(files, exists):
             t_ko = t[:-3] + ".ko.md"
             if (polite(rel) or rel.startswith("docs/adr/")) and t.endswith(".md") and t_ko in files and t_ko != rel:
                 out.append("%s: %s has a Korean version, link to that" % (rel, raw))
+        if not polite(rel) and not rel.startswith("docs/adr/") and rel[:-3] + ".ko.md" not in files:
+            out.append("%s: no Korean version (%s.ko.md), or add it to POLITE" % (rel, rel[:-3]))
         if rel.endswith(".ko.md") and rel[:-6] + ".md" in files:
             out += pair_problems(rel[:-6] + ".md", rel, files)
         if polite(rel):
@@ -161,7 +163,9 @@ def check(files, exists):
 
 
 def selftest():
-    ok = {"README.md": "[k](README.ko.md) [d](docs/README.md) [r](docs/use/relay.md) [adr](docs/adr/)", "README.ko.md": "[e](README.md)", "docs/README.md": '```mermaid\nflowchart TD\n  a["x"]\n```\n[a](a.md)', "docs/a.md": "x"}
+    ok = {"README.md": "[k](README.ko.md) [d](docs/README.md) [r](docs/use/relay.md) [adr](docs/adr/)", "README.ko.md": "[e](README.md)", "docs/README.md": '```mermaid\nflowchart TD\n  a["x"]\n```\n[a](a.md)', "docs/a.md": "[k](a.ko.md)", "docs/a.ko.md": "[e](a.md)"}
+    ok["docs/README.md"] = "[k](README.ko.md)\n" + ok["docs/README.md"]
+    ok["docs/README.ko.md"] = ok["docs/README.md"].replace("README.ko.md", "README.md").replace("a.md", "a.ko.md")
     assert check(ok, lambda p: True) == [], check(ok, lambda p: True)
     bad = check(dict(ok, **{"docs/b.md": "x 11-24 and [gone](nope.md)", "docs/c.md": "```mermaid\nflowchart TD\n```"}), lambda p: p != "docs/nope.md")
     for want in ("docs/b.md:1: history", "docs/b.md: nope.md", "docs/c.md: a mermaid block", "docs/b.md: no link", "docs/c.md: no link"):
@@ -191,6 +195,8 @@ def selftest():
         assert len(bad) == 1 and want in bad[0], (want, bad)
     bad = check(dict(ok, **{"docs/README.md": ok["docs/README.md"] + " [p](p.md)", "docs/p.md": en, "docs/p.ko.md": kr, "docs/adr/1.md": "[p](../p.md)"}), lambda p: True)
     assert len(bad) == 1 and "has a Korean version" in bad[0], bad
+    bad = check({k: v for k, v in ok.items() if k != "docs/a.ko.md"}, lambda p: True)
+    assert len(bad) == 1 and bad[0].startswith("docs/a.md: no Korean version"), bad
     print("doclinks selftest ok")
 
 

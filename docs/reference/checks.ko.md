@@ -21,7 +21,7 @@
 | `make tokencheck` | 색과 글자 단계가 [디자인 토큰](design-tokens.md)과 같음. 그 문서를 고친 뒤에는 `make tokens`(`make check`에 없음)가 `lib/core/src/ui_tokens.h`와 `studio/ui.css`를 다시 씀 |
 | `make gatetest` `make lanuptest` `make measuretest` `make relaydeploytest` | `gate.sh`, LAN 업데이트(스크립트, 매니페스트 도구, 기기의 MAC 규칙), `measure_faces.py`, `relay/deploy.sh`의 자체 시험(기기 없이) |
 | `make publiccheck` | 추적되는 파일에 공개하면 안 되는 것이 없음: 집처럼 보이는 좌표, 사설 LAN 주소, MAC, `scripts/public_check.allow` 밖의 호스트, 키 모양 문자열, env 파일, `personal/`. `scripts/personal_diff.sh`의 자체 시험도 함께([개인 사본](../make/personal.ko.md)) |
-| `make doclinks` | `.md` 파일의 상대 링크와 그림이 모두 있음, 독자용 문서에 바뀐 날짜나 전후 비교 문구가 없음, 모든 문서가 README에서 이어짐, Mermaid 블록은 규칙이 허락한 곳에만 있음, 한국어 사용자 문서는 합니다체로 문장을 맺고 라틴 낱말, 숫자, 코드 뒤의 조사를 붙여 씀, 영어 문서와 그 한국어판(`X.md`와 `X.ko.md`)이 서로 링크하고 절마다 제목, 코드 블록, 표의 행 수, 인라인 코드, 숫자가 같음 |
+| `make doclinks` | `.md` 파일의 상대 링크와 그림이 모두 있음, 독자용 문서에 바뀐 날짜나 전후 비교 문구가 없음, 모든 문서가 README에서 이어짐, Mermaid 블록은 규칙이 허락한 곳에만 있음, 한국어 사용자 문서는 합니다체로 문장을 맺고 라틴 낱말, 숫자, 코드 뒤의 조사를 붙여 씀, 모든 영어 문서에 한국어판이 있고(`X.md`와 `X.ko.md`) 둘이 서로 링크하며 절마다 제목, 코드 블록, 표의 행 수, 인라인 코드, 숫자가 같음 |
 | `make maptest` | 지어낸 지도, 노선, 피드로 돌리는 영역 도구(`studio/area.py`): 행, 노선 규칙, 기준 영역과 영역 파일 |
 | `cd relay && python3 -m unittest test_relay.py test_unit.py test_model.py test_providers.py test_transit.py test_regions.py` | `make check`에 없음. 중계, 제공자, 격리 유닛 |
 | `python3 -m unittest test/studio/test_studio_py.py` | `make check`에 없음. 스튜디오 서버(`studio/serve.py`) |
