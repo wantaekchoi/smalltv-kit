@@ -313,8 +313,8 @@ What the chart says before any device step:
 ## ESP8266 boot and update flow (from the code)
 
 Read from the code, not from devices: the boot ledger (`lib/core/src/boot_ledger.cpp`), its use (`src/app_main.cpp`), the update handlers
-(`src/net/lan_update.cpp`, `src/boot/raw_upload.cpp`) and the core's eboot; addresses are in the [memory map](memory-map.md). The red box is a
-dead end: only a serial cable leaves it.
+(`src/net/lan_update.cpp`, `src/boot/raw_upload.cpp`) and the core's eboot; addresses are in the [memory map](memory-map.md), and
+[recover a device](../use/recovery.md) has the steps for a user. The red boxes are dead ends: only a serial cable leaves them.
 
 Where does a power cut, an update or a restart take an ESP8266 board from each state?
 
@@ -327,13 +327,16 @@ flowchart TD
   C -->|power cut: half a copy,<br/>and the request is gone| DEAD[does not boot]:::dead
   L -->|no| N[normal mode]
   N -->|crash or power cut within 30 s| P
-  N -->|healthy for 30 s: marked in the ledger| N
-  N -->|POST /update| V{header, board, newer seq,<br/>size and SHA-256 all right?}
-  V -->|no, or upload cut off:<br/>nothing asked for, old firmware runs on| N
+  N -->|runs for 30 s: marked healthy,<br/>even with broken Wi-Fi| H[marked healthy]
+  H -->|crash or restart: the count<br/>starts at 1, no recovery by itself| P
+  H -->|three power cuts, the 2nd and 3rd<br/>within 30 s of boot| R
+  H -->|POST /update| V{header, board, newer seq,<br/>size and SHA-256 all right?}
+  V -->|no, or upload cut off:<br/>nothing asked for, old firmware runs on| H
   V -->|yes: copy asked for, restart| P
   L -->|yes, or ledger unreadable| R[recovery mode: own Wi-Fi network,<br/>/update takes a raw .bin]
   R -->|image header all right:<br/>copy asked for, restart| P
   R -->|power cycle: normal mode again| P
+  R -->|display driver hangs<br/>while drawing the join screen| HANG[network up,<br/>but no upload page]:::dead
 
   classDef dead fill:#fdd,stroke:#c00
 ```
@@ -342,6 +345,11 @@ What the chart says before any device step:
 
 - There is **one firmware slot and no way back by itself**. A new image that crashes early ends in recovery mode on its third boot; the
   old image is gone once the copy ran. (The SDC2 has two slots and falls back.)
+- **A bad image that runs longer than 30 s never reaches recovery by itself**: it is marked healthy at 30 s, whatever its Wi-Fi does, and each
+  later crash starts the count again. The way out is by hand: cut the power three times, the second and third time within 30 s of boot
+  ([recover a device](../use/recovery.md)).
+- Recovery serves its upload page only after it has drawn the join screen (`src/boot/recovery.cpp`). A display driver that hangs there leaves
+  the network up and no page; normal mode starts the same driver before its web server, so it does not help either.
 - Recovery mode is part of the image. One that crashes before it reaches the ledger never gets there: serial only.
 - The only step where a power cut kills the device is the copy, a few seconds after an update restarts. A cut during the upload costs nothing.
 - Recovery checks the image's header only, no manifest or board: the right file is the user's care.
