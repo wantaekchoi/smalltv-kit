@@ -124,7 +124,7 @@ void sim_reset() {
 
 // Moves the virtual clock to simMs (utc: the Unix second at simMs, tz: seconds east of UTC) in 1 s steps, as the
 // device checks once a second, so x3600 gives the same states as x1. Backwards = one step at simMs (sim_reset first).
-// Returns mode (0 clock, 1 preview, 2 flight) | (face + 1) << 2 | night << 4 | held << 5.
+// Returns mode (0 clock, 1 preview, 2 flight) | night << 4 | held << 5 | (face + 1) << 6 (face: kFaces, -1 the saved screen).
 int sim_step(uint32_t utc, int32_t tz, uint32_t simMs) {
   g_tz = tz;
   if (g_started && simMs > g_ms) {
@@ -132,10 +132,11 @@ int sim_step(uint32_t utc, int32_t tz, uint32_t simMs) {
     for (uint32_t t = g_ms + 1000; t < simMs && n < kMaxSteps; t += 1000, n++) tick(utc - (simMs - t) / 1000, t);
   }
   tick(utc, simMs);
-  return (int)g_fp.mode | (g_rot.face + 1) << 2 | (g_night ? 16 : 0) | (g_held ? 32 : 0);
+  return (int)g_fp.mode | (g_night ? 16 : 0) | (g_held ? 32 : 0) | (g_rot.face + 1) << 6;
 }
 
 int sim_turns() { return (int)g_turns; }        // face changes so far (rotation turned on counts one)
+const char* sim_face_label() { return g_rot.face < 0 ? "" : kFaces[g_rot.face].label; }   // the face turned to, "" = the saved screen
 int sim_backlight() { return g_bl; }            // settingsBacklight now
 
 // The screen now: the flight view, or the face (user = 1: always the saved screen, the caller picks the face)

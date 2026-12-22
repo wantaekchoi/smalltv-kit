@@ -43,7 +43,8 @@ ${srcNames}
 ${feedFake}
 const D = ${data};
 const $ = (id) => document.getElementById(id);
-const MODES = ['시계(페이스)', '비행 예고 띠', '비행기 화면'], FACES = ['직접 만든 페이스', '날씨', '시계', '해파리'];
+const MODES = ['시계(페이스)', '비행 예고 띠', '비행기 화면'];
+const cstr = (p) => { const b = new Uint8Array(w.memory.buffer, p); return new TextDecoder().decode(b.slice(0, b.indexOf(0))); };
 const enc = new TextEncoder(), cx = $('screen').getContext('2d');
 let w, ms = 0, speed = 1, playing = true, prev = -1, last = performance.now();
 const put = (t) => { const b = enc.encode(t); new Uint8Array(w.memory.buffer, w.sim_buf(), b.length).set(b); return b.length; };
@@ -62,13 +63,13 @@ function restart() {
   frame(); fly();
 }
 function frame() {
-  const st = w.sim_step((D.utc0 + Math.floor(ms / 1000)) >>> 0, D.tz, ms >>> 0), mode = st & 3, face = (st >> 2) & 3;
+  const st = w.sim_step((D.utc0 + Math.floor(ms / 1000)) >>> 0, D.tz, ms >>> 0), mode = st & 3;
   if (mode !== prev) { if (prev >= 0) log(MODES[prev] + ' → ' + MODES[mode]); prev = mode; }
   paint565(cx, new Uint16Array(w.memory.buffer, w.sim_draw(0), 240 * 240));
   const bl = w.sim_backlight();
   $('screen').style.filter = bl >= 160 ? '' : 'brightness(' + (bl / 160).toFixed(2) + ')';
   $('clock').textContent = now();
-  $('state').textContent = MODES[mode] + (mode === 2 ? '' : ' · ' + FACES[face]) + (st & 16 ? ' · 밤' : '') + ' · 백라이트 ' + bl + ' · ' + (ms / 1000).toFixed(0) + ' s';
+  $('state').textContent = MODES[mode] + (mode === 2 ? '' : ' · ' + (cstr(w.sim_face_label()) || '직접 만든 페이스')) + (st & 16 ? ' · 밤' : '') + ' · 백라이트 ' + bl + ' · ' + (ms / 1000).toFixed(0) + ' s';
   document.body.dataset.mode = mode;
 }
 $('speeds').innerHTML = [1, 60, 600, 3600].map((s) => '<button data-s="' + s + '">×' + s + '</button>').join('');
@@ -77,7 +78,7 @@ document.querySelectorAll('#speeds button').forEach((b) => b.onclick = () => { s
 (async () => {
   try { w = (await WebAssembly.instantiate(await (await fetch(${JSON.stringify(o.wasmUri)})).arrayBuffer(), {})).instance.exports; }
   catch (e) { $('status').className = 'err'; $('status').textContent = 'renderer.wasm 을 못 읽음: ' + e; return; }
-  if (!w.sim_step) { $('status').className = 'err'; $('status').textContent = 'renderer.wasm 에 시뮬레이터가 없음: scripts/build_wasm.sh 를 다시 돌려 주세요'; return; }
+  if (!w.sim_face_label) { $('status').className = 'err'; $('status').textContent = 'renderer.wasm 에 시뮬레이터가 없음: scripts/build_wasm.sh 를 다시 돌려 주세요'; return; }
   $('status').textContent = '기기 코드(lib/core) wasm: 비행 계획·돌리기·밤 규칙·렌더러';
   $('play').onclick = () => { playing = !playing; $('play').textContent = playing ? '❚❚' : '▶'; };
   $('fly').onclick = fly; $('restart').onclick = restart;

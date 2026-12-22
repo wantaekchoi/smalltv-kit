@@ -43,6 +43,20 @@ const names = ['clock', 'preview', 'flight'];
 console.log(`     modes: ${modes.map(([m, s]) => `${names[m]}@${s}s`).join(' -> ')}`);
 ok(modes.map(([m]) => names[m]).join(' ') === 'preview flight clock', 'preview -> flight -> clock');
 
+// Noon to midnight at 1 min a face: every face comes up, and none reads as night or held (the state's other bits);
+// each has its own number and label.
+w.sim_reset();
+let wrong = 0;
+const seen = new Map(), dec = new TextDecoder();
+for (let m = 0; m < 720; m++) {
+  const st = w.sim_step(utc0 + m * 60, tz, m * 60000);
+  if (st & 48) wrong++;
+  const b = new Uint8Array(w.memory.buffer, w.sim_face_label?.() ?? 0, 16);
+  seen.set(st >> 6, dec.decode(b.slice(0, b.indexOf(0))));
+}
+ok(wrong === 0, `noon to midnight is not night on any face (${wrong} of 720 minutes said so)`);
+ok(seen.size > 4 && new Set(seen.values()).size === seen.size, `${seen.size} faces, each with its label: ${[...seen.values()].join(', ')}`);
+
 // Fast forward: after the fix, one call to the end (and one to 200 s, in Flight). The loop above calls 0 s again
 // after the fix (the frame drawn as it arrives); the jump does too, so both tick at the same instants.
 for (const [to, seen] of [[360, last], [200, mid]]) {
