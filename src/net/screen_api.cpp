@@ -18,6 +18,8 @@ static bool g_backedUp;  // g_foreign: a full GET /api/stock/fs was sent once (k
 static const char kShared[] = "/smalltv.shared";
 static const char* sharedName() { return sharedFsName(g_backedUp, LittleFS.totalBytes(), LittleFS.usedBytes()); }
 static bool mounted() { return g_mounted; }   // LittleFsOps (below)
+static void keepAlive(WiFiClient& c) { keepAlive(c, 5, 2, 3); }
+static void feedLoop() { feedLoopWDT(); }   // a whole upload is read in one loop turn, longer than the watchdog's 15 s on a weak Wi-Fi
 
 void fsBackedUp() {
   if (!g_foreign || g_backedUp) return;
@@ -28,6 +30,8 @@ void fsBackedUp() {
 #else
 static const char* sharedName() { return "stock"; }   // never called: g_foreign is set on ESP32 only
 static bool mounted() { FSInfo i; return LittleFS.info(i); }   // info() is false when not mounted
+static void keepAlive(WiFiClient& c) { c.keepAlive(5, 2, 3); }
+static void feedLoop() {}   // the core does it in every yield()
 #endif
 
 static void sendJson(int code, const char* body) { g_srv->send(code, "application/json", body); }
@@ -190,15 +194,12 @@ const char* acEnd(const char* e) {
 
 void acChunk() {
   HTTPUpload& u = g_srv->upload();
+  feedLoop();
   switch (u.status) {
     case UPLOAD_FILE_START:
       if (g_acId >= 0 || g_acErr) break;   // only the first part counts
       g_acId = assetId(u.name);
-#if defined(ESP32)
-      keepAlive(g_srv->client(), 5, 2, 3);
-#else
-      g_srv->client().keepAlive(5, 2, 3);
-#endif
+      keepAlive(g_srv->client());
       g_acCheck = AssetCheck();
       g_acErr = g_acId < 0 ? "name" : !headerOk(*g_srv) ? "header" : !hostOk(*g_srv) ? "host" : !fsReady() ? "fs" : nullptr;
       if (!g_acErr) {

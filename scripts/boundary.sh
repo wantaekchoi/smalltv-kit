@@ -40,7 +40,7 @@ grep -rnIE '#include "features/|(^|[^A-Za-z0-9_])FEATURE_[A-Za-z0-9]' src lib > 
 check "feature include or FEATURE_ macro in the core (F1)"
 # A chip difference belongs in that chip's adapter, src/hal/<chip>/ (build_src_filter) or src/net/io/<chip>/ (include path),
 # kept to the port's contract (lib/core), not in a new #if in shared code. A ceiling: lower it as old ones move out.
-CHIP_IF_MAX=23
+CHIP_IF_MAX=22
 grep -rnIE 'defined\((ESP32|ESP8266)\)|ifn?def ESP(32|8266)' src lib features | grep -vE '^src/(hal|net/io)/' > "$T/chipif"
 if [ "$(wc -l < "$T/chipif")" -gt "$CHIP_IF_MAX" ]; then
   echo "boundary: chip #if outside src/hal/ grew past $CHIP_IF_MAX (move it into the chip's adapter)"; sed 's/^/  /' "$T/chipif"; fail=1

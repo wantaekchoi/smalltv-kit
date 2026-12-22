@@ -54,9 +54,18 @@ static void a_cut_upload_keeps_the_picture_and_the_next_one_works() {
   TEST_ASSERT_FALSE_MESSAGE(tmp, "/asset.tmp left behind");
 }
 
+// The whole body is read inside one handleClient, so on the ESP32 every chunk feeds the 15 s loop watchdog, as the
+// firmware upload does (src/hal/esp32/lan_update.cpp): 256 KB over a weak Wi-Fi takes longer.
+static void every_chunk_feeds_the_loop_watchdog() {
+  fake::wdtFeeds = 0;
+  g_srvFake.post("/api/asset", "picture", g_red.data(), g_red.size());
+  TEST_ASSERT_GREATER_OR_EQUAL_UINT32(g_red.size() / 2048 + 1, fake::wdtFeeds);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(an_upload_is_shown);
   RUN_TEST(a_cut_upload_keeps_the_picture_and_the_next_one_works);
+  RUN_TEST(every_chunk_feeds_the_loop_watchdog);
   return UNITY_END();
 }
