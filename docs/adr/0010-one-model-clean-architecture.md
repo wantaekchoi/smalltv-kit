@@ -2,6 +2,8 @@
 
 Status: proposed (2026-12-06). 설계만 담았고 코드는 아직 바꾸지 않았다. [ADR-0009](0009-ports-and-adapters.md)를 대체한다.
 
+> 2026-12-23 덧붙임: 구현됐다(`lib/model`, `lib/transit`, `features/transit`, 중계 `GET /t`, `studio/area.py`). 아래의 옛 문서 경로는 이렇게 읽는다: `docs/relay.md` → `docs/use/relay.md`, `docs/architecture.md`·`docs/api.yaml`·`docs/budgets.md`·`docs/release-checklist.md` → 같은 이름의 `docs/reference/` 파일.
+
 번호는 이 배포판의 ADR이다. 코드 주석의 「ADR-0010」(LAN 업데이트, `src/net/lan_update.h:3`)과 「ADR-0012」(`tools/studio.py:2`)는 원본 코어 펌웨어의 기록이고 이 문서와 다르다. 아래 파일:줄과 수치는 `release-blockers` 브랜치 `fdfca30` 기준이다.
 
 ## 왜

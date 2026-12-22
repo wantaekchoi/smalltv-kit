@@ -2,6 +2,8 @@
 
 Status: accepted (2026-11-20)
 
+> 2026-12-23 덧붙임: 공개 주소(터널)와 Worker 대안은 [ADR-0010](0010-one-model-clean-architecture.md) 2.9 에서 뺐다. 중계는 사설망과 루프백에만 답한다. `/near` 대신 `GET /t` 를 쓴다. 아래의 `docs/relay.md` 는 지금 [docs/use/relay.md](../use/relay.md)이고, 「멀리 있는 기기가 있을 때만」 절은 없다.
+
 ## 왜
 
 기기(ESP8266)도 HTTPS 를 할 수는 있다. 하지만 이 기기에서 하기에는 비싸다. 기기에서 잰 숫자는 다음과 같다.

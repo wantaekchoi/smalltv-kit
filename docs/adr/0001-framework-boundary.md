@@ -2,6 +2,8 @@
 
 Status: accepted (2026-11-18 사용자 승인, 2단계 구현은 아래 「구현」 절)
 
+> 2026-12-23 덧붙임: Decision 5 가 범위 밖으로 둔 다른 칩은 [ADR-0011](0011-sdc2-stock-slot-and-fs.md)이 ESP32-C2 보드로 더했다(`src/hal/esp32/`). 그 보드는 `.ld` 대신 `partitions.csv` 를 두고 `kFsFormatOk = false` 다. 지금 절차는 [porting.md](../make/porting.md)를 본다.
+
 ## Context
 
 이 저장소(smalltv-kit)는 smalltv 펌웨어에서 떼어 낸, 다른 ESP8266 보드로 옮길 수 있는 배포판이다(MIT). 원본 smalltv 저장소는 따로 남는다(라이선스·코드 모두). 아래 파일:줄과 커밋은 모두 원본 smalltv 기준이다. 실측은 원본 저장소의 경계 조사(기준 `d0b1781`)에 있다. 이 ADR은 그 실측 가운데 결정에 쓰는 사실만 옮긴다.

@@ -4,6 +4,8 @@ Status: accepted (2026-11-19, 사용자 "응" — 빌드 때 기능 선택·등�
 
 번호는 이 배포판의 ADR이다. 원본 smalltv의 ADR(이 저장소에 없음)과 번호가 겹친다.
 
+> 2026-12-23 덧붙임: 아래의 `flight` 기능은 [ADR-0010](0010-one-model-clean-architecture.md)에서 `transit` 하나로 합쳤다(`features/transit/`). 아래에 나오는 옛 문서 이름은 이렇게 옮겨졌다: `docs/install.md` → [build.md](../start/build.md)·[flash.md](../start/flash.md)·[update.md](../use/update.md), `docs/features.md` → [feature.md](../make/feature.md)(만드는 법)·[features.md](../reference/features.md)(목록).
+
 ## 왜
 
 ADR-0001은 보드만 꽂아 쓰게 만들었다(`boards/<이름>/`). 화면에 나오는 기능은 아직 전부 코어 안에 있다. 날씨·비, 비행기, 동반 캐릭터, 해파리가 `lib/core/src`와 `src/`에 섞여 있다. 화면 파일(`docs/reference/screen.schema.json`)은 런타임에 컴포넌트를 고른다. 하지만 컴포넌트는 모두 이미지에 들어가 있고, 하나를 더하려면 코어 파일 다섯 곳 이상을 고쳐야 한다(아래 조사). 사용자 요구는 두 가지다. 기능을 **자기가 넣고 뺄 수 있어야** 하고, **확장할 수 있어야** 한다. 이 ADR의 중심은 뒤쪽이다. 사용자가 키트 밖 자기 디렉터리에 새 기능(화면 컴포넌트, 폴러, 라우트, 설정)을 만들고 `lib/core`·`src`를 고치지 않고 붙일 수 있어야 한다. 내장 기능도 그와 똑같은 계약으로 옮긴다.

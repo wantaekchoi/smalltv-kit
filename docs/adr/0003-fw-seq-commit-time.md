@@ -17,7 +17,7 @@ Status: accepted (2026-11-18)
 
 - 시계가 틀린 컴퓨터에서 만든 커밋이나 `GIT_COMMITTER_DATE`로 과거를 찍은 커밋은 seq가 작아 거부된다. 그때는 전처럼 복구로 올린다.
 - 같은 초에 만든 두 커밋은 seq가 같아 뒤엣것이 거부된다.
-- `secrets.env`·`location.env`만 바꿔 다시 빌드해도 seq는 같다(커밋되지 않는 파일). LAN으로 올리려면 빈 커밋을 하나 만든다(`docs/install.md` T4).
+- `secrets.env`·`location.env`만 바꿔 다시 빌드해도 seq는 같다(커밋되지 않는 파일). LAN으로 올리려면 빈 커밋을 하나 만든다(`docs/use/update.md` 「With `scripts/lan-update.sh`」).
 - `log.showSignature=true`이면 `git log`가 서명 줄을 먼저 찍는다. 세 곳 모두 `--no-show-signature`를 붙였다.
 - 이 판을 올린 기기에 커밋 수 seq를 쓰는 원본 smalltv 펌웨어를 LAN으로 다시 올릴 수는 없다. 복구로 올린다.
 
