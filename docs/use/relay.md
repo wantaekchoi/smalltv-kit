@@ -12,7 +12,7 @@
 
 1. 리눅스(systemd): 개발 컴퓨터에서 `relay/deploy.sh <ssh 호스트>`(스튜디오 「중계로 배포…」도 확인창을 거쳐 설정 `smalltv.relayHost`로 같은 명령을 돌립니다). `secrets.env`는 보내지 않습니다. 첫 실행 때 `install.sh`가 `~/smalltv-relay/secrets.env`를 예시로 만들고 멈추니, 그 파일을 채우고 다시 돌리세요. 그러면 systemd 사용자 서비스 `smalltv-relay`(`relay/smalltv-relay.service`)가 8090에서 뜹니다. 호스트에 격리한 시스템 서비스(아래)가 있으면 `deploy.sh`는 그쪽을 갱신하고 사용자 서비스는 켜지 않습니다.
 2. 맥이나 systemd 없는 리눅스: `relay/`를 복사하고 `secrets.env`를 채운 뒤 `python3 relay.py serve --host 0.0.0.0 --port 8090`을 늘 돌려 둡니다(launchd 등은 각자 설정). `--host`를 빼면 127.0.0.1 에서만 듣습니다.
-3. 공유기에서 중계 컴퓨터의 주소를 고정합니다(DHCP 예약). **공유기 포트는 열지 마세요.** 중계는 루프백과 사설망(10/8, 172.16/12, 192.168/16, fc00::/7) 클라이언트에게만 답하고, 나머지는 요청을 읽기 전에 끊습니다. 포트를 실수로 열어도 밖에서는 답을 받지 못합니다.
+3. 공유기에서 중계 컴퓨터의 주소를 고정합니다(DHCP 예약). **공유기 포트는 열지 마세요.** 중계는 루프백과 사설망 클라이언트에게만 답하고(`relay.py` `lan_client`, 파이썬 `ipaddress`의 `is_private`: 10/8, 172.16/12, 192.168/16, fc00::/7과 링크로컬 등), 나머지는 요청을 읽기 전에 끊습니다. 포트를 실수로 열어도 밖에서는 답을 받지 못합니다.
 4. 기기: 빌드 환경의 `RELAY_HOST`에 `192.168.x.x:8090`(중계 컴퓨터의 LAN 주소), `RELAY_TOKEN`에 중계 `secrets.env`의 `RELAY_TOKEN`을 적습니다([빌드](../start/build.md)). 그다음 빌드해서 기기에 올리면 됩니다.
 5. 중계 컴퓨터에 방화벽이 있으면 8090을 집 네트워크에만 여세요. ufw: `sudo ufw allow from 192.168.x.0/24 to any port 8090 proto tcp comment 'smalltv-relay (LAN)'`.
 
@@ -46,7 +46,7 @@ sudo systemctl daemon-reload && sudo systemctl restart smalltv-relay
 
 근처 보기의 영역 파일(`RELAY_AREA`)도 같은 방식으로 받습니다. 이 서비스는 권한 없는 임시 사용자로 돌아서 `/opt/smalltv-relay/`의 root 소유 600 파일을 열지 못합니다. 그래서 `/etc/smalltv-relay/area.json`(root 소유, 600)에 두고 drop-in에 `LoadCredential=area.json:/etc/smalltv-relay/area.json`을 더합니다(`sudo tee /etc/systemd/system/smalltv-relay.service.d/area.conf`, 내용은 `[Service]`와 그 줄, 그다음 `daemon-reload`). `secrets.env`에 `RELAY_AREA=area.json`이 있으면 중계가 `$CREDENTIALS_DIRECTORY/area.json`을 먼저 읽습니다.
 
-이후 배포도 `relay/deploy.sh <ssh 호스트>`로 합니다. 호스트에 `/etc/systemd/system/smalltv-relay.service`가 있으면(또는 `--system`을 주면) `relay.py`·어댑터·유닛 파일을 sudo로 `/opt/smalltv-relay/`와 `/etc/systemd/system/`에 넣고, 사용자 서비스를 끈 뒤 시스템 서비스를 다시 띄웁니다. `/etc/smalltv-relay/secrets.env`, `relay.env`와 drop-in(`lan.conf`)은 건드리지 않습니다. `DRY_RUN=1`을 붙이면 명령만 출력합니다. 플러그인(`RELAY_PLUGINS`)을 쓰면 그 디렉터리도 `/opt/smalltv-relay/`에 복사됩니다.
+이후 배포도 `relay/deploy.sh <ssh 호스트>`로 합니다. 호스트에 `/etc/systemd/system/smalltv-relay.service`가 있으면(또는 `--system`을 주면) 중계 코드(`relay.py`, `model.py`, `plan.py`, `contract.py`, `providers/`)·어댑터·유닛 파일을 sudo로 `/opt/smalltv-relay/`와 `/etc/systemd/system/`에 넣고, 사용자 서비스를 끈 뒤 시스템 서비스를 다시 띄웁니다. `/etc/smalltv-relay/secrets.env`, `relay.env`와 drop-in(`lan.conf`)은 건드리지 않습니다. `DRY_RUN=1`을 붙이면 명령만 출력합니다. 플러그인 디렉터리(`RELAY_PLUGINS`)는 보내지 않으니 직접 `/opt/smalltv-relay/`에 복사하세요([어댑터 만들기](../make/adapters.md)).
 
 ## 확인
 
