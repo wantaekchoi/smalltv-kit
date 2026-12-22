@@ -50,6 +50,7 @@ uint32_t poll() {
   // ponytail: 0,0 means "not set" (settings default without LOC_*); a fix there would show nothing.
   if (!g_asking) {
     if (!s.latE6 && !s.lonE6) return kEveryMs;   // setting a place asks at once (tick)
+    g_moved = false;   // here too: path() is not called when DNS or the connect fails
     core::httpStart("api.open-meteo.com", path, kWxLimitMs);
     g_asking = true;
   }

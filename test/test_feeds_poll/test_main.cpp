@@ -12,17 +12,17 @@ static void a_screen_saved_during_a_request_is_asked_at_once() {
   strcpy(fake::body, "k=big\nt=1\n");
   strcpy(fake::screen.src[0], "old");
   turn(feature_feeds);
-  TEST_ASSERT_EQUAL_STRING("/d/old?k=t", fake::path);
+  TEST_ASSERT_NOT_NULL(strstr(fake::path, "GET /d/old?k=t "));
   strcpy(fake::screen.src[0], "new");
   strcpy(fake::screen.src[1], "two");
   turn(feature_feeds);
   fake::answered = true;
   turn(feature_feeds);
   turn(feature_feeds);
-  TEST_ASSERT_EQUAL_STRING("/d/new?k=t", fake::path);
+  TEST_ASSERT_NOT_NULL(strstr(fake::path, "GET /d/new?k=t "));
   fake::answered = true;
   for (int i = 0; i < 400; i++) turn(feature_feeds);
-  TEST_ASSERT_EQUAL_STRING("/d/two?k=t", fake::path);   // then the rest of the round
+  TEST_ASSERT_NOT_NULL(strstr(fake::path, "GET /d/two?k=t "));   // then the rest of the round
 }
 
 int main() {
