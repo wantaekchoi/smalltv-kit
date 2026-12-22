@@ -1,6 +1,6 @@
 # SmallTV-Ultra hardware notes
 
-This page is about the GeekMagic SmallTV-Ultra. The JUZIPi-tech SD Pro differs in one pin (display CS on GPIO15, held LOW): see `boards/juzipi_sdpro/board.h` and [adr/0006-sdpro-flash-layout.md](../adr/0006-sdpro-flash-layout.md). Both boards side by side: [datasheet.html](datasheet.html).
+This page is about the GeekMagic SmallTV-Ultra; the ESP32-C2 SD PRO has its own section at the end. The JUZIPi-tech SD Pro differs in one pin (display CS on GPIO15, held LOW): see `boards/juzipi_sdpro/board.h` and [adr/0006-sdpro-flash-layout.md](../adr/0006-sdpro-flash-layout.md). Both boards side by side: [datasheet.html](datasheet.html).
 
 There is no official schematic for the GeekMagic SmallTV-Ultra. Everything below comes from community sources and from reading the stock firmware. Every line carries an evidence level:
 
@@ -41,7 +41,7 @@ GPIO0, GPIO2 and GPIO15 select the boot mode [S: datasheet p.11, TR p.21-22, HW 
 
 ## Flash map
 
-The kit's flash layout (both boards, with this kit's settings sectors and boot ledger) is in [memory-map.md](memory-map.md). The one hardware fact that matters here: 0x3FC000 to 0x3FFFFF holds RF calibration data and SDK parameters (saved Wi-Fi credentials, PHY mode). Never erase it.
+The kit's flash layout (both ESP8266 boards, with this kit's settings sectors and boot ledger) is in [memory-map.md](memory-map.md). The one hardware fact that matters here: 0x3FC000 to 0x3FFFFF holds RF calibration data and SDK parameters (saved Wi-Fi credentials, PHY mode). Never erase it.
 
 Uploading a new application does not erase the SDK area, so saved Wi-Fi credentials survive. The PHY mode also persists there: a mode forced once stays in effect for later firmwares until explicitly set again, so set it explicitly.
 
@@ -80,7 +80,7 @@ Not measured by us: public sources, listed in [ADR-0011](../adr/0011-sdc2-stock-
 | Item | Value |
 |---|---|
 | Chip | ESP32-C2 (ESP8684H), RV32IMC (no atomic instructions), 26 MHz crystal, 4 MB flash DIO |
-| USB | Power only: no serial, no way back but the firmware's own |
+| USB | Power only: no serial over it, so with the case closed the only way back is the other app slot |
 | Display | ST7789 240×240, SPI mode 3, no CS: SCLK GPIO1, MOSI GPIO2, DC GPIO0, RST GPIO3, backlight GPIO5 active-low |
-| Partitions (seller's, kept) | nvs 0x9000, otadata 0xE000, app0 0x10000 (seller), app1 0xD0000 (ours), 0xC0000 each; spiffs 0x190000–0x3FFFFF (2,555,904 B, our LittleFS) |
+| Partitions (seller's, kept; `boards/juzipi_sdc2/partitions.csv`) | nvs 0x9000, otadata 0xE000, app0 0x10000 and app1 0xD0000, 0xC0000 each: two slots an update writes in turn, app0 the seller's until our first LAN update overwrites it; spiffs 0x190000–0x3FFFFF (2,555,904 B, the seller's LittleFS volume, shared with our files) |
 | Seller's updater | `POST /update_ota`, field `update`, writes the slot it does not run from, about 778,240 B at most; otadata written UNDEFINED: no bootloader rollback |

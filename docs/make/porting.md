@@ -1,6 +1,6 @@
 # 새 보드 포팅
 
-ESP8266(4 MB 플래시) + ST7789 240×240 SPI 화면을 쓰는 보드를 이 펌웨어에 더하는 절차입니다. 이 문서만 보고 따라 할 수 있게 썼습니다. 왜 이렇게 나눴는지는 [ADR-0001](../adr/0001-framework-boundary.md)에 있습니다.
+ESP8266(4 MB 플래시) + ST7789 240×240 SPI 화면을 쓰는 보드를 이 펌웨어에 더하는 절차입니다. 이 문서만 보고 따라 할 수 있게 썼습니다. ESP32-C2 보드(`boards/juzipi_sdc2/`)는 `.ld` 대신 `partitions.csv`를 두고 복구 모드가 없는 등 이 절차와 다르니 [ADR-0011](../adr/0011-sdc2-stock-slot-and-fs.md)을 보세요. 왜 이렇게 나눴는지는 [ADR-0001](../adr/0001-framework-boundary.md)에 있습니다.
 
 **규칙은 하나입니다. 보드를 더할 때 고치는 것은 `boards/<maker_model>/` 디렉터리 하나와 `platformio.ini`의 env 블록 하나뿐입니다.** `src/`, `lib/`, `scripts/`, `tools/`, `boot.lock`을 고쳐야 할 것 같으면 멈추고 아래 「보드가 바꿀 수 없는 것」을 보세요. 완성된 예는 `boards/example_generic/`(실기 없는 가짜 보드)입니다.
 
@@ -10,7 +10,7 @@ ESP8266(4 MB 플래시) + ST7789 240×240 SPI 화면을 쓰는 보드를 이 펌
 |---|---|---|
 | H1 디스플레이 핀 | `board.h`의 `struct Display : DisplayDefaults` | `kCS`는 반드시 씀(`static constexpr int8_t`, CS 선이 없으면 -1). `kDC`(0)·`kRST`(2)·`kBL`(5, LOW에서 켜짐)는 기본값이 있고, 다르면 같은 이름, 같은 타입(`static constexpr uint8_t`)으로 다시 정의 |
 | H2 설정 저장소 | `board.h`의 `extern … settingsA, settingsB;`와 `kSettingsReady`, 보드 `.cpp`의 정의 | 설정 레코드 두 벌을 번갈아 쓰는 `FlashPort` 객체 두 개. raw 섹터(`SectorFlash`)면 `SettingsReady::BeforeDisplay`, FS 안의 파일(`FileSector` + `LittleFsOps`)이면 `SettingsReady::AfterFsMount`. |
-| H3 FS 포맷 허용 | `board.h`의 `kFsFormatOk` | 쓰기(`PUT /api/screen`, 비행 지도, 설정 파일 저장)가 마운트되지 않는 FS를 포맷해도 되는지. 부팅은 포맷하지 않음. 판매자 FS를 지우면 안 되는 보드만 `false`. 지금 보드는 모두 `true`(SD Pro는 ADR-0006). |
+| H3 FS 포맷 허용 | `board.h`의 `kFsFormatOk` | 쓰기(`PUT /api/screen`, 비행 지도, 설정 파일 저장)가 마운트되지 않는 FS를 포맷해도 되는지. 부팅은 포맷하지 않음. 판매자 FS를 지우면 안 되는 보드만 `false`. ESP8266 보드는 모두 `true`(SD Pro는 ADR-0006), 판매자 볼륨을 같이 쓰는 SDC2만 `false`(ADR-0011). |
 | H4 플래시 배치 | 보드의 `.ld` 하나, `board.h`의 `kBinMax` | FS 범위(`_FS_start`/`_FS_end`)와 LAN 업데이트 이미지 상한. `scripts/gate.sh`와 `tools/make_manifest.py`가 이 두 파일에서 직접 읽음. 다른 곳에 사본을 두지 않음. |
 
 `src/board_api.h`가 이 계약의 정의입니다. 코어는 `#include "board.h"`만 하고, env가 `-iquote boards/<이름>`으로 그 보드의 `board.h`를 고릅니다.
@@ -25,7 +25,7 @@ ESP8266(4 MB 플래시) + ST7789 240×240 SPI 화면을 쓰는 보드를 이 펌
    - GPIO0·2·15: 부트 스트랩 핀입니다. 리셋 순간 0·2는 HIGH, 15는 LOW여야 플래시에서 부팅합니다. 코어(`bootPinsHigh`, `src/boot/boot_pins.cpp`)가 부팅 직후와 재시작 전에 GPIO0·2를 HIGH 출력으로 잡습니다. 기본값 DC 0·RST 2와 SD Pro CS 15는 이 레벨과 맞아서 쓸 수 있습니다.
    - GPIO16: 출력으로는 쓸 수 있습니다(`example_generic`의 CS). 다만 인터럽트와 내부 풀업이 없습니다.
 2. 플래시 크기. 이 펌웨어는 4 MB를 전제로 합니다(원장 섹터 0x3FA000).
-3. 판매자 FS를 남겨야 하는지. 남겨야 하면 판매자 이미지의 FS 범위(시작·끝·블록 크기)를 그대로 써야 하고, 설정은 그 FS 안의 파일로 두며 `kFsFormatOk = false`로 정합니다. SD Pro는 Ultra 배치를 씁니다(ADR-0006). 지금 판매자 FS를 남기는 보드는 없습니다.
+3. 판매자 FS를 남겨야 하는지. 남겨야 하면 판매자 이미지의 FS 범위(시작·끝·블록 크기)를 그대로 써야 하고, 설정은 그 FS 안의 파일로 두며 `kFsFormatOk = false`로 정합니다. SD Pro는 Ultra 배치를 씁니다(ADR-0006). 판매자 FS를 남기는 보드는 ESP32-C2인 SDC2 하나입니다(ADR-0011).
 4. 화면 회전·색 반전·MADCTL. 지금 코어는 MADCTL 0x00, INVON, 240×240 고정입니다. 이것이 다른 보드라면 포팅이 아니라 코어 변경이 됩니다(4절).
 
 ## 3. 절차
@@ -96,7 +96,7 @@ raw 섹터(Ultra 방식):
 SectorFlash board::settingsA(board::kSettingsA), board::settingsB(board::kSettingsB);   // 주소는 board.h 상수로만
 ```
 
-FS 안의 파일(`kSettingsReady = SettingsReady::AfterFsMount`). 판매자 FS를 남겨야 하는 보드용인데, 지금 이 방식을 쓰는 보드는 없습니다(ADR-0006):
+FS 안의 파일(`kSettingsReady = SettingsReady::AfterFsMount`). 판매자 FS를 남겨야 하는 보드용이고, 지금은 SDC2(`boards/juzipi_sdc2/board.cpp`)만 이 방식을 씁니다(ADR-0011):
 
 ```cpp
 #include "board.h"
@@ -115,7 +115,7 @@ env 블록 하나를 더하고, 다른 줄은 고치지 마세요. 자리는 마
 [env:<b>]
 extends = kit
 custom_board = <b>
-board_build.ldscript = boards/<b>/eagle.flash.4mXm.<b>.ld
+board_build.ldscript = ${kit.custom_kit_dir}/boards/<b>/eagle.flash.4mXm.<b>.ld
 ```
 
 `[kit]`이 `custom_board`로 `-iquote boards/<b>`와 `build_src_filter`를 만듭니다. `make boards`와 CI는 `custom_board`가 있는 env를 모두 빌드하므로 따로 등록할 필요가 없습니다.
@@ -146,7 +146,7 @@ git status --short                      # boards/<b>/, platformio.ini, docs/refe
 
 `gate.sh pre`가 보는 것: 코어·보드 해시 잠금, IRAM ≤ 32768, data+rodata+bss ≤ 49152, `firmware.bin` ≤ `kBinMax`(`<보드>-first` 환경이면 `kFirstInstallMax`도), 첫 바이트 0xE9, `.gz` 없음, ELF의 `_FS_end`가 보드 `.ld`와 같은지, 원장 섹터가 FS 밖인지, raw 설정 섹터 겹침(3.2), 보드 디렉터리에 다른 파일이 없는지(3.1), 복구가 kit의 raw 핸들러인지.
 
-RAM이 묶는 한도입니다. 두 실기 보드의 여유는 1.5 KB 남짓이라, 보드 `.cpp`에 큰 버퍼를 두면 안 됩니다.
+RAM이 묶는 한도입니다. 두 ESP8266 실기 보드의 여유는 1 KB 남짓이라([budgets.md](../reference/budgets.md) 「지금 크기」), 보드 `.cpp`에 큰 버퍼를 두면 안 됩니다.
 
 ### 3.8 보드 표
 
