@@ -10,7 +10,7 @@ The recovery mode is inside the firmware and is hash-locked, so a bad update can
 
 Cut power and restore it three times in a row, each time within 30 seconds of boot. On the third boot the firmware starts the access point `SmallTV-Recovery`, protected by the `RECOVERY_AP_PASS` you built in, and serves an upload page that accepts an unsigned image. The screen turns on and shows a join QR with `SmallTV-Recovery` and `192.168.4.1/update` under it ([ADR-0004](../adr/0004-recovery-screen-qr.md)): scan it with a phone, or join with the password from your `secrets.env`. The QR contains the recovery password, which is acceptable because the screen shows it only after three power cycles by someone holding the device. The access point and the upload page start before the screen is drawn, so they come up even if the display does not.
 
-Open `http://192.168.4.1/update` and upload a known-good raw `firmware.bin`. A healthy boot marks itself normal after 30 seconds of uptime and clears the boot count.
+Open `http://192.168.4.1/update` and upload a known-good raw `firmware.bin`. Leave the power on until the new firmware's screen appears: a power cut while the image is being copied leaves a device only serial can fix. A healthy boot marks itself normal after 30 seconds of uptime and clears the boot count.
 
 Normal mode also takes an update on the LAN, unauthenticated and checked by SHA-256 only ([update](update.md)). The `geekmagic_ultra-rehearsal` image is the exception: it serves the raw handler at `/update-test` on the LAN, unauthenticated. Flash it only to rehearse the handler and never leave it installed.
 

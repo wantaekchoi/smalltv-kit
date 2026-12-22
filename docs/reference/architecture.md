@@ -288,7 +288,7 @@ flowchart TD
   O -->|seller slot| S{how did the seller start,<br/>and is its volume untouched?}
 
   K1 --> K2{healthy for 180 s?}
-  K2 -->|yes| KEPT[kept: otadata -> kit slot<br/>power cuts are now safe]
+  K2 -->|yes| KEPT[kept: otadata -> kit slot<br/>one power cut is safe; the next start counts 180 s again]
   K2 -->|power cut or hang within 180 s| O
 
   S -->|power-on, volume untouched<br/>4 of 4 OK| SOK[seller joins Wi-Fi]
@@ -355,5 +355,5 @@ What the chart says before any device step:
 - Recovery serves its upload page only after it has drawn the join screen (`src/boot/recovery.cpp`). A display driver that hangs there leaves
   the network up and no page; normal mode starts the same driver before its web server, so it does not help either.
 - Recovery mode is part of the image. One that crashes before it reaches the ledger never gets there: serial only.
-- The only step where a power cut kills the device is the copy, a few seconds after an update restarts. A cut during the upload costs nothing.
+- The only step where a power cut kills the device is the copy, which starts as soon as an update restarts and lasts a few seconds. A cut during the upload costs nothing.
 - Recovery checks the image's header only, no manifest or board: the right file is the user's care.

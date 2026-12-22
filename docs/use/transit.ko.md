@@ -16,7 +16,7 @@
 | 도착 안내판 | `"stops"`: 영역 전체에서 GTFS 정류장 id 최대 6개. 비워 두고 아래의 `--near`를 써도 됩니다. `stops`도 `--near`도 없으면 영역 파일의 안내판 정류장이 0개이고 안내판에 `NO STOP`이 나옵니다 |
 | 버스나 배 | 교통수단 `bus`나 `ferry`에 `walk_m`(걸어갈 거리 안의 정류장)과 도착 시각을 아는 출처 |
 | 내 정류장의 한국 버스 도착 | 출처 `{"type": "kr-bus-stop", "url": "http://ws.bus.go.kr/api/rest/stationinfo/getStationByUid?serviceKey=${DATA_GO_KR_KEY}&arsId={stop}&resultType=json", "per_day": 1000, "every": 240, "quiet": [1, 5]}`와 그 출처를 쓰는 교통수단 `bus`. `stops`에는 5자리 정류장 번호(ARS), `routes`에는 보여 줄 노선을 적습니다(`{"name": "N12", "provider": {"kr-bus-stop": "N12"}}`, 노선 번호는 정류장의 답에 나오는 그대로. 영역 전체에서 최대 16개). 한 번 부르면 정류장 하나의 모든 노선이 옵니다. 영역에 적지 않은 노선은 빠집니다. 다만 노선 `{"name": "BUS", "provider": {"kr-bus-stop": "*"}}`를 두면 그런 버스가 이 노선 아래에 번호와 함께 나옵니다(A-Z와 0-9만). 안내판에 쓸 정류장 이름은 교통수단의 `names`에 적습니다(`{"90004": "Harbour"}`). 이름표는 최대 112 px, 한글로 8자쯤이고(넘으면 영역 도구가 자릅니다), 없으면 번호가 나옵니다. 안내판 정류장이 둘 이상이면 한 쪽에 정류장 하나씩 이름을 위에 두고 5초마다 다음으로 넘어가며, 중계는 24행을 정류장마다 고르게 나눠 보냅니다. 키는 발급받은 그대로 `secrets.env`에 두세요. 인코딩은 중계가 합니다. 출처는 안내판이 떠 있는 동안 `every` 초마다 각 정류장을 묻고, `per_day`가 모자라겠으면 더 천천히 묻습니다. 일부 정류장만 간격을 달리하려면 그 정류장을 자기 `stops`에 적은 출처를 하나 더 두세요. 이 출처는 고른 정류장을 상류에 보냅니다. 영역 도구가 그렇다고 알려 줍니다 |
-| 비행기 | 교통수단 `air`에 `radius_km`(최대 34)와 `alt_max_ft`. 출처는 `readsb`(adsb.lol이나 adsb.fi) 또는 `readsb-file`(내 수신기의 `aircraft.json`: `{"type": "readsb-file", "path": "<file on the relay host>", "every": 15}`, 절대 경로 또는 relay.py가 있는 디렉터리 기준 경로). 교통수단의 `path`는 선택: `{"e": metres east, "n": metres north, "hdg": degrees}`, 접근 경로(`origin`에서 잰 그 선 위의 한 점과, 비행기가 그 선을 따라 나는 방향)입니다 |
+| 비행기 | 교통수단 `air`에 `radius_km`(최대 34)와 `alt_max_ft`. 출처는 `readsb`(adsb.lol이나 adsb.fi) 또는 `readsb-file`(내 수신기의 `aircraft.json`: `{"type": "readsb-file", "path": "<file on the relay host>", "every": 15}`, 절대 경로로 적으세요. 상대 경로는 relay.py가 있는 디렉터리가 아니라 중계 프로세스의 작업 디렉터리에서 시작합니다). 교통수단의 `path`는 선택: `{"e": metres east, "n": metres north, "hdg": degrees}`, 접근 경로(`origin`에서 잰 그 선 위의 한 점과, 비행기가 그 선을 따라 나는 방향)입니다 |
 
 출처의 키는 중계 `secrets.env`를 가리키는 `${NAME}` 자리표시자로만 쓰고 값은 적지 않습니다. 영역 설정 파일은 내 장소를 드러냅니다. 추적되는 경로에 두지 마세요([개인 사본](../make/personal.ko.md)의 `personal/areas/`). 영역 도구는 추적되는 디렉터리에 쓰기를 거부합니다.
 
@@ -27,7 +27,7 @@ uv run --with osmium==4.0.2 --with pillow==13.0.0 studio/area.py AREA.json OUTDI
   [--pbf REGION.osm.pbf] [--gtfs FEED.zip] [--near] [--font FILE] [--upload <device address>]
 ```
 
-- `REGION.osm.pbf`는 Geofabrik에서 받은 자료이고 내 컴퓨터에서 읽으므로, 장소가 담긴 요청은 나가지 않습니다. `"osm"` 노선에는 꼭 있어야 하고, 없으면 지도에 도로, 해안, 물이 없습니다. 내 나라의 파일을 한 번 받아 두세요(예: `https://download.geofabrik.de/asia/south-korea-latest.osm.pbf`, 약 300 MB). 나라 하나를 읽는 데 이 분쯤 걸립니다.
+- `REGION.osm.pbf`는 Geofabrik에서 받은 자료이고 내 컴퓨터에서 읽으므로, 장소가 담긴 요청은 나가지 않습니다. `"osm"` 노선에는 꼭 있어야 하고, 없으면 지도에 도로, 해안, 물이 없습니다. 내 나라의 파일을 한 번 받아 두세요(예: `https://download.geofabrik.de/asia/south-korea-latest.osm.pbf`, 약 300 MB). 나라 하나를 읽는 데 2분쯤 걸립니다.
 - `--near`는 정류장을 정하지 않았을 때 교통수단의 걸어갈 거리 안에서 가까운 정류장을 고릅니다(최대 1,500 m, 6개). `--gtfs`가 있으면 GTFS 정류장, 없으면 그 교통수단의 `routes`에 있는 역입니다. 둘 다 없는 교통수단은 하나도 고르지 않습니다. 영역 파일의 정류장 수는 도구가 `board stops`로 찍습니다.
 - 이름표는 Noto Sans KR로 그린 16 px 비트맵입니다(한 번 받고 버전과 체크섬을 고정합니다. `--font`로 다른 글꼴 파일을 씁니다). 글꼴에 없는 글자가 있으면 도구가 멈춥니다.
 - `OUTDIR`에는 `area.json`(만든 부분을 더한 영역 설정, 중계용), `area.pack`(기기용), 미리보기 `near.png`와 `wide.png`가 생깁니다. 영역 파일은 장소를 드러내니 `OUTDIR`을 커밋하지 마세요. git이 추적하는 디렉터리는 도구가 거절합니다. 새 디렉터리를 만들어 무시 목록에 넣으세요. 예를 들어 `personal/areas/out/`을 쓰고 `personal/.gitignore`에 `areas/out/`을 적습니다.

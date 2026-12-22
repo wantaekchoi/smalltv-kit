@@ -403,7 +403,7 @@ paths:
                 required: [guard, ok_since_s, confirm_s]
                 properties:
                   guard: { type: string, enum: [trial, kept, updated, unarmed] }
-                  ok_since_s: { type: integer, description: 'seconds Wi-Fi, clock and web server have been up without a break' }
+                  ok_since_s: { type: integer, description: 'device uptime in seconds when Wi-Fi, clock and web server last all became healthy; 0 = not yet. Not a countdown: only guard kept means a power cut is safe' }
                   confirm_s: { type: integer, const: 180 }
   /api/stock/image:
     get:

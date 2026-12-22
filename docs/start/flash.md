@@ -33,7 +33,7 @@ After [building](build.md), run `pio run -e geekmagic_ultra-first` (or `juzipi_s
 
 1. Put the device on your home Wi-Fi with the stock firmware. On a new or reset Ultra the stock firmware opens the access point `GIFTV`: join it, open `http://192.168.4.1` and pick your home network (2.4 GHz only; the ESP8266 has no 5 GHz). The SD Pro's stock firmware has its own setup access point; follow its screen or manual.
 2. Find the device's address: the stock screen shows it once it has joined; otherwise look in your router's DHCP client list, or from a computer on the same network run `arp -a` or `nmap -sn <your network>/24` and pick the new entry.
-3. Open the stock firmware's update page at `http://<device address>/update` (the SD Pro's is above) and upload `.pio/build/<board>-first/firmware.bin` in the Firmware field. The device reboots into the new firmware.
+3. Open the stock firmware's update page at `http://<device address>/update` (the SD Pro's is above) and upload `.pio/build/<board>-first/firmware.bin` in the Firmware field. The device reboots into the new firmware. Leave the power on until the new firmware's screen appears: a power cut while the image is being copied leaves a device only serial can fix.
 
 The same applies when you come from the pomodoro fork's firmware: upload the raw `firmware.bin` only. If the stock updater refuses the image (size, format), there is no other safe path without serial access; do not bypass it.
 
