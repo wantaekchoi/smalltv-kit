@@ -17,6 +17,7 @@ Weather g_wx;    // last good forecast (loop keeps hpHour, firstUtc and ageMin c
 PollSlot g_slot;
 uint32_t g_okMs, g_fails, g_bytes, g_firstUtc;
 bool g_haveFor, g_everOk, g_shown, g_asking;
+bool g_moved;              // the place changed since the request went out: its answer is dropped
 const char* g_err = "none";
 int32_t g_lat, g_lon;      // what the forecast is for
 char g_tz[sizeof(Settings::tz)];
@@ -25,6 +26,7 @@ char g_tz[sizeof(Settings::tz)];
 // exact setting never leaves the device and goes to no log.
 void path(char* out, size_t cap) {
   const Settings& s = core::settings();
+  g_moved = false;
   wxRequestPath(out, (uint32_t)cap, s.latE6, s.lonE6);
 }
 
@@ -55,6 +57,7 @@ uint32_t poll() {
   const HttpGet* r = core::httpStep(body);
   if (!r) return 0;
   g_asking = false;
+  if (g_moved) return kEveryMs;   // the new place is asked at once (tick set waitMs 0)
   const char* err = fetched(*r, body, &g_wx);
   if (!err) { g_err = "ok"; g_fails = 0; g_okMs = millis(); g_everOk = true; return kEveryMs; }
   g_err = err;
@@ -70,7 +73,7 @@ void tick() {
   Weather* wx = &g_wx;
   bool moved = s.latE6 != g_lat || s.lonE6 != g_lon;
   if (!g_haveFor || moved || strcmp(s.tz, g_tz) != 0) {
-    if (moved) wx->ok = false;   // a forecast for another place is wrong here
+    if (moved) { wx->ok = false; g_moved = true; }   // a forecast for another place is wrong here
     g_haveFor = true; g_lat = s.latE6; g_lon = s.lonE6;
     memcpy(g_tz, s.tz, sizeof g_tz);
     g_slot.waitMs = 0; g_fails = 0;

@@ -41,10 +41,11 @@ struct TransitState {
 // wanted what would be asked now; the rotation may have turned meanwhile.
 // Its rows go into the shown view's block only when it asked for that view.
 inline bool transitTakes(uint8_t asked, uint8_t shown) { return asked == shown; }
-// The wait before the next poll (ms): the bundle's next, the default after a failure, 0 when something else is wanted
-// now: it asks for its own at once, whether this poll was good or not. One extra poll a turn at most.
+// The wait before the next poll (ms): the bundle's next, the default after a failure, 1 when something else is wanted
+// now: it asks for its own at once, whether this poll was good or not (0 would say this one is still under way,
+// poll_sched.h). One extra poll a turn at most.
 inline uint32_t transitWaitMs(uint8_t asked, uint8_t wanted, bool ok, uint32_t nextS) {
-  return asked != wanted ? 0 : (ok ? nextS : kNextDefaultS) * 1000;
+  return asked != wanted ? 1 : (ok ? nextS : kNextDefaultS) * 1000;
 }
 
 // Where vehicle v is drawn at nowMs: near-map pixel (*x, *y), and the track there pointed the way it goes (dx, dy;

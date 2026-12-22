@@ -11,7 +11,7 @@ static constexpr uint32_t kNightStretch = 4;
 
 struct PollSlot {
   uint32_t lastMs;   // when its last poll started
-  uint32_t waitMs;   // what that poll asked for (0 = at once; a feature sets 0 itself when what it polls for changed)
+  uint32_t waitMs;   // what that poll asked for (0 = at once; a feature sets 0 itself when what it polls for changed, also during its request)
 };
 
 inline bool pollDue(uint32_t last, uint32_t wait, uint32_t now, bool night, bool held, bool seen) {
@@ -25,7 +25,10 @@ static constexpr uint8_t kPollNone = 0xFF;
 template <class Slot, class Seen, class Poll>
 void pollTurn(uint8_t n, uint8_t& busy, uint32_t now, bool night, bool held, Slot slot, Seen seen, Poll poll) {
   if (busy != kPollNone) {
-    if (uint32_t w = poll(busy)) { slot(busy)->waitMs = w; busy = kPollNone; }
+    if (uint32_t w = poll(busy)) {
+      if (slot(busy)->waitMs) slot(busy)->waitMs = w;   // 0: changed meanwhile, asked again at once
+      busy = kPollNone;
+    }
     return;
   }
   for (uint8_t i = 0; i < n; i++) {
@@ -33,7 +36,7 @@ void pollTurn(uint8_t n, uint8_t& busy, uint32_t now, bool night, bool held, Slo
     if (!s || !pollDue(s->lastMs, s->waitMs, now, night, held, seen(i))) continue;
     s->lastMs = now;
     if (uint32_t w = poll(i)) s->waitMs = w;
-    else busy = i;
+    else { busy = i; s->waitMs = 1; }   // not 0, so a 0 set while it is under way shows
     return;   // one start a loop
   }
 }

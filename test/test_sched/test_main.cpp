@@ -66,6 +66,26 @@ static void one_request_at_a_time() {
   TEST_ASSERT_EQUAL_UINT8(0, calls[2]);
 }
 
+// A feature sets waitMs = 0 when what it polls for changed (a new place, a new area pack). Set while its request is under
+// way, the answer that comes is for the old one: it is asked again at once, not after that answer's whole wait.
+static void a_change_during_a_request_is_asked_at_once() {
+  PollSlot s = {0, 0};
+  uint8_t calls = 0, busy = kPollNone;
+  auto slot = [&](uint8_t) { return &s; };
+  auto seen = [](uint8_t) { return true; };
+  auto poll = [&](uint8_t) -> uint32_t { return ++calls % 2 ? 0 : 15 * kMin; };   // two turns a request
+  pollTurn(1, busy, 10, false, false, slot, seen, poll);
+  TEST_ASSERT_EQUAL_UINT8(0, busy);
+  s.waitMs = 0;                                             // the change
+  pollTurn(1, busy, 11, false, false, slot, seen, poll);    // the old answer
+  TEST_ASSERT_EQUAL_UINT8(kPollNone, busy);
+  TEST_ASSERT_EQUAL_UINT32(0, pollSleepMs(1, busy, 12, true, false, slot, seen, 50));
+  pollTurn(1, busy, 12, true, false, slot, seen, poll);
+  TEST_ASSERT_EQUAL_UINT8_MESSAGE(3, calls, "asked again");
+  pollTurn(1, busy, 13, false, false, slot, seen, poll);    // no change this time: its own wait
+  TEST_ASSERT_EQUAL_UINT32(15 * kMin, s.waitMs);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(r3_night_is_four_times_the_wait);
@@ -73,5 +93,6 @@ int main() {
   RUN_TEST(r2_unseen_skips_then_due_at_once);
   RUN_TEST(first_at_once_then_every_wait_across_wrap);
   RUN_TEST(one_request_at_a_time);
+  RUN_TEST(a_change_during_a_request_is_asked_at_once);
   return UNITY_END();
 }

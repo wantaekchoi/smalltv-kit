@@ -392,9 +392,9 @@ static void poll_end_by_view() {
   TEST_ASSERT_FALSE(transitTakes(kViewAir, kViewNone));   // the takeover's poll has no view
   TEST_ASSERT_EQUAL_UINT32(300000, transitWaitMs(kViewMap, kViewMap, true, 300));
   TEST_ASSERT_EQUAL_UINT32(kNextDefaultS * 1000u, transitWaitMs(kViewMap, kViewMap, false, 0));
-  TEST_ASSERT_EQUAL_UINT32(0, transitWaitMs(kViewMap, kViewBoard, true, 300));
-  TEST_ASSERT_EQUAL_UINT32(0, transitWaitMs(kViewMap, kViewBoard, false, 0));
-  TEST_ASSERT_EQUAL_UINT32(0, transitWaitMs(kViewAir, kViewMap, false, 0));
+  TEST_ASSERT_EQUAL_UINT32(1, transitWaitMs(kViewMap, kViewBoard, true, 300));
+  TEST_ASSERT_EQUAL_UINT32(1, transitWaitMs(kViewMap, kViewBoard, false, 0));
+  TEST_ASSERT_EQUAL_UINT32(1, transitWaitMs(kViewAir, kViewMap, false, 0));
 }
 
 // The core's schedule (poll_sched.h) with a relay that fails every poll after 2 s and a face that turns every 30 s, each
