@@ -43,7 +43,7 @@ GPIO0, GPIO2, GPIO15가 부트 모드를 고릅니다 [S: 데이터시트 p.11, 
 
 ## 플래시 지도
 
-kit의 플래시 배치(두 ESP8266 보드, kit의 설정 섹터와 부트 원장 포함)는 [memory-map.md](memory-map.md)에 있습니다. 여기서 중요한 하드웨어 사실은 하나입니다. 0x3FC000부터 0x3FFFFF까지는 RF 보정값과 SDK 매개변수(저장된 와이파이 정보, PHY 모드)입니다. 절대 지우지 마세요.
+kit의 플래시 배치(두 ESP8266 보드, kit의 설정 섹터와 부트 원장 포함)는 [memory-map.ko.md](memory-map.ko.md)에 있습니다. 여기서 중요한 하드웨어 사실은 하나입니다. 0x3FC000부터 0x3FFFFF까지는 RF 보정값과 SDK 매개변수(저장된 와이파이 정보, PHY 모드)입니다. 절대 지우지 마세요.
 
 새 앱을 올려도 SDK 영역은 지워지지 않으므로 저장된 와이파이 정보가 남습니다. PHY 모드도 거기 남습니다. 한 번 강제한 모드는 명시적으로 다시 정할 때까지 뒤의 펌웨어에도 적용되니, 늘 명시적으로 정하세요.
 
@@ -77,12 +77,12 @@ kit의 플래시 배치(두 ESP8266 보드, kit의 설정 섹터와 부트 원�
 
 ## SD PRO, ESP32-C2판(`juzipi_sdc2`)
 
-우리가 잰 것이 아니라 [ADR-0011](../adr/0011-sdc2-stock-slot-and-fs.md)에 적은 공개 자료입니다(andrewng77/sdc2-desk-clock의 `docs/DEVICE-FACTS.md`, 플래시 덤프와 그 저자의 기기에서 나온 것. giovi321/smalltv-mod의 `src/board_esp32c2.h`). 우리 기기에서 잰 것: 판매자 펌웨어의 업데이터는 `SDC2`로 시작하는 파일 이름을 요구하고, `/photo/list`는 FS 전체를 2,555,904 B로 알려 줍니다.
+우리가 잰 것이 아니라 [ADR-0011](../adr/0011-sdc2-stock-slot-and-fs.md)에 적은 공개 자료입니다(andrewng77/sdc2-desk-clock의 `docs/DEVICE-FACTS.md`, 플래시 덤프와 그 저자의 기기에서 나온 것. giovi321/smalltv-mod의 `src/board_esp32c2.h`). 우리 기기에서 잰 것: 순정 펌웨어의 업데이터는 `SDC2`로 시작하는 파일 이름을 요구하고, `/photo/list`는 FS 전체를 2,555,904 B로 알려 줍니다.
 
 | 항목 | 값 |
 |---|---|
 | 칩 | ESP32-C2(ESP8684H), RV32IMC(원자 명령 없음), 26 MHz 크리스털, 4 MB 플래시 DIO |
 | USB | 전원만: 시리얼이 나오지 않으므로, 케이스를 닫은 채로 돌아올 길은 다른 앱 슬롯뿐 |
 | 디스플레이 | ST7789 240×240, SPI 모드 3, CS 없음: SCLK GPIO1, MOSI GPIO2, DC GPIO0, RST GPIO3, 백라이트 GPIO5(LOW에서 켜짐) |
-| 파티션(판매자의 것 그대로. `boards/juzipi_sdc2/partitions.csv`) | nvs 0x9000, otadata 0xE000, app0 0x10000과 app1 0xD0000, 각각 0xC0000: 업데이트가 번갈아 쓰는 두 슬롯이고, app0은 우리의 첫 LAN 업데이트가 덮어쓰기 전까지 판매자의 것. spiffs 0x190000–0x3FFFFF(2,555,904 B, 판매자의 LittleFS 볼륨을 우리 파일과 같이 씀) |
-| 판매자의 업데이터 | `POST /update_ota`, 필드 `update`, 지금 돌지 않는 슬롯에 씀, 최대 약 778,240 B. otadata는 UNDEFINED로 씀: 부트로더 되돌리기 없음 |
+| 파티션(순정 그대로. `boards/juzipi_sdc2/partitions.csv`) | nvs 0x9000, otadata 0xE000, app0 0x10000과 app1 0xD0000, 각각 0xC0000: 업데이트가 번갈아 쓰는 두 슬롯이고, app0은 우리의 첫 LAN 업데이트가 덮어쓰기 전까지 순정 이미지. spiffs 0x190000–0x3FFFFF(2,555,904 B, 순정 LittleFS 볼륨을 우리 파일과 같이 씀) |
+| 순정 업데이터 | `POST /update_ota`, 필드 `update`, 지금 돌지 않는 슬롯에 씀, 최대 약 778,240 B. otadata는 UNDEFINED로 씀: 부트로더 되돌리기 없음 |

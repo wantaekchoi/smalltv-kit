@@ -10,12 +10,12 @@ SD Pro 는 판매자 LittleFS 볼륨을 마운트하려고 코어 4m3m 배치를
 
 ## 무엇
 
-- `boards/juzipi_sdpro/eagle.flash.4m2m.juzipi_sdpro.ld` 는 Ultra ld(`boards/geekmagic_ultra/eagle.flash.4m2m.geekmagic_ultra.ld`)의 바이트 사본이다. 옛 `eagle.flash.4m3m.juzipi_sdpro.ld` 는 지웠다. 보드 디렉터리마다 `.ld` 하나가 있어야 해서(`gate.sh`, `docs/make/porting.md` 3.1) 공유하지 않고 복사했다.
+- `boards/juzipi_sdpro/eagle.flash.4m2m.juzipi_sdpro.ld` 는 Ultra ld(`boards/geekmagic_ultra/eagle.flash.4m2m.geekmagic_ultra.ld`)의 바이트 사본이다. 옛 `eagle.flash.4m3m.juzipi_sdpro.ld` 는 지웠다. 보드 디렉터리마다 `.ld` 하나가 있어야 해서(`gate.sh`, `docs/make/porting.ko.md` 3.1) 공유하지 않고 복사했다.
 - 새 SD Pro 배치(Ultra 와 같다): 스케치·OTA 자리 0x000000–0x1FFFFF, LittleFS 0x200000–0x3F7FFF(블록 0x2000 × 252), 설정 raw 섹터 0x3F8000·0x3F9000(`SectorFlash`, `SettingsReady::BeforeDisplay`), 부트 장부 0x3FA000(그대로), EEPROM 0x3FB000, SDK 0x3FC000–.
-- `kBinMax` 0x7E000 → 1000000. Ultra 와 같은 규칙(`docs/make/porting.md` 3.3): `2 × roundup(kBinMax, 4 KiB) ≤ 0x200000` 이고 `≤ 1044464`.
+- `kBinMax` 0x7E000 → 1000000. Ultra 와 같은 규칙(`docs/make/porting.ko.md` 3.3): `2 × roundup(kBinMax, 4 KiB) ≤ 0x200000` 이고 `≤ 1044464`.
 - 새 `board.h` 상수 `kFirstInstallMax = 0x7E000`. `gate.sh pre` 가 `firmware.bin` ≤ 이 값을 본다(없는 보드는 건너뛴다). 이유는 아래 「첫 설치」와 「옮겨 가는 업데이트」.
 - 하드웨어 값은 그대로다: CS GPIO15 LOW 고정, MADCTL 0x00·INVON, 백라이트 GPIO5 active-low.
-- `FileSector`·`LittleFsOps`·`SettingsReady::AfterFsMount` 는 지우지 않았다. 쓰는 보드는 없어졌지만, 판매자 FS 를 남겨야 하는 보드를 위한 포팅 선택지(`docs/make/porting.md` H2)이고 `FileSector` 는 `test/test_file_sector` 와 ADR-0005 의 계획(`/ctr`)이 쓴다. 쓰지 않는 보드에서는 `--gc-sections` 가 버린다.
+- `FileSector`·`LittleFsOps`·`SettingsReady::AfterFsMount` 는 지우지 않았다. 쓰는 보드는 없어졌지만, 판매자 FS 를 남겨야 하는 보드를 위한 포팅 선택지(`docs/make/porting.ko.md` H2)이고 `FileSector` 는 `test/test_file_sector` 와 ADR-0005 의 계획(`/ctr`)이 쓴다. 쓰지 않는 보드에서는 `--gc-sections` 가 버린다.
 - 잠금: `boards/juzipi_sdpro/boot.lock` 을 다시 썼다(새 ld). 루트 `boot.lock` 은 바뀌지 않았다.
 
 ## 첫 설치(순정 SD Pro)

@@ -4,7 +4,7 @@
 #                           (needs a built firmware; for the shipping envs only: a *-rehearsal image
 #                           fails the "no library updater" check by design)
 #   gate.sh lock            rewrite boot.lock and boards/<board>/boot.lock (changing an existing lock needs an ADR;
-#                           a new board's first boards/<board>/boot.lock does not, docs/make/porting.md 3.6)
+#                           a new board's first boards/<board>/boot.lock does not, docs/make/porting.ko.md 3.6)
 #   gate.sh judge [--from-file F]
 #                           record /api/diag (HOST required, no default); decide "judgeable"
 # Env: HOST, SIZE_TOOL, NM_TOOL, BUILD_DIR, LOCK, BOARDLOCK, LEDGER (overrides, used by gate_selftest.sh), IRAM_MAX/DATA_MAX/BIN_MAX/FIRST_MAX (budget overrides, for testing; FIRST_MAX applies to any env), ENV_NAME (required for pre and lock: a platformio.ini env), BOARD (default: ENV_NAME up to the first "-", a directory under boards/), GATE_LOG (default .gate/diag.tsv)
@@ -17,7 +17,7 @@ LOCK="${LOCK:-boot.lock}"
 GATE_LOG_SET="${GATE_LOG:-}"
 GATE_LOG="${GATE_LOG:-.gate/diag.tsv}"
 # Budgets (T0 Ruling 2; BIN_MAX: T1 Ruling 3, two images of this size, each rounded up to 4 KiB, must fit
-# below the board's FS start, docs/make/porting.md 3.3;
+# below the board's FS start, docs/make/porting.ko.md 3.3;
 # DATA_MAX: T2 Ruling 3, DS p13 "Heap + Data around 50 kB" is the real limit, the tile buffer needs it).
 IRAM_MAX="${IRAM_MAX:-32768}"
 DATA_MAX="${DATA_MAX:-49152}"

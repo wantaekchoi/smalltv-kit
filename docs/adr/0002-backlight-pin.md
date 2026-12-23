@@ -6,7 +6,7 @@ Status: accepted (2026-11-18)
 
 ## 왜
 
-잠긴 `src/app_main.cpp`는 부팅 직후 백라이트를 끄려고 GPIO5를 HIGH로 구동했다(`kBacklightPin = 5`). 화면 코드(`st7789.cpp`)는 이미 보드의 `board::Display::kBL`(기본값 5, `src/board_api.h`)을 쓴다. 그래서 백라이트가 다른 핀인 보드에서는 복구 경로가 엉뚱한 GPIO5를 구동하고 복구 모드의 백라이트 상태가 정해지지 않았다(`docs/make/porting.md` 4절의 옛 문구). ADR-0001 Consequences가 미뤄 둔 항목이다.
+잠긴 `src/app_main.cpp`는 부팅 직후 백라이트를 끄려고 GPIO5를 HIGH로 구동했다(`kBacklightPin = 5`). 화면 코드(`st7789.cpp`)는 이미 보드의 `board::Display::kBL`(기본값 5, `src/board_api.h`)을 쓴다. 그래서 백라이트가 다른 핀인 보드에서는 복구 경로가 엉뚱한 GPIO5를 구동하고 복구 모드의 백라이트 상태가 정해지지 않았다(`docs/make/porting.ko.md` 4절의 옛 문구). ADR-0001 Consequences가 미뤄 둔 항목이다.
 
 ## 무엇
 

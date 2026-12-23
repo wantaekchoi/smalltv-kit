@@ -6,7 +6,7 @@
 기기(같은 집 네트워크) ──HTTP──▶ 중계 컴퓨터 192.168.x.x:8090 relay.py ──HTTPS──▶ 공개 API·교통·항공 자료
 ```
 
-모든 것이 집 안에서 끝납니다. 중계는 루프백과 사설망 클라이언트에만 답하니, 라우터 포트를 중계로 넘기지도 터널을 두지도 마세요. 기기가 부르는 주소와 답의 형식은 [중계 API](../reference/relay-api.md)에 있습니다.
+모든 것이 집 안에서 끝납니다. 중계는 루프백과 사설망 클라이언트에만 답하니, 라우터 포트를 중계로 넘기지도 터널을 두지도 마세요. 기기가 부르는 주소와 답의 형식은 [중계 API](../reference/relay-api.ko.md)에 있습니다.
 
 ## 설치
 
@@ -26,7 +26,7 @@
 | `ADSBLOL_KEY` | 선택. adsb.lol 키(틀리면 401 이고, 중계는 키 없이 다시 묻는다) |
 | `UPSTREAM_PER_HOUR` | 공개 상류 하나당 시간당 호출 상한(기본 60) |
 | `PLACE_LAT`, `PLACE_LON` | `pm25` 어댑터가 묻는 자리 |
-| `RELAY_PLUGINS` | 내 코드 디렉터리([어댑터 만들기](../make/adapters.md)) |
+| `RELAY_PLUGINS` | 내 코드 디렉터리([어댑터 만들기](../make/adapters.ko.md)) |
 
 ### 격리 서비스(권장)
 
@@ -46,7 +46,7 @@ sudo systemctl daemon-reload && sudo systemctl restart smalltv-relay
 
 근처 보기의 영역 파일(`RELAY_AREA`)도 같은 방식으로 받습니다. 이 서비스는 권한 없는 임시 사용자로 돌아서 `/opt/smalltv-relay/`의 root 소유 600 파일을 열지 못합니다. 그래서 `/etc/smalltv-relay/area.json`(root 소유, 600)에 두고 drop-in에 `LoadCredential=area.json:/etc/smalltv-relay/area.json`을 더합니다(`sudo tee /etc/systemd/system/smalltv-relay.service.d/area.conf`, 내용은 `[Service]`와 그 줄, 그다음 `daemon-reload`). `secrets.env`에 `RELAY_AREA=area.json`이 있으면 중계가 `$CREDENTIALS_DIRECTORY/area.json`을 먼저 읽습니다.
 
-이후 배포도 `relay/deploy.sh <ssh 호스트>`로 합니다. 호스트에 `/etc/systemd/system/smalltv-relay.service`가 있으면(또는 `--system`을 주면) 중계 코드(`relay.py`, `model.py`, `plan.py`, `contract.py`, `providers/`)·어댑터·유닛 파일을 sudo로 `/opt/smalltv-relay/`와 `/etc/systemd/system/`에 넣고, 사용자 서비스를 끈 뒤 시스템 서비스를 다시 띄웁니다. `/etc/smalltv-relay/secrets.env`, `relay.env`와 drop-in(`lan.conf`)은 건드리지 않습니다. `DRY_RUN=1`을 붙이면 명령만 출력합니다. 플러그인 디렉터리(`RELAY_PLUGINS`)는 보내지 않으니 직접 `/opt/smalltv-relay/`에 복사하세요([어댑터 만들기](../make/adapters.md)).
+이후 배포도 `relay/deploy.sh <ssh 호스트>`로 합니다. 호스트에 `/etc/systemd/system/smalltv-relay.service`가 있으면(또는 `--system`을 주면) 중계 코드(`relay.py`, `model.py`, `plan.py`, `contract.py`, `providers/`)·어댑터·유닛 파일을 sudo로 `/opt/smalltv-relay/`와 `/etc/systemd/system/`에 넣고, 사용자 서비스를 끈 뒤 시스템 서비스를 다시 띄웁니다. `/etc/smalltv-relay/secrets.env`, `relay.env`와 drop-in(`lan.conf`)은 건드리지 않습니다. `DRY_RUN=1`을 붙이면 명령만 출력합니다. 플러그인 디렉터리(`RELAY_PLUGINS`)는 보내지 않으니 직접 `/opt/smalltv-relay/`에 복사하세요([어댑터 만들기](../make/adapters.ko.md)).
 
 ## 확인
 
@@ -61,4 +61,4 @@ sudo systemctl daemon-reload && sudo systemctl restart smalltv-relay
 - **토큰이 새면**: 같은 네트워크의 누군가가 중계를 통해 상류를 부를 수 있습니다. 어댑터별 분당 한도와 `UPSTREAM_PER_HOUR`가 호출 수를 묶지만 그 한도를 나눠 쓰게 되고, 키가 있는 상류(`ADSBLOL_KEY`, 어댑터 `headers`의 키)는 한도가 닳거나 정지될 수 있습니다. 회수하려면 `secrets.env`의 `RELAY_TOKEN`을 바꾸고 중계를 다시 띄운 뒤, 기기 `RELAY_TOKEN`을 같은 값으로 바꿔 다시 빌드하고 올리세요. 상류 키가 샜다고 볼 이유가 있으면 그 키도 상류에서 새로 받아야 합니다.
 - **뚫리면 닿는 범위**: 기본 사용자 서비스는 중계를 설치한 계정 권한으로 돕니다. `relay.py`에 구멍이 있으면 그 계정의 파일(ssh 키, 다른 저장소)과 집 네트워크의 다른 기기(공유기 관리 화면, NAS)까지 닿습니다. 공격자가 이미 그 네트워크 안에 있어야 하는 일이라 이 위험은 받아들입니다. 더 줄이고 싶다면 격리 서비스를 쓰세요. 격리 서비스는 계정·홈 디렉터리·파일에 닿지 못하고, 네트워크도 허용한 집 구간과 공개 주소만 오갑니다.
 
-집 밖으로 나가는 요청과 보안 모델 전체: [보안과 프라이버시](../explain/security.md).
+집 밖으로 나가는 요청과 보안 모델 전체: [보안과 프라이버시](../explain/security.ko.md).

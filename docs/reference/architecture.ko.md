@@ -39,13 +39,13 @@ flowchart TD
   k --> n6
   n7["studio/<br/><small>14 files · stub/</small>"]
   k --> n7
-  g8["tools<br/><small>78 files</small>"]
+  g8["tools<br/><small>79 files</small>"]
   k --> g8
   n9["tools/<br/><small>29 files</small>"]
   g8 --> n9
   n10["scripts/<br/><small>22 files</small>"]
   g8 --> n10
-  n11["vscode/<br/><small>27 files · src/, test/</small>"]
+  n11["vscode/<br/><small>28 files · src/, test/</small>"]
   g8 --> n11
 ```
 <!-- /generated:treekit -->
@@ -291,20 +291,20 @@ flowchart TB
 flowchart TD
   P([전원 켬 / 재시작]) --> O{otadata가 가리키는 곳}
   O -->|kit 슬롯| K1[kit 펌웨어 부팅<br/>먼저: otadata -> 다른 슬롯]
-  O -->|판매자 슬롯| S{판매자 펌웨어가 어떻게 시작했고,<br/>볼륨은 손대지 않은 그대로인가?}
+  O -->|순정 슬롯| S{순정 펌웨어가 어떻게 시작했고,<br/>볼륨은 손대지 않은 그대로인가?}
 
   K1 --> K2{180초 동안 정상?}
   K2 -->|예| KEPT[kept: otadata -> kit 슬롯<br/>전원을 한 번 꺼도 안전, 다시 켜면 180초를 새로 셈]
   K2 -->|180초 안에 정전이나 멈춤| O
 
-  S -->|전원 켬, 볼륨 그대로<br/>4번 중 4번 정상| SOK[판매자 펌웨어가 와이파이에 붙음]
-  S -->|kit에서 소프트웨어 재시작<br/>2번 중 2번 막힘| SST[판매자 펌웨어가 설정 QR을 띄움, 네트워크 없음]
+  S -->|전원 켬, 볼륨 그대로<br/>4번 중 4번 정상| SOK[순정 펌웨어가 와이파이에 붙음]
+  S -->|kit에서 소프트웨어 재시작<br/>2번 중 2번 막힘| SST[순정 펌웨어가 설정 QR을 띄움, 네트워크 없음]
   SST -->|전원 껐다 켬<br/>2번 중 2번 회복| S
-  S -->|kit가 볼륨을 포맷했거나 씀<br/>2번 중 2번| DEAD[판매자 펌웨어: 날짜 1970, 시계 글꼴 없음,<br/>와이파이에 붙지 못함]:::dead
-  DEAD -->|전원 껐다 켬: 다시 판매자 펌웨어| DEAD
+  S -->|kit가 볼륨을 포맷했거나 씀<br/>2번 중 2번| DEAD[순정 펌웨어: 날짜 1970, 시계 글꼴 없음,<br/>와이파이에 붙지 못함]:::dead
+  DEAD -->|전원 껐다 켬: 다시 순정 펌웨어| DEAD
 
   SOK -->|/update_ota: 다른 슬롯에 쓰고<br/>소프트웨어 재시작. kit가 4번 중 3번 와이파이에 붙음,<br/>한 번은 전원을 껐다 켠 뒤에야| K1
-  KEPT -->|옛 kit ccb18c5: POST /api/stock<br/>판매자 펌웨어로 소프트 재시작| S
+  KEPT -->|옛 kit ccb18c5: POST /api/stock<br/>순정 펌웨어로 소프트 재시작| S
   KEPT -->|새 kit 35faf9f: POST /update<br/>다른 슬롯에 쓰고 재시작| K1
 
   classDef dead fill:#fdd,stroke:#c00
@@ -312,18 +312,18 @@ flowchart TD
 
 기기에 손대기 전에 이 그림이 알려 주는 것:
 
-- 35faf9f보다 오래된 kit 펌웨어인데 볼륨이 이미 `shared`이면 **안전하게 나아갈 길이 없습니다**. 유일한 출구인 판매자 펌웨어는
+- 35faf9f보다 오래된 kit 펌웨어인데 볼륨이 이미 `shared`이면 **안전하게 나아갈 길이 없습니다**. 유일한 출구인 순정 펌웨어는
   막다른 상자로 끝납니다. 그대로 두고, 켤 때마다 180초 이상 전원을 유지하세요(`GET /api/stock`이 `kept`라고 할 때까지). 그보다 일찍
   끊어도 그리로 갑니다.
-- 판매자 펌웨어는 볼륨이 손대지 않은 그대로일 때만 안전한 단계입니다. `/api/diag`가 정확히 `"fs":"stock"`일 때입니다. 다른 값(`shared`, `shared_full`, `mounted`,
+- 순정 펌웨어는 볼륨이 손대지 않은 그대로일 때만 안전한 단계입니다. `/api/diag`가 정확히 `"fs":"stock"`일 때입니다. 다른 값(`shared`, `shared_full`, `mounted`,
   `none`)은 안전하지 않습니다. ccb18c5에서는 `GET /api/stock/fs`를 끝까지 받으면 `stock`이 `shared`로 바뀝니다.
-- 막다른 상자의 원인: 판매자 펌웨어는 LittleFS 디스크 버전 2.0에 고정돼 있는데, 35faf9f까지의 kit는 처음 쓸 때 볼륨을 2.1로 올렸습니다.
-  그러면 판매자 펌웨어의 마운트가 실패하고, 시작 코드가 와이파이를 켜기도 전에 끝나 버립니다. 지금의 kit는 2.0으로 씁니다(ADR-0011).
+- 막다른 상자의 원인: 순정 펌웨어는 LittleFS 디스크 버전 2.0에 고정돼 있는데, 35faf9f까지의 kit는 처음 쓸 때 볼륨을 2.1로 올렸습니다.
+  그러면 순정 펌웨어의 마운트가 실패하고, 시작 코드가 와이파이를 켜기도 전에 끝나 버립니다. 지금의 kit는 2.0으로 씁니다(ADR-0011).
 
 ## ESP8266의 부팅과 업데이트 흐름(코드에서)
 
 기기가 아니라 코드에서 읽은 것입니다: 부트 원장(`lib/core/src/boot_ledger.cpp`), 그것을 쓰는 곳(`src/app_main.cpp`), 업데이트 핸들러
-(`src/net/lan_update.cpp`, `src/boot/raw_upload.cpp`), 코어의 eboot. 주소는 [메모리 맵](memory-map.md)에, 사용자가 따라 할 순서는
+(`src/net/lan_update.cpp`, `src/boot/raw_upload.cpp`), 코어의 eboot. 주소는 [메모리 맵](memory-map.ko.md)에, 사용자가 따라 할 순서는
 [기기 되살리기](../use/recovery.ko.md)에 있습니다. 빨간 상자는 막다른 곳이고 시리얼 케이블로만 나옵니다.
 
 정전, 업데이트, 재시작은 ESP8266 보드를 각 상태에서 어디로 데려갈까요?

@@ -127,7 +127,7 @@ void gen_dirty_rects_cover_every_change() {
   uiTheme(kThemeNone);
 }
 
-// The load budget (docs/reference/face-budget.md): busy % = kBaseBusy + (step + bands x (kBandUs + band) + px x (draw + kPushNs))
+// The load budget (docs/reference/face-budget.ko.md): busy % = kBaseBusy + (step + bands x (kBandUs + band) + px x (draw + kPushNs))
 // / tick. px and bands: the mean dirty pixels and 16-row bands (drawArea's, each one displayPush and one screenRender) a
 // tick, from screenDirty over 800 ticks, by day and at night, the larger frame. step, band and draw are each
 // component's device costs, fitted to /api/diag busy_pct on 11-24 (the doc) or, for a new one, estimated before it is
@@ -154,7 +154,7 @@ void gen_face_budget() {
     if (skip) continue;
     const Cost* k = nullptr;
     for (const Cost& x : kCosts) if (!strcmp(x.name, name)) k = &x;
-    TEST_ASSERT_NOT_NULL_MESSAGE(k, name);   // a new animated component: declare its cost (docs/reference/face-budget.md)
+    TEST_ASSERT_NOT_NULL_MESSAGE(k, name);   // a new animated component: declare its cost (docs/reference/face-budget.ko.md)
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(kKeyT, cp.need, name);
     Screen s = genScreen(name);
     uint64_t us = 0, px = 0, bands = 0;

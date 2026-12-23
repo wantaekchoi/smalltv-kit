@@ -36,30 +36,30 @@ flowchart TD
 | 장소를 정하고 근처를 오가는 것(지하철, 버스, 비행기) 보기 | [use/transit.ko.md](use/transit.ko.md) |
 | 와이파이로 펌웨어 업데이트하기 | [use/update.ko.md](use/update.ko.md) |
 | 고장 난 기기 되살리기 | [use/recovery.ko.md](use/recovery.ko.md) |
-| 집에서 중계 켜기 | [use/relay.md](use/relay.md) |
+| 집에서 중계 켜기 | [use/relay.ko.md](use/relay.ko.md) |
 | 기기가 제대로 도는지 확인하기 | [use/verify.ko.md](use/verify.ko.md) |
 | 코드의 어디에 무엇이 있는지 보기 | [모듈 나무](reference/architecture.ko.md#모듈-나무) |
 | 페이스 만들기 | [make/face.ko.md](make/face.ko.md) |
 | 기능 더하기 | [make/feature.ko.md](make/feature.ko.md) |
-| 차트나 데이터 출처 더하기 | [make/adapters.md](make/adapters.md) |
-| 새 보드에 옮기기 | [make/porting.md](make/porting.md) |
+| 차트나 데이터 출처 더하기 | [make/adapters.ko.md](make/adapters.ko.md) |
+| 새 보드에 옮기기 | [make/porting.ko.md](make/porting.ko.md) |
 | 내 기능과 장소를 개인 사본에 두기 | [make/personal.ko.md](make/personal.ko.md) |
 
 ## 참조
 
-- [boards.ko.md](reference/boards.ko.md), [hardware.ko.md](reference/hardware.ko.md)([데이터시트](reference/datasheet.html)), [memory-map.md](reference/memory-map.md): 보드, 핀, 플래시와 RAM
+- [boards.ko.md](reference/boards.ko.md), [hardware.ko.md](reference/hardware.ko.md)([데이터시트](reference/datasheet.html)), [memory-map.ko.md](reference/memory-map.ko.md): 보드, 핀, 플래시와 RAM
 - [features.ko.md](reference/features.ko.md): 기능과 페이스
 - [api.yaml](reference/api.yaml): 기기 HTTP API(OpenAPI)
-- [relay-api.md](reference/relay-api.md)와 [contract/](../contract/): 중계의 답, 묶음과 영역의 스키마
+- [relay-api.ko.md](reference/relay-api.ko.md)와 [contract/](../contract/): 중계의 답, 묶음과 영역의 스키마
 - [screen.schema.json](reference/screen.schema.json)과 [docs/screens/](screens/): 화면 파일
 - [asset-format.ko.md](reference/asset-format.ko.md): 그림 파일 `.stv`
-- [budgets.md](reference/budgets.md)와 [face-budget.md](reference/face-budget.md): 기기 자원 한도와 페이스 부하
+- [budgets.ko.md](reference/budgets.ko.md)와 [face-budget.ko.md](reference/face-budget.ko.md): 기기 자원 한도와 페이스 부하
 - [architecture.ko.md](reference/architecture.ko.md): 층, 부분, 데이터 흐름
-- [design-tokens.md](reference/design-tokens.md)와 [glossary.md](reference/glossary.md): 색, 글자, 말
+- [design-tokens.ko.md](reference/design-tokens.ko.md)와 [glossary.ko.md](reference/glossary.ko.md): 색, 글자, 말
 - [checks.ko.md](reference/checks.ko.md): 시험과 검사
-- [release-checklist.md](reference/release-checklist.md)와 [sources.ko.md](reference/sources.ko.md): 공개하면 안 되는 것, 라이선스와 데이터 출처
+- [release-checklist.ko.md](reference/release-checklist.ko.md)와 [sources.ko.md](reference/sources.ko.md): 공개하면 안 되는 것, 라이선스와 데이터 출처
 
 ## 설명
 
-- [explain/security.md](explain/security.md): 무엇이 집 밖으로 나가고 무엇이 평문으로 오가는지
+- [explain/security.ko.md](explain/security.ko.md): 무엇이 집 밖으로 나가고 무엇이 평문으로 오가는지
 - [adr/](adr/): 결정 기록

@@ -106,7 +106,7 @@ export function srcNames(m: ScreenModel | null): string[] {
   return out.slice(0, 3);
 }
 
-// Made-up answers in the device data format (docs/reference/relay-api.md) for each src slot of m, into the wasm's feeds slots
+// Made-up answers in the device data format (docs/reference/relay-api.ko.md) for each src slot of m, into the wasm's feeds slots
 // (features/feeds feed_set), so charts show something in the editor and the simulator. bodies[name] wins (a real
 // answer from the adapter page). No feeds feature in the wasm: nothing.
 export function feedFake(w: any, m: ScreenModel | null, bodies: Record<string, string> = {}): void {

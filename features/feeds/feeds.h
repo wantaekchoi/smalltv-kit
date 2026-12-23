@@ -1,7 +1,7 @@
 #pragma once
 #include "render.h"
 
-// Feeds feature (docs/make/adapters.md): up to kSrcMax data sources a screen names with "src" (relay adapters), fetched from
+// Feeds feature (docs/make/adapters.ko.md): up to kSrcMax data sources a screen names with "src" (relay adapters), fetched from
 // the self-hosted relay in the device data format, and four ways to draw them (the components): series (line, area, step,
 // bar, dot, candle), grid (heat), radial (gauge, ring, donut, pie), text (big, ticker, table). An item's "mark"
 // picks the way; else the answer's k=; else the component's first. The relay does all the arithmetic (scaling to

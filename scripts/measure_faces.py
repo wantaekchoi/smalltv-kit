@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Face load measurement on the device, and its analysis (docs/reference/face-budget.md 「기기에서 재기」). stdlib only.
+"""Face load measurement on the device, and its analysis (docs/reference/face-budget.ko.md 「기기에서 재기」). stdlib only.
 
   run      python3 scripts/measure_faces.py run --ip <device IP> --faces birds,sand,ridges --runs 3 --secs 60
            For each face and run: POST /api/measure?face=<face>, warm up, poll GET /api/diag?frames=1 every --poll s,

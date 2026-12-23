@@ -1,5 +1,5 @@
 #pragma once
-// What a board gives the core (docs/adr/0001-framework-boundary.md, docs/make/porting.md). A board is one
+// What a board gives the core (docs/adr/0001-framework-boundary.md, docs/make/porting.ko.md). A board is one
 // directory boards/<maker_model>/: board.h (the names below, in namespace board), one .cpp (the objects
 // board.h declares) and one eagle.flash.<size>*.ld. platformio.ini picks it (custom_board,
 // board_build.ldscript); nothing under src/ or lib/ names a board. The core includes "board.h", which is

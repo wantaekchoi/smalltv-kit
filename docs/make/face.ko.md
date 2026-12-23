@@ -4,11 +4,11 @@
 
 페이스 하나는 JSON 화면 파일 하나입니다. 펌웨어를 다시 빌드하지 않고 바꿉니다. 스튜디오에서 만들어 올리면, 기기가 펌웨어에 내장된 컴포넌트로 그립니다.
 
-시작하기 전에 두 가지를 알아 두세요. 화면 전체를 다시 그리는 움직이는 배경은 SPI 버스만으로도 부하가 듭니다([페이스 부하](../reference/face-budget.md)). 화면 파일은 최대 2,048 B입니다([자원 예산](../reference/budgets.md)).
+시작하기 전에 두 가지를 알아 두세요. 화면 전체를 다시 그리는 움직이는 배경은 SPI 버스만으로도 부하가 듭니다([페이스 부하](../reference/face-budget.ko.md)). 화면 파일은 최대 2,048 B입니다([자원 예산](../reference/budgets.ko.md)).
 
 ## VS Code 스튜디오에서
 
-확장은 보드 고르기, 빌드, 업로드, 진단, 미리보기, 시뮬레이터를 하고, 레이아웃 편집기, 픽셀 편집기, 기능 고르기, 데이터 어댑터 편집기도 있습니다([vscode/README.md](../../vscode/README.md)).
+확장은 보드 고르기, 빌드, 업로드, 진단, 미리보기, 시뮬레이터를 하고, 레이아웃 편집기, 픽셀 편집기, 기능 고르기, 데이터 어댑터 편집기도 있습니다([vscode/README.md](../../vscode/README.ko.md)).
 
 ```sh
 cd vscode && npm ci && npm run compile && npx -y @vscode/vsce@3.2.1 package   # -> smalltv-studio-0.0.1.vsix
@@ -27,7 +27,7 @@ VS Code가 없으면 `studio/serve.py <device address>`를 돌리고(Python 3 �
 - 뒤에 적은 항목이 앞의 것 위에 그려집니다. `{"t":"jelly"},{"t":"clock",...}`이면 해파리 위에 시계가 놓입니다. `jelly` 같은 배경 항목에는 위치가 없습니다.
 - 칸 배치와 상속: [ADR-0008](../adr/0008-layouts-and-inheritance.md).
 - 빌드에 없는 컴포넌트의 항목은 빠지고, `PUT /api/screen`의 답 `dropped`에 적힙니다.
-- 차트는 중계 어댑터에서([차트 만들기](adapters.md)), 근처 보기는 영역 파일에서([근처 보기](../use/transit.ko.md)) 자료를 받습니다.
+- 차트는 중계 어댑터에서([차트 만들기](adapters.ko.md)), 근처 보기는 영역 파일에서([근처 보기](../use/transit.ko.md)) 자료를 받습니다.
 
 파일은 `/screen.tmp`에 쓴 뒤 이름을 `/screen.json`으로 바꿉니다. 그래서 쓰는 중에 전원이 끊겨도 옛 파일이 남거나 파일이 없을 뿐입니다.
 

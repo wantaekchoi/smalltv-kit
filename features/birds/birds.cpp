@@ -134,7 +134,7 @@ void birdsDraw(const Item& it, const Frame& f, uint16_t, Rect area, uint16_t* bu
 
 Rect birdsBox(const Item&) { return genBox(); }
 // The sky changes with the minute and, at night, when the stars twinkle (every 4 ticks); else only where the flock
-// flew this tick is drawn again (docs/reference/face-budget.md). No block: the whole box, as drawn.
+// flew this tick is drawn again (docs/reference/face-budget.ko.md). No block: the whole box, as drawn.
 uint8_t birdsDirty(const Item& it, uint16_t, const Frame& prev, const Frame& cur, Rect* out, Rect* span) {
   uint32_t a = prev.ms / kBirdsTickMs, b = cur.ms / kBirdsTickMs;
   if (a == b && prev.mm == cur.mm) return 0;

@@ -23,7 +23,7 @@
 
 ## LAN만
 
-중계는 사설망과 루프백 클라이언트에만 답하고, 나머지는 요청을 읽기 전에 끊습니다. 공유기 포트를 열거나 터널을 두는 일도 없어야 합니다. 격리 서비스(`relay/smalltv-relay.hardened.service`)를 쓰면 중계가 파일·계정·집 네트워크의 다른 기기에서 떨어집니다([중계 켜기](../use/relay.md)).
+중계는 사설망과 루프백 클라이언트에만 답하고, 나머지는 요청을 읽기 전에 끊습니다. 공유기 포트를 열거나 터널을 두는 일도 없어야 합니다. 격리 서비스(`relay/smalltv-relay.hardened.service`)를 쓰면 중계가 파일·계정·집 네트워크의 다른 기기에서 떨어집니다([중계 켜기](../use/relay.ko.md)).
 
 ## 보관과 로그
 
@@ -35,4 +35,4 @@
 
 ## 공개 저장소에 나가면 안 되는 것
 
-`scripts/public_check.sh`(`make publiccheck`, CI)가 추적 파일에서 집 좌표, 사설 LAN 주소, MAC, 허용 목록 밖의 호스트, 키 모양의 문자열, env 파일, `personal/`, 영역 팩을 찾고, 하나라도 있으면 실패합니다. 점검 항목 전체: [공개 전 점검표](../reference/release-checklist.md).
+`scripts/public_check.sh`(`make publiccheck`, CI)가 추적 파일에서 집 좌표, 사설 LAN 주소, MAC, 허용 목록 밖의 호스트, 키 모양의 문자열, env 파일, `personal/`, 영역 팩을 찾고, 하나라도 있으면 실패합니다. 점검 항목 전체: [공개 전 점검표](../reference/release-checklist.ko.md).

@@ -73,7 +73,7 @@
 
 ## 7. 이름과 언어
 
-- 이름: `smalltv-kit`. 두 README는 특정 제조사 이름이 아니라 무엇인지(240×240 화면 ESP8266·ESP32-C2 탁상 시계용 비공식 펌웨어)로 시작합니다. 제조사·제품 이름은 소개·설명 문장에 쓰지 않고, 「지원 기기」 표와 보드를 실제로 가리키는 문서·코드(하드웨어·보드 문서, env 이름, 판매자 펌웨어를 다루는 절차)에만 둡니다.
+- 이름: `smalltv-kit`. 두 README는 특정 제조사 이름이 아니라 무엇인지(240×240 화면 ESP8266·ESP32-C2 탁상 시계용 비공식 펌웨어)로 시작합니다. 제조사·제품 이름은 소개·설명 문장에 쓰지 않고, 「지원 기기」 표와 보드를 실제로 가리키는 문서·코드(하드웨어·보드 문서, env 이름, 순정 펌웨어를 다루는 절차)에만 둡니다.
 - 저작권자: `LICENSE`의 「wantaek」.
 - 영어 문서에는 모두 같은 내용의 한국어판이 옆에 있습니다(`X.md`와 `X.ko.md`). 입구는 영어 `README.md`입니다. 두 판을 맨 위에서 서로 잇고, 한쪽을 고치면 다른 쪽도 고칩니다. 절마다 제목, 코드 블록, 표의 행 수, 인라인 코드, 숫자가 같은지 `make doclinks`가 봅니다. 문장의 뜻은 보지 못하니 사람이 읽어야 합니다.
 - 한국어 문서의 링크는 한국어판이 있으면 그쪽으로 겁니다.
@@ -83,7 +83,7 @@
 |---|---|
 | 영어와 한국어 | `README.md`, `docs/README.md`, `docs/start/*`, `docs/use/`의 설정·업데이트·복구·근처 보기·점검, `docs/make/`의 페이스·기능·개인 사본, `docs/reference/`의 구조·하드웨어·보드·기능·검사·그림 형식·출처, `assets/tvbuddy/README.md` |
 | 영어만 | `docs/reference/api.yaml`, 코드 주석 대부분 |
-| 한국어만 | `docs/use/relay.md`, `docs/make/adapters.md`, `docs/reference/relay-api.md`, `docs/explain/security.md`, `docs/reference/glossary.md`, `docs/reference/design-tokens.md`, `docs/reference/face-budget.md`, `docs/reference/budgets.md`, `docs/reference/memory-map.md`, `docs/make/porting.md`, `docs/reference/release-checklist.md`, `docs/adr/*`, `vscode/README.md` |
+| 한국어만 | `docs/use/relay.ko.md`, `docs/make/adapters.ko.md`, `docs/reference/relay-api.ko.md`, `docs/explain/security.ko.md`, `docs/reference/glossary.ko.md`, `docs/reference/design-tokens.ko.md`, `docs/reference/face-budget.ko.md`, `docs/reference/budgets.ko.md`, `docs/reference/memory-map.ko.md`, `docs/make/porting.ko.md`, `docs/reference/release-checklist.ko.md`, `docs/adr/*`, `vscode/README.md` |
 | 기기 화면·설정 페이지 | 한국어 |
 
 ## 8. 남은 것

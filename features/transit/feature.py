@@ -1,5 +1,5 @@
 # The transit feature's pre script (tools/features.py runs it): RELAY_HOST and RELAY_TOKEN (the relay: relay/relay.py,
-# docs/use/relay.md, and its shared token) from secrets.env into transit_secret.h in the build dir. Optional: without
+# docs/use/relay.ko.md, and its shared token) from secrets.env into transit_secret.h in the build dir. Optional: without
 # either one (CI) the views and the takeover stay off ("no_token"). The token is a threshold, not a secret (it travels
 # in plain HTTP), but it is not committed either. Messages never echo it.
 import os, re, sys

@@ -8,7 +8,7 @@
   "required": ["v", "bg", "items"],
   "properties": {
     "v": { "const": 1 },
-    "bg": { "$ref": "#/$defs/color", "description": "Theme (settings, light now: fixed light, or auto between sunrise and sunset): a screen of rect, clock and colour-role components (weather, charts) whose bg and colours are all colour roles (the dark column of docs/reference/design-tokens.md) is drawn with each role's light value; one colour of its own keeps the whole screen as written. On a face with a light picture (fish, sand, birds by day) a clock draws in the light fg." },
+    "bg": { "$ref": "#/$defs/color", "description": "Theme (settings, light now: fixed light, or auto between sunrise and sunset): a screen of rect, clock and colour-role components (weather, charts) whose bg and colours are all colour roles (the dark column of docs/reference/design-tokens.ko.md) is drawn with each role's light value; one colour of its own keeps the whole screen as written. On a face with a light picture (fish, sand, birds by day) a clock draws in the light fg." },
     "layout": { "$ref": "#/$defs/layout" },
     "h12": { "type": "boolean", "inherits": "system", "description": "The face's 12-hour setting for its clocks that give no h12 of their own. Left out: the system setting h12 (POST /api/settings, default false)." },
     "c": { "$ref": "#/$defs/color", "description": "The face's colour for its items that must have one (rect, clock) and give none." },
@@ -19,7 +19,7 @@
     "coord": { "type": "integer", "minimum": 0, "maximum": 239 },
     "layout": { "enum": @LAYOUTS@, "slots": @SLOTRECTS@, "description": "A built-in layout: named slots [x, y, w, h] (slots). An item's slot then names one of them instead of x, y; full: main; halves: top, bottom; bands: a top band, main, a bottom band." },
     "slot": { "enum": @SLOTS@, "description": "A slot of the face's layout (it must have one): the item's box is centred in it and must fit it; a rect (and a chart) without w, h fills it; a picture goes to its top-left. Not with x or y." },
-    "src": { "type": "string", "pattern": "^[a-z0-9_-]{1,11}$", "description": "A data source by name (a relay adapter, docs/make/adapters.md); at most 3 different names on one screen." },
+    "src": { "type": "string", "pattern": "^[a-z0-9_-]{1,11}$", "description": "A data source by name (a relay adapter, docs/make/adapters.ko.md); at most 3 different names on one screen." },
     "rect": {
       "type": "object",
       "additionalProperties": false,

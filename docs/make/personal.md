@@ -37,7 +37,7 @@ my-tv/                       the kit, unchanged
 - A `custom_features` entry with a `/` is a path from the repository root; a plain name is the kit's `features/<name>/` ([make a feature](feature.md)).
 - To change the companion's picture, put `companion_sprite.h` (the shape of `features/companion/sprite_companion.h`, baked with `tools/gen_sprite.py`) in your feature directory and list it after `companion`.
 - Area files and the packs made from them give your place away: keep them in `personal/areas/` and never track a pack ([show what moves nearby](../use/transit.md)). The area tool refuses to write into a tracked directory.
-- A relay plugin (your own receiver, a server on your network) is your code too: [plugins](adapters.md#플러그인).
+- A relay plugin (your own receiver, a server on your network) is your code too: [plugins](adapters.ko.md#플러그인).
 
 ## Build, check and upload
 

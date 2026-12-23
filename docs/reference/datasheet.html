@@ -116,7 +116,7 @@ footer{margin:40px 0 20px;font-size:12px;color:var(--muted);border-top:1px solid
 <dt>FS 배치</dt><dd>두 보드 모두 4m2m (FS 2,016 KB) — SD Pro 는 ADR-0006 부터</dd>
 </dl></div>
 </div>
-<p class="src"><b>출처</b> <code>platformio.ini:15-20</code> · <code>docs/reference/hardware.md:18</code> · <code>docs/reference/hardware.md:65</code> · <code>boards/juzipi_sdpro/board.h:4-6</code> · <code>src/display/st7789.cpp:19-20,57-60</code> · <code>docs/reference/memory-map.md:26-30</code> · /api/diag phy·vcc (.66·.93, 2026-11-18)</p>
+<p class="src"><b>출처</b> <code>platformio.ini:15-20</code> · <code>docs/reference/hardware.md:18</code> · <code>docs/reference/hardware.md:65</code> · <code>boards/juzipi_sdpro/board.h:4-6</code> · <code>src/display/st7789.cpp:19-20,57-60</code> · <code>docs/reference/memory-map.ko.md:26-30</code> · /api/diag phy·vcc (.66·.93, 2026-11-18)</p>
 </section>
 
 <section id="pins"><h2><span class="no">2</span>핀맵</h2>
@@ -220,7 +220,7 @@ footer{margin:40px 0 20px;font-size:12px;color:var(--muted);border-top:1px solid
 <div class=scroll><table style='min-width:760px'><thead><tr><th>핀</th><th>GeekMagic Ultra</th><th>JUZIPi SD Pro</th><th>방향 · 레벨</th><th>메모</th></tr></thead><tbody><tr><td class=mono><span class='sw' style='background:var(--strap)'></span>GPIO0</td><td>화면 DC</td><td>화면 DC</td><td>출력 · 유휴 HIGH (명령 바이트 동안만 LOW)</td><td>부트 스트랩: 리셋 때 HIGH 여야 플래시 부팅. <code>bootPinsHigh()</code> 가 부팅 첫 동작과 크래시 콜백에서 HIGH 로 잡는다</td></tr><tr><td class=mono><span class='sw' style='background:var(--strap)'></span>GPIO2</td><td>화면 RST</td><td>화면 RST</td><td>출력 · HIGH (초기화 때 LOW 1 ms)</td><td>부트 스트랩 HIGH. 스톡 펌웨어 리셋 펄스 5/20/150 ms (두 보드 모두)</td></tr><tr><td class=mono><span class='sw' style='background:var(--strap)'></span>GPIO15</td><td>손대지 않음 (CS 선 없음, <code>kCS = -1</code>)</td><td>화면 CS · 출력 LOW 고정 (<code>kCS = 15</code>)</td><td>LOW</td><td>부트 스트랩: 리셋 때 LOW. Ultra 스톡은 출력 LOW 로 구동했다. SD Pro 는 화면이 유일한 SPI 장치라 늘 선택, LOW 가 스트랩 레벨과도 같다</td></tr><tr><td class=mono><span class='sw' style='background:var(--spi)'></span>GPIO14</td><td>HSPI SCK → 화면 SCL</td><td>같음</td><td>출력 · SPI MODE3 (SCK 유휴 HIGH)</td><td>칩이 정한 핀. 40 MHz</td></tr><tr><td class=mono><span class='sw' style='background:var(--spi)'></span>GPIO13</td><td>HSPI MOSI → 화면 SDA</td><td>같음</td><td>출력</td><td>칩이 정한 핀</td></tr><tr><td class=mono><span class='sw' style='background:var(--spi)'></span>GPIO12</td><td>HSPI MISO · 연결 없음</td><td>같음</td><td><code>SPI.begin()</code> 이 가져감</td><td>화면을 읽을 수 없다. CS 가 없는 Ultra 는 비트 동기가 어긋나면 RST 로만 다시 맞춘다</td></tr><tr><td class=mono><span class='sw' style='background:var(--ctl)'></span>GPIO5</td><td>백라이트</td><td>백라이트</td><td>출력 · <b>active-low</b> · PWM 1 kHz</td><td>LOW = 켜짐. <code>analogWrite(kBL, 255 - level)</code>. 부팅 직후 HIGH(꺼짐), 화면을 지운 뒤 160/255 로 켠다</td></tr><tr><td class=mono><span class='sw' style='background:var(--na)'></span>GPIO4</td><td>미사용 (버튼이라는 보고 1건, 미확인)</td><td>미사용 (근거 없음)</td><td>펌웨어가 구동하지 않음</td><td></td></tr><tr><td class=mono><span class='sw' style='background:var(--na)'></span>GPIO16</td><td>미사용</td><td>미사용</td><td>펌웨어가 구동하지 않음</td><td>출력은 되지만 인터럽트·내부 풀업 없음 (<code>example_generic</code> 의 CS 로만 씀)</td></tr><tr><td class=mono><span class='sw' style='background:var(--na)'></span>GPIO1 / 3</td><td>UART0 TX / RX · 미사용</td><td>같음</td><td>펌웨어가 쓰지 않음 (<code>Serial</code> 없음)</td><td>USB-C 는 전원만, USB-시리얼 칩 없음 → 시리얼 접근 없다고 전제</td></tr><tr><td class=mono><span class='sw' style='background:var(--na)'></span>ADC (TOUT)</td><td>읽지 않음</td><td>같음</td><td><code>ADC_MODE(ADC_VCC)</code></td><td>ADC 가 핀 대신 칩 공급전압을 잰다 (<code>/api/diag vcc</code>)</td></tr><tr><td class=mono><span class='sw' style='background:var(--flash)'></span>GPIO6–11</td><td>SPI 플래시 버스</td><td>같음</td><td>사용 금지</td><td>플래시 모드 dio</td></tr><tr><td class=mono><span class='sw' style='background:var(--pwr)'></span>RST · EN</td><td>모듈 리셋 · enable</td><td>같음</td><td>펌웨어 관여 없음</td><td></td></tr></tbody></table></div>
 <div class="warn" style="margin-top:10px">GPIO0 (DC) 이 소프트 재시작 동안 LOW 로 남으면 UART 다운로드 모드로 빠질 수 있고, 시리얼이 없으니 전원을 다시 넣는 것밖에 방법이 없다. 그래서 DC 는 유휴 HIGH, 부팅 첫 동작과 크래시 콜백에서 GPIO0·2 를 HIGH 로 잡고, GPIO15 는 Ultra 에서 절대 구동하지 않는다.</div>
 <p class="note">Ultra 의 근거 등급: GPIO0/2/5/15 는 스톡 펌웨어 역어셈블 [D], 13/14 는 데이터시트 [S], GPIO4 버튼은 커뮤니티 단일 보고 [C]. SD Pro 의 핀은 판매자 이미지 <code>SDPro_V1.0.6</code> 의 TFT_eSPI 초기화를 정적 역어셈블해 얻었다 (실행 안 함).</p>
-<p class="src"><b>출처</b> <code>boards/geekmagic_ultra/board.h:8</code> · <code>boards/juzipi_sdpro/board.h:4-6,14</code> · <code>src/board_api.h:12-14</code> · <code>docs/reference/hardware.md:22-34,38</code> · <code>src/boot/boot_pins.h:2-4</code> · <code>src/boot/boot_pins.cpp:5-17</code> · <code>src/display/st7789.cpp:24-26,48-55,67-72</code> · <code>src/app/normal.cpp:39</code> · <code>docs/make/porting.md:23,26</code> · <code>platformio.ini:16</code></p>
+<p class="src"><b>출처</b> <code>boards/geekmagic_ultra/board.h:8</code> · <code>boards/juzipi_sdpro/board.h:4-6,14</code> · <code>src/board_api.h:12-14</code> · <code>docs/reference/hardware.md:22-34,38</code> · <code>src/boot/boot_pins.h:2-4</code> · <code>src/boot/boot_pins.cpp:5-17</code> · <code>src/display/st7789.cpp:24-26,48-55,67-72</code> · <code>src/app/normal.cpp:39</code> · <code>docs/make/porting.ko.md:23,26</code> · <code>platformio.ini:16</code></p>
 </section>
 
 <section id="boot"><h2><span class="no">3</span>부트</h2>
@@ -363,8 +363,8 @@ footer{margin:40px 0 20px;font-size:12px;color:var(--muted);border-top:1px solid
 </div>
 <p class="note"><b>SD Pro 첫 설치 상한</b>: 순정 SD Pro 펌웨어는 4m3m (FS 0x100000) 이라 새 이미지를 0x100000 아래에 받는다. 그래서 순정에서 처음 올리는 이미지와, 이전 4m3m 배치 펌웨어에서 새 배치로 가는 한 번의 LAN 업데이트는 0x7E000 이하여야 한다. <code>gate.sh pre</code> 가 검사한다. 옮긴 뒤 설정은 보통 기본값으로 돌아가고, 새 FS 는 첫 쓰기 때 포맷된다. 참고로 .93 은 아직 이전 배치 펌웨어로 돈다 (<code>fs</code> = formatted, 11-18 22:19 빌드) <span class="tag m">실측</span>.</p>
 <p class="note">앱 끝과 OTA 받는 자리는 지금 빌드 크기로 계산했다 (받는 자리 = FS 시작 − 새 이미지를 4 KB 로 올린 크기). 이미지가 커지면 둘 다 움직인다. 배치는 같아도 CS 핀이 다르므로 다른 보드 빌드는 <code>X-Board</code> 로 막는다 (§6). 0x3FC000 부터 16 KB (RF 보정, 와이파이 시스템 파라미터) 는 지우지 않는다. 저장된 와이파이 자격과 PHY 모드가 여기 있어 펌웨어를 바꿔도 남는다.</p>
-<p>표의 글 정본: <a href="memory-map.md">docs/reference/memory-map.md</a> · SD Pro 배치 결정: <a href="adr/0006-sdpro-flash-layout.md">ADR-0006</a></p>
-<p class="src"><b>출처</b> <code>docs/reference/memory-map.md:5-23</code> · <code>boards/geekmagic_ultra/eagle.flash.4m2m.geekmagic_ultra.ld:1-28</code> · <code>boards/juzipi_sdpro/eagle.flash.4m2m.juzipi_sdpro.ld (Ultra ld 사본)</code> · <code>boards/geekmagic_ultra/board.h:10,13-14</code> · <code>boards/juzipi_sdpro/board.h:8-9,16-23</code> · <code>docs/adr/0006-sdpro-flash-layout.md</code> · <code>docs/make/porting.md:83-88</code> · <code>docs/reference/hardware.md:50-52</code> · firmware.bin 크기: .pio/build/&lt;env&gt;/firmware.bin, 2026-11-18 22:26 로컬 빌드</p>
+<p>표의 글 정본: <a href="memory-map.ko.md">docs/reference/memory-map.ko.md</a> · SD Pro 배치 결정: <a href="adr/0006-sdpro-flash-layout.md">ADR-0006</a></p>
+<p class="src"><b>출처</b> <code>docs/reference/memory-map.ko.md:5-23</code> · <code>boards/geekmagic_ultra/eagle.flash.4m2m.geekmagic_ultra.ld:1-28</code> · <code>boards/juzipi_sdpro/eagle.flash.4m2m.juzipi_sdpro.ld (Ultra ld 사본)</code> · <code>boards/geekmagic_ultra/board.h:10,13-14</code> · <code>boards/juzipi_sdpro/board.h:8-9,16-23</code> · <code>docs/adr/0006-sdpro-flash-layout.md</code> · <code>docs/make/porting.ko.md:83-88</code> · <code>docs/reference/hardware.md:50-52</code> · firmware.bin 크기: .pio/build/&lt;env&gt;/firmware.bin, 2026-11-18 22:26 로컬 빌드</p>
 </section>
 
 <section id="ram"><h2><span class="no">5</span>RAM 맵</h2>
@@ -417,7 +417,7 @@ footer{margin:40px 0 20px;font-size:12px;color:var(--muted);border-top:1px solid
 <p class="note">.66 은 위 빌드 표 (11-18) 보다 오래된 펌웨어라 정적 크기가 다를 수 있다. 와이파이·lwIP 버퍼가 힙에서 쓴다. 데이터시트는 STA 동작 중 약 50 kB 를 말한다 <span class="tag d">문서</span>.</p>
 </div>
 <div>
-<h3>DRAM 정적 영역의 큰 덩어리 (우리 코드, memory-map.md 의 SD Pro 빌드)</h3>
+<h3>DRAM 정적 영역의 큰 덩어리 (우리 코드, memory-map.ko.md 의 SD Pro 빌드)</h3>
 <div class="scroll"><table><thead><tr><th>심볼</th><th>크기</th><th>무엇</th></tr></thead><tbody>
 <tr><td class=mono>g_tile</td><td class=num>7,680 B</td><td>화면 띠 버퍼 240 × 16 줄 × 2 B</td></tr>
 <tr><td class=mono>g_tok</td><td class=num>3,584 B</td><td>날씨 JSON 토큰 표 (jsmn)</td></tr>
@@ -430,7 +430,7 @@ footer{margin:40px 0 20px;font-size:12px;color:var(--muted);border-top:1px solid
 <p class="note">우리 코드의 정적 RAM 은 약 22.8 KB, 나머지는 SDK·코어·와이파이다. 그림 표 <code>kJellyBits</code> 13,908 B, <code>kCompanionBits</code> 1,944 B 는 RAM 이 아니라 플래시 (.irom0.text) 에 있다.</p>
 </div>
 </div>
-<p class="src"><b>출처</b> <code>docs/reference/memory-map.md:25-50</code> · <code>boards/*/eagle.flash.*.ld: dram0_0_seg, irom0_0_seg</code> · <code>scripts/gate.sh:22-23,158-160</code> · <code>docs/reference/hardware.md:63</code> · xtensa-lx106-elf-size -A .pio/build/&lt;env&gt;/firmware.elf (2026-11-18 로컬 빌드) · /api/diag heap·heap_min·frag (.66·.93, 2026-11-18)</p>
+<p class="src"><b>출처</b> <code>docs/reference/memory-map.ko.md:25-50</code> · <code>boards/*/eagle.flash.*.ld: dram0_0_seg, irom0_0_seg</code> · <code>scripts/gate.sh:22-23,158-160</code> · <code>docs/reference/hardware.md:63</code> · xtensa-lx106-elf-size -A .pio/build/&lt;env&gt;/firmware.elf (2026-11-18 로컬 빌드) · /api/diag heap·heap_min·frag (.66·.93, 2026-11-18)</p>
 </section>
 
 <section id="periph"><h2><span class="no">6</span>주변장치 · 타이밍 · 웹 API</h2>
@@ -478,11 +478,11 @@ footer{margin:40px 0 20px;font-size:12px;color:var(--muted);border-top:1px solid
 <h3>보드 가드 (X-Board)</h3>
 <p><code>POST /update</code> 는 <code>X-Board</code> 가 이 빌드의 보드 (<code>custom_board</code>) 와 같을 때만 받는다. 다르거나 없으면 다른 검사보다 먼저 400 <code>board</code>. 현재 기기: .93 은 <code>board</code> = <code>juzipi_sdpro</code> <span class="tag m">실측</span>, .66 은 <code>board</code> 필드가 없다 <span class="tag m">실측</span> — 보드 검사 이전 펌웨어 (d0b1781) 라 <code>lan-update.sh</code> 는 <code>--other-board</code> 없이 멈춘다.</p>
 <p class="note">전원 차단: 업로드 중 끊기면 아무것도 커밋되지 않는다. 200 뒤 몇 초간 eboot 가 새 이미지를 복사하는 동안 끊기면 시리얼로만 고칠 수 있다 (시험 안 함).</p>
-<p class="src"><b>출처</b> <code>platformio.ini:19-20</code> · <code>src/display/st7789.cpp:9-14,53-56,67-72</code> · <code>src/app/normal.cpp:39,361-363</code> · <code>src/net/diag_api.cpp:53,75-78</code> · <code>docs/reference/hardware.md:61-62,72-74</code> · <code>docs/reference/api.yaml:5-11,28-56,109-123,184-238,277-281,325-329</code> · <code>src/net/lan_update.cpp:19,49-51</code> · <code>src/boot/recovery.cpp:40,46</code> · <code>docs/start/flash.md</code> · <code>docs/use/verify.md</code> · <code>docs/make/porting.md:87</code> · /api/diag spi_hz·spi20_full_ms·spi40_full_ms·draw_ms_*·bl·vcc·board (.66·.93, 2026-11-18)</p>
+<p class="src"><b>출처</b> <code>platformio.ini:19-20</code> · <code>src/display/st7789.cpp:9-14,53-56,67-72</code> · <code>src/app/normal.cpp:39,361-363</code> · <code>src/net/diag_api.cpp:53,75-78</code> · <code>docs/reference/hardware.md:61-62,72-74</code> · <code>docs/reference/api.yaml:5-11,28-56,109-123,184-238,277-281,325-329</code> · <code>src/net/lan_update.cpp:19,49-51</code> · <code>src/boot/recovery.cpp:40,46</code> · <code>docs/start/flash.md</code> · <code>docs/use/verify.md</code> · <code>docs/make/porting.ko.md:87</code> · /api/diag spi_hz·spi20_full_ms·spi40_full_ms·draw_ms_*·bl·vcc·board (.66·.93, 2026-11-18)</p>
 </section>
 
 <footer>
-smalltv-kit <code>docs/reference/datasheet.html</code> · 이 파일 하나로 열린다 (외부 리소스 없음). 플래시·RAM 표의 글 정본은 <a href="memory-map.md">memory-map.md</a>, 핀 근거 등급은 <a href="hardware.md">hardware.md</a>, API 전체는 <a href="api.yaml">api.yaml</a>, 보드 추가 절차는 <a href="porting.md">porting.md</a>.
+smalltv-kit <code>docs/reference/datasheet.html</code> · 이 파일 하나로 열린다 (외부 리소스 없음). 플래시·RAM 표의 글 정본은 <a href="memory-map.ko.md">memory-map.ko.md</a>, 핀 근거 등급은 <a href="hardware.md">hardware.md</a>, API 전체는 <a href="api.yaml">api.yaml</a>, 보드 추가 절차는 <a href="porting.ko.md">porting.ko.md</a>.
 기기 값은 2026-11-18 에 <code>GET /api/diag</code> 만으로 읽었다.
 </footer>
 </main>

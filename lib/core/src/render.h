@@ -150,7 +150,7 @@ uint8_t componentFind(const char* s);   // 0-terminated
 // uiThemeLight(f): light now? Fixed: the setting; auto: the sun; none: no.
 // A light screen: every item has kCompThemed and bg and every item's colour are colour roles (the clock face, a
 // feature's face of such components): screenRender turns bg, and a component turns each role through ui(), to its
-// light value (docs/reference/design-tokens.md); uiLight() says so (for a component's own picture colours, e.g. icons). Every
+// light value (docs/reference/design-tokens.ko.md); uiLight() says so (for a component's own picture colours, e.g. icons). Every
 // other screen (one colour of its own is enough) draws its colours as written; a component with a light picture of
 // its own (kCompLightPic) picks it from uiThemeLight(f), and a clock on such a screen then draws in the light fg.
 // uiThemeFlipped(f): keeps uiThemeLight(f) (uiDay()) and says when it changed: the device redraws the whole screen

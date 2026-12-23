@@ -33,7 +33,7 @@ Status: accepted (2026-11-18)
 - 복구 경로가 잠기지 않은 화면 코드에 기댄다. `src/display/st7789.cpp`, `lib/core/src/qr_render.cpp`, 생성 스크립트 `tools/wifi_qr.py`는 `boot.lock`에 없다. ADR-0002의 `board.h`와 같은 수준이다. 이 코드가 멈추면(무한 루프) AP는 떠 있어도 `/update`가 응답하지 않는다. 같은 드라이버를 일반 모드가 부팅마다 돌리므로 그런 이미지는 올리기 전에 드러난다고 본다. 잠금에 넣으면 화면 드라이버 수정마다 ADR이 필요해져서 넣지 않았다.
 - 복구 이미지가 화면 핀(GPIO0 DC, GPIO2 RST)을 구동한다. `displayBegin`과 `cmd()`는 둘 다 HIGH로 끝내고, 업로드 뒤 재시작은 전처럼 `bootPinsHigh()`를 거친다(`raw_upload.cpp`, 그대로).
 - QR에 복구 비밀번호가 들어간 `recovery_qr.h`는 `.pio/build/<env>/`에만 생긴다(gitignore). `firmware.bin`에는 원래 평문 비밀번호가 있으므로 새로 새는 것은 없다.
-- 보드 H1 핀이 틀리면 복구 AP는 뜨지만 QR이 안 보인다(`docs/make/porting.md`).
+- 보드 H1 핀이 틀리면 복구 AP는 뜨지만 QR이 안 보인다(`docs/make/porting.ko.md`).
 
 ## 검증
 

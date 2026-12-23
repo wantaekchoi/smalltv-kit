@@ -59,7 +59,7 @@ struct HttpGet {
   int16_t code = 0;   // when done: 200, another status (body unread), or kHttp* (< 0)
   uint16_t port = 80;
   uint16_t connFails = 0;   // connects that failed since boot (refused, timed out, no PCB): /api/diag http_conn_fails.
-                            // Sits in the padding after port, so HttpGet is no bigger (docs/reference/budgets.md)
+                            // Sits in the padding after port, so HttpGet is no bigger (docs/reference/budgets.ko.md)
   uint32_t t0 = 0, limitMs = 0;
   uint32_t n = 0;     // body bytes copied (code 200)
   uint32_t heap = 0;  // free heap in the turn the body was copied (connection open: the lowest point)

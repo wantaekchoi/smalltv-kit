@@ -41,7 +41,7 @@ jobs:
         run: make boards
         env:
           ALLOW_DUMMY_PASS: '1'
-      - run: make budgets ARGS=--check   # docs/reference/budgets.md "지금 크기" is the gate output of the images just built
+      - run: make budgets ARGS=--check   # docs/reference/budgets.ko.md "지금 크기" is the gate output of the images just built
         if: hashFiles('personal/README.md') == ''   # a private copy builds its own images (personal/*.ini); the table is the kit's
       - uses: actions/upload-artifact@v4
         with:

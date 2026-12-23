@@ -47,10 +47,10 @@ maptest:
 	uv run -q --with osmium==4.0.2 --with pillow==13.0.0 python3 -m unittest studio/test_area.py
 wasmcheck:
 	scripts/wasm_check.sh
-# The face measurement tool's bootstrap, fit and reply parser (scripts/measure_faces.py, docs/reference/face-budget.md).
+# The face measurement tool's bootstrap, fit and reply parser (scripts/measure_faces.py, docs/reference/face-budget.ko.md).
 measuretest:
 	python3 scripts/measure_faces.py --selftest
-# docs/reference/budgets.md "지금 크기": the sizes table from scripts/gate.sh pre on what `make boards` built. make budgets rewrites it,
+# docs/reference/budgets.ko.md "지금 크기": the sizes table from scripts/gate.sh pre on what `make boards` built. make budgets rewrites it,
 # make budgets ARGS=--check fails when it differs (CI, after make boards); make budgetstest (its self-test) is part of make check.
 budgets:
 	python3 scripts/budgets.py $(ARGS) $(ENVS)
@@ -68,7 +68,7 @@ features:
 schemacheck:
 	python3 tools/features.py schema "$${TMPDIR:-/tmp}/screen.schema.json" && cmp docs/reference/screen.schema.json "$${TMPDIR:-/tmp}/screen.schema.json"
 	npx -y ajv-cli@5 validate --spec=draft2020 -c ./tools/ajv-keywords.cjs -s docs/reference/screen.schema.json -d 'docs/screens/*.json'
-# docs/reference/design-tokens.md is the one source of the colour roles, type steps and spacing: ui_tokens.h and ui.css are made
+# docs/reference/design-tokens.ko.md is the one source of the colour roles, type steps and spacing: ui_tokens.h and ui.css are made
 # from it, and the device's UI code and pages use no colour literal of their own (tools/tokens.py).
 tokens:
 	python3 tools/tokens.py write

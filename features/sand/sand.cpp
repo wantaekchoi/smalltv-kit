@@ -86,7 +86,7 @@ void sandDraw(const Item& it, const Frame& f, uint16_t, Rect area, uint16_t* buf
 
 Rect sandBox(const Item&) { return {0, 0, kScreenW, kSandH * 4}; }
 // The cells this tick's step changed and one cell round them (a quarter blends with its neighbour), not the whole box:
-// most of the pile lies still while the stream pours (docs/reference/face-budget.md). No block: the whole box, as drawn.
+// most of the pile lies still while the stream pours (docs/reference/face-budget.ko.md). No block: the whole box, as drawn.
 uint8_t sandDirty(const Item& it, uint16_t, const Frame& prev, const Frame& cur, Rect* out, Rect* span) {
   if (prev.ms / kSandTickMs == cur.ms / kSandTickMs) return 0;
   GenHead* h = genSim<State>(it, cur.ms, kSandTickMs, kSandEpoch, init, step);

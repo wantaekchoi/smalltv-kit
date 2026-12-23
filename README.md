@@ -14,7 +14,7 @@ Unofficial firmware for ESP8266 and ESP32-C2 desk clocks with a 240×240 screen.
 - **Weather face** (the default): time, date, temperature, 12-hour rain bars and a 5-day forecast from Open-Meteo, no key needed. A big clock face too.
 - **Animated background faces**: fish, a murmuration of birds, falling sand, ink-wash mountains, aurora, jellyfish, fire and Lenia. The settings page can rotate through the faces every 30 seconds up to every 30 minutes.
 - **What moves nearby** (the `transit` feature): a map of one place with subway, trains, trams, buses, ferries and aircraft moving on it, a departure board counted down on the device, and an aircraft takeover that replaces any face while a plane passes overhead. It needs a relay on your home network and an area pack you make on your computer ([show what moves nearby](docs/use/transit.md)).
-- **Charts**: line, candles, heat map, gauge and more, from data adapters on the relay ([make a chart](docs/make/adapters.md)).
+- **Charts**: line, candles, heat map, gauge and more, from data adapters on the relay ([make a chart](docs/make/adapters.ko.md)).
 - **Faces as JSON**: a face is one screen file of at most 2,048 B. Upload it with `PUT /api/screen` and the device draws it with the components in its firmware, no rebuild ([make a face](docs/make/face.md)).
 - **Settings page** at `http://<device address>/`: face buttons, face rotation, 12/24-hour time, a dark, light or automatic theme, day and night brightness, time zone, the place, the area pack upload and the firmware update ([settings](docs/use/settings.md)). It works without the internet.
 - **Updates over Wi-Fi** once the kit firmware is installed ([update](docs/use/update.md)). On the ESP8266 boards also a **recovery mode** inside the firmware ([recovery](docs/use/recovery.md)).
@@ -30,7 +30,7 @@ The device's own text (settings page, screen labels) is in Korean. The full list
 | JUZIPi-tech SD Pro (Smart Weather Clock) | ESP8266 (ESP-12F, 4 MB) | `juzipi_sdpro-first` (first install), `juzipi_sdpro` (updates) | All default features |
 | JUZIPi SD PRO, ESP32-C2 revision (seller firmware `SDC2 V1.2.x`) | ESP32-C2 | `juzipi_sdc2` | **Experimental, do not install.** Two devices were lost: once the seller firmware started on a volume the kit had written or formatted, it never joined the network again. Weather only. Installed once as `SDC2_smalltv.bin` on the seller firmware's `/update_ota`; after that LAN update (`POST /update`) into the other app slot, the first one over the seller firmware. No recovery mode: a new image that does not stay up for 3 minutes falls back to the slot it replaced ([ADR-0011](docs/adr/0011-sdc2-stock-slot-and-fs.md)) |
 
-None of the three boards has a usable serial port. Details: [boards](docs/reference/boards.md), [hardware](docs/reference/hardware.md), [memory map](docs/reference/memory-map.md). A new board: [port a board](docs/make/porting.md).
+None of the three boards has a usable serial port. Details: [boards](docs/reference/boards.md), [hardware](docs/reference/hardware.md), [memory map](docs/reference/memory-map.ko.md). A new board: [port a board](docs/make/porting.ko.md).
 
 ## What you need
 
@@ -61,7 +61,7 @@ The SDC2 has no recovery mode. Every boot first points the next boot at the othe
 
 ## Relay and privacy
 
-The device makes plain HTTP requests only. HTTPS, API keys and trimming the answers are done by the relay on your home computer. The relay answers only loopback and private-network clients: do not set up port forwarding on your router to it, and do not tunnel it ([run the relay](docs/use/relay.md)).
+The device makes plain HTTP requests only. HTTPS, API keys and trimming the answers are done by the relay on your home computer. The relay answers only loopback and private-network clients: do not set up port forwarding on your router to it, and do not tunnel it ([run the relay](docs/use/relay.ko.md)).
 
 What leaves the house:
 
@@ -77,7 +77,7 @@ What to know:
 - Updates on the home LAN are not authenticated. The device checks integrity (SHA-256) only, so anyone on the same network can flash it, as with the stock firmware. Keep the device on a network you trust.
 - `firmware.bin` holds the recovery password in plain text: do not share it. CI artifacts are built with a public dummy password: never flash them.
 
-Details: [security and privacy](docs/explain/security.md).
+Details: [security and privacy](docs/explain/security.ko.md).
 
 ## Limits
 
@@ -94,7 +94,7 @@ Details: [security and privacy](docs/explain/security.md).
 - [docs/use/](docs/use/settings.md): settings, update, recovery, relay, nearby views, checking a device
 - [docs/make/](docs/make/): your own face, feature, chart, board or private copy
 - [docs/reference/](docs/README.md#reference): API, schemas, budgets, architecture, hardware, checks
-- [docs/explain/](docs/explain/security.md): security and privacy; [docs/adr/](docs/adr/): the decisions
+- [docs/explain/](docs/explain/security.ko.md): security and privacy; [docs/adr/](docs/adr/): the decisions
 
 The full structure: [docs/](docs/README.md).
 

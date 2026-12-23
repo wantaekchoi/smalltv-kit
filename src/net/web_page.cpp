@@ -2,7 +2,7 @@
 #include "features_gen.h"   // FACES_*: the built-in faces (tools/features.py, face_rotate.h kFaces)
 #include "ui_tokens.h"     // UI_PAGE_VARS (tools/tokens.py)
 
-// Shared by every page (sendPage, portal.cpp): the colour roles, type steps and spacing of docs/reference/design-tokens.md
+// Shared by every page (sendPage, portal.cpp): the colour roles, type steps and spacing of docs/reference/design-tokens.ko.md
 // (UI_PAGE_VARS, generated), light or dark as the phone asks. Controls are 44 px tall for a finger.
 const char kPageHead[] PROGMEM =
 "<!DOCTYPE html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><style>" UI_PAGE_VARS

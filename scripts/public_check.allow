@@ -21,16 +21,16 @@ host | * | s.local | format string "%s.local" in the firmware
 # addresses
 lan-ip | * | 192.168.4.1 | the device's own access-point address, fixed by the firmware (setup and recovery)
 lan-ip | docs/reference/api.yaml | 192.168.0.10 | example value in the API reference
-lan-ip | docs/reference/release-checklist.md | 192.168 | the checklist explains this very rule
+lan-ip | docs/reference/release-checklist.ko.md | 192.168 | the checklist explains this very rule
 lan-ip | test/test_upload_session/* | 192.168.1. | made-up addresses in the Host-header tests
 lan-ip | relay/test_relay.py | * | made-up client addresses in the LAN-only test
 lan-ip | relay/test_unit.py | * | the unit test names the private ranges the unit allows (a rule, not a host)
 lan-ip | relay/*.service | * | the unit denies the private ranges (a rule, not a host)
 # coordinates
-coord | contract/fixtures/area/seoul.json | * | the example region: public OSM station coordinates (docs/reference/release-checklist.md)
-coord | relay/areas/example-seoul.json | * | the example region: public OSM station coordinates (docs/reference/release-checklist.md)
+coord | contract/fixtures/area/seoul.json | * | the example region: public OSM station coordinates (docs/reference/release-checklist.ko.md)
+coord | relay/areas/example-seoul.json | * | the example region: public OSM station coordinates (docs/reference/release-checklist.ko.md)
 coord | docs/adr/0009-ports-and-adapters.md | * | the adapter format example with the first public station
-coord | docs/reference/release-checklist.md | * | the checklist explains this very rule
+coord | docs/reference/release-checklist.ko.md | * | the checklist explains this very rule
 coord | test/test_settings/test_main.cpp | * | the range limits +-90 / +-180 as E6 integers
 coord | tools/readme_shots.py | * | Seoul City Hall for the settings screenshot
 # tokens: hashes, alphabets and made-up data, not secrets

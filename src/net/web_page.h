@@ -2,7 +2,7 @@
 #include <pgmspace.h>
 #include <ESP8266WebServer.h>
 // The device's pages, one HTML string each in flash, no external resources. Every page goes out after kPageHead (the
-// doctype, viewport and the one stylesheet: the shared colour roles of docs/reference/design-tokens.md, light or dark as the
+// doctype, viewport and the one stylesheet: the shared colour roles of docs/reference/design-tokens.ko.md, light or dark as the
 // phone asks), so the style is in flash once.
 extern const char kPageHead[] PROGMEM;
 // The settings page served on GET / from the LAN side (T5).

@@ -105,10 +105,10 @@ static Frame frameAt(time_t t, uint32_t now) {
   return f;
 }
 
-// Measurement mode (POST /api/measure, docs/reference/face-budget.md): one built-in face held on the glass, no rotation, no
+// Measurement mode (POST /api/measure, docs/reference/face-budget.ko.md): one built-in face held on the glass, no rotation, no
 // polls, no feature over or instead of it, and every animated frame's cost into g_frames. RAM only: a reboot ends it.
 static int8_t g_measure = -1;           // kFaces index, -1 = off
-static FrameRing<kFrameRingN> g_frames;   // RAM sum in frame_ring.h and docs/reference/budgets.md
+static FrameRing<kFrameRingN> g_frames;   // RAM sum in frame_ring.h and docs/reference/budgets.ko.md
 static uint32_t g_frameMs;              // millis() of the frame last recorded
 
 // One frame's draw, in cycles (frame_ring.h FrameCost).

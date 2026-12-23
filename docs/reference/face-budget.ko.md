@@ -2,7 +2,7 @@
 
 먼저 이것만: 전체 화면을 100 ms 마다 다시 그리면 그것만으로 부하가 42 %
 
-`/api/diag` `busy_pct`는 10 s 창에서 메인 루프가 잠(`delay`, `normal.cpp` `sleepMs`)에 있지 않은 몫입니다. 웹 요청·mDNS·폴·그리기가 다 들어갑니다. 시계·날씨 페이스는 3–5 % 입니다. 계산형 페이스는 틱마다 화면을 다시 그리므로 부하가 그 주기에 묶입니다. 이 문서에서는 페이스를 만들기 **전에** 부하를 어림하는 식과 상한을 정합니다. 검사는 `test/test_gen` `gen_face_budget`이 맡습니다. 다른 자원(RAM·힙·TCP 연결 등)의 한도는 [budgets.md](budgets.md)에 있습니다.
+`/api/diag` `busy_pct`는 10 s 창에서 메인 루프가 잠(`delay`, `normal.cpp` `sleepMs`)에 있지 않은 몫입니다. 웹 요청·mDNS·폴·그리기가 다 들어갑니다. 시계·날씨 페이스는 3–5 % 입니다. 계산형 페이스는 틱마다 화면을 다시 그리므로 부하가 그 주기에 묶입니다. 이 문서에서는 페이스를 만들기 **전에** 부하를 어림하는 식과 상한을 정합니다. 검사는 `test/test_gen` `gen_face_budget`이 맡습니다. 다른 자원(RAM·힙·TCP 연결 등)의 한도는 [budgets.ko.md](budgets.ko.md)에 있습니다.
 
 ## 식
 
@@ -91,7 +91,7 @@ busy % ≈ base + (step + bands × (window + band) + px × (draw + push)) ÷ tic
 위 표의 `draw`·`step`은 `busy_pct` 하나에서 거꾸로 나눈 값입니다. 측정 모드는 프레임마다 그 항들을 기기에서 직접 잽니다. 펌웨어는 있고, 기기 실측은 아직 없습니다.
 
 - 켜기: `POST /api/measure?face=<이름>`(`X-SmallTV: 1`, `write_guard.h`). 이름은 `/api/diag` `face`와 같은 내장 페이스 이름입니다. 끄기는 `face=off`. 켜면 그 페이스를 고정하고 회전·폴(비행·날씨·피드)·덮개·화면 가로채기를 멈춥니다. 끄면 저장된 화면으로 돌아가고 회전은 부팅 때처럼 처음부터 돕니다. RAM 에만 있어서 재부팅하면 꺼집니다.
-- 읽기: `GET /api/diag?frames=1`. 최근 20 프레임과 `seq`(이 페이스를 켠 뒤 적은 프레임 수. 다른 페이스를 켜면 0 부터), `busy_pct`, `cpu_mhz`, `up_ms`를 냅니다. `&ops=1`을 붙이면 아래 연산 벤치도 냅니다. 프레임 하나는 `[step, draw, push, px, bands, rects, dt_ms]` 입니다. 앞의 셋은 256 사이클 단위이고 0xFFFF(160 MHz에서 105 ms)에서 멈춥니다. 형식은 `docs/reference/api.yaml` `Frames`, 고리는 `lib/core/src/frame_ring.h`, RAM 계산은 [budgets.md](budgets.md) 정적 RAM 행에 있습니다. 최악 응답은 약 1,130 B 라서 2,048 B 버퍼에 들어갑니다(`diag_api.cpp` `static_assert`).
+- 읽기: `GET /api/diag?frames=1`. 최근 20 프레임과 `seq`(이 페이스를 켠 뒤 적은 프레임 수. 다른 페이스를 켜면 0 부터), `busy_pct`, `cpu_mhz`, `up_ms`를 냅니다. `&ops=1`을 붙이면 아래 연산 벤치도 냅니다. 프레임 하나는 `[step, draw, push, px, bands, rects, dt_ms]` 입니다. 앞의 셋은 256 사이클 단위이고 0xFFFF(160 MHz에서 105 ms)에서 멈춥니다. 형식은 `docs/reference/api.yaml` `Frames`, 고리는 `lib/core/src/frame_ring.h`, RAM 계산은 [budgets.ko.md](budgets.ko.md) 정적 RAM 행에 있습니다. 최악 응답은 약 1,130 B 라서 2,048 B 버퍼에 들어갑니다(`diag_api.cpp` `static_assert`).
 - 나누는 법: `step`은 `genSim`이 `init`·`step`을 부른 동안의 사이클입니다(`gen_kit.h` `genSlot().stepCy`, 산수화는 `plan`). 바뀐 곳만 그리는 페이스는 `screenDirty` 안에서, 전체를 그리는 페이스는 첫 띠의 `screenRender` 안에서 스텝이 돕니다. 어디서 돌든 `step`으로 셉니다. `draw`는 띠마다 `screenRender`와 덮개를 합한 값에서 그 안의 스텝을 뺀 값입니다. `push`는 `displayPush`의 합입니다.
 - 한계: 해파리·오로라·토마토는 상태가 없어서 `step`이 늘 0 입니다. 프레임마다 하는 일이 전부 `draw`에 들어갑니다. 새 떼의 띠마다 능선 계산도 `draw`에 듭니다. `screenDirty`가 스텝 밖에서 하는 사각형 계산과 `frameAt`은 세지 않습니다. 폴러가 0.5 s 마다 묻는 HTTP 처리도 `busy_pct`에 들어갑니다. 잰 구간 안에 든 인터럽트 시간(백라이트 1 kHz `analogWrite`의 타이머 인터럽트, Wi-Fi·SDK 인터럽트)도 `step`·`draw`·`push`에 그대로 들어갑니다. 구간에서 빼지 않습니다. 백라이트가 0 인 시각에는 프레임을 그리지 않으므로 밝을 때 잽니다.
 - 연산 벤치(`ops`): 측정 모드일 때만, 요청한 그 자리에서 돕니다. `__udivsi3`·`__divsi3`·`__umodsi3`·`__modsi3`·32 × 32 곱(`mull`)·64 비트 곱(`uint64 × uint64`, 컴파일러가 `__umulsidi3` 호출 하나와 `mull` 둘로 만듦. `__muldi3`가 아님)·`pgm_read_dword` 한 번(같은 주소 = 캐시 적중, 이미지 전체에 흩어진 96 곳 = 거의 다 놓침)의 사이클입니다. 32 번씩 3 회 돌려 가장 짧은 값에서 빈 루프를 뺍니다. 가장 짧은 값을 쓰는 것은 인터럽트가 끼어든 회차를 버리기 위해서입니다. 나눗셈은 피연산자에 따라 값이 달라집니다. 벤치는 화소 크기를 바이트 크기로 나누는 경우(58,650 / 230)를 씁니다. 부동소수 연산은 페이스 코드에 없어서 재지 않습니다(아래 표의 `float` 칸이 모두 0).

@@ -2,9 +2,9 @@
 
 English · [한국어](transit.ko.md)
 
-The `transit` feature shows the subway, trains, trams, buses, ferries and aircraft around one place: a map with the vehicles moving on it (`transit_map`), a departure board counted down on the device (`board`), and the aircraft takeover that replaces any face while one passes overhead. The device holds the place's map in an **area pack**; the relay answers with what moves there ([bundle format](../reference/relay-api.md)).
+The `transit` feature shows the subway, trains, trams, buses, ferries and aircraft around one place: a map with the vehicles moving on it (`transit_map`), a departure board counted down on the device (`board`), and the aircraft takeover that replaces any face while one passes overhead. The device holds the place's map in an **area pack**; the relay answers with what moves there ([bundle format](../reference/relay-api.ko.md)).
 
-You need a relay on the home network ([run the relay](relay.md)), a build with `RELAY_HOST` and `RELAY_TOKEN` ([build](../start/build.md)) and an area. The steps below make the area. The area tool runs with [uv](https://docs.astral.sh/uv/) (it fetches `osmium` and `pillow` for the run) and needs the network once, for the font.
+You need a relay on the home network ([run the relay](relay.ko.md)), a build with `RELAY_HOST` and `RELAY_TOKEN` ([build](../start/build.md)) and an area. The steps below make the area. The area tool runs with [uv](https://docs.astral.sh/uv/) (it fetches `osmium` and `pillow` for the run) and needs the network once, for the font.
 
 ## 1. Write the area file
 
@@ -36,7 +36,7 @@ uv run --with osmium==4.0.2 --with pillow==13.0.0 studio/area.py AREA.json OUTDI
 
 ## 3. Give the relay its area
 
-Copy `area.json` into relay.py's directory on the relay host, set `RELAY_AREA=<its name, relative to that directory>` in the relay's `secrets.env`, and add the keys the area's sources name. Restart the relay ([run the relay](relay.md)). Make it mode 600. The isolated service (`/opt/smalltv-relay/`) is a throwaway user with no capabilities, so it cannot open a root-owned 600 file there; give it the file as a credential, the way `secrets.env` arrives: keep `area.json` root-owned 600 in `/etc/smalltv-relay/` and add `LoadCredential=area.json:/etc/smalltv-relay/area.json` to a drop-in ([run the relay](relay.md)); `RELAY_AREA=area.json`. A `readsb-file` `path` must be readable by that user (a world-readable file such as the receiver's `aircraft.json`). Check with `GET /t?v=<built.v from area.json>&view=map&k=<token>`: a bundle, not 404 (no `RELAY_AREA`) or 409 (another version).
+Copy `area.json` into relay.py's directory on the relay host, set `RELAY_AREA=<its name, relative to that directory>` in the relay's `secrets.env`, and add the keys the area's sources name. Restart the relay ([run the relay](relay.ko.md)). Make it mode 600. The isolated service (`/opt/smalltv-relay/`) is a throwaway user with no capabilities, so it cannot open a root-owned 600 file there; give it the file as a credential, the way `secrets.env` arrives: keep `area.json` root-owned 600 in `/etc/smalltv-relay/` and add `LoadCredential=area.json:/etc/smalltv-relay/area.json` to a drop-in ([run the relay](relay.ko.md)); `RELAY_AREA=area.json`. A `readsb-file` `path` must be readable by that user (a world-readable file such as the receiver's `aircraft.json`). Check with `GET /t?v=<built.v from area.json>&view=map&k=<token>`: a bundle, not 404 (no `RELAY_AREA`) or 409 (another version).
 
 ## 4. Check the device
 

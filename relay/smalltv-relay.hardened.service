@@ -1,11 +1,11 @@
-# The relay as a sandboxed system service (docs/use/relay.md "격리 서비스"): it answers the home network only and, if
+# The relay as a sandboxed system service (docs/use/relay.ko.md "격리 서비스"): it answers the home network only and, if
 # relay.py is ever broken into, reaches no account, no home directory and no home-network machine beyond the ranges allowed below.
 #   sudo install -d /opt/smalltv-relay /etc/smalltv-relay
 #   sudo cp -r relay.py model.py plan.py contract.py providers adapters /opt/smalltv-relay/          (root-owned, read-only to the service)
 #   sudo install -m 600 secrets.env /etc/smalltv-relay/       (read only through LoadCredential below)
 #   sudo cp smalltv-relay.hardened.service /etc/systemd/system/smalltv-relay.service
 #   systemctl --user disable --now smalltv-relay.service 2>/dev/null; sudo systemctl enable --now smalltv-relay
-# Set the listen address and the LAN ranges in a drop-in (docs/use/relay.md "격리 서비스"); no router port is forwarded.
+# Set the listen address and the LAN ranges in a drop-in (docs/use/relay.ko.md "격리 서비스"); no router port is forwarded.
 # Check: systemd-analyze security smalltv-relay   (aim for an exposure under 2)
 [Unit]
 Description=SmallTV self-hosted relay (relay.py, sandboxed)

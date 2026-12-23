@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The sizes table in docs/reference/budgets.md ("지금 크기"): static RAM, IRAM and image of each env, from the `sizes:` line
+"""The sizes table in docs/reference/budgets.ko.md ("지금 크기"): static RAM, IRAM and image of each env, from the `sizes:` line
 of scripts/gate.sh pre on the images `make boards` built. stdlib only.
   python3 scripts/budgets.py [--check] ENV...    rewrite the table between the generated:sizes markers, or with --check
                                                   fail when it differs beyond the build's jitter (RAM_SLACK_B, BIN_SLACK_KIB)
@@ -7,7 +7,7 @@ of scripts/gate.sh pre on the images `make boards` built. stdlib only.
 import os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DOC = ROOT / "docs/reference/budgets.md"
+DOC = ROOT / "docs/reference/budgets.ko.md"
 BEGIN, END = "<!-- generated:sizes -->", "<!-- /generated:sizes -->"
 SIZES = re.compile(r"sizes: iram=(\d+)/(\d+) data\+rodata\+bss=(\d+)/(\d+) bin=(\d+)/(\d+)")
 SIZES32 = re.compile(r"sizes: bin=(\d+)/(\d+) \(ESP32\)")   # an ESP32 board gates only its image size
@@ -78,7 +78,7 @@ def main(argv):
         old = DOC.read_text(encoding="utf-8")
         cut = lambda t: t[t.index(BEGIN):t.index(END)]
         if old[:old.index(BEGIN)] != new[:new.index(BEGIN)] or not same(cut(old), cut(new)):
-            raise SystemExit("budgets: docs/reference/budgets.md differs from the gate output (make budgets)")
+            raise SystemExit("budgets: docs/reference/budgets.ko.md differs from the gate output (make budgets)")
         print("budgets: ok")
     else:
         DOC.write_text(new, encoding="utf-8")

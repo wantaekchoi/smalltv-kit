@@ -10,14 +10,14 @@ ESP8266(4 MB 플래시) + ST7789 240×240 SPI 화면을 쓰는 보드를 이 펌
 |---|---|---|
 | H1 디스플레이 핀 | `board.h`의 `struct Display : DisplayDefaults` | `kCS`는 반드시 씀(`static constexpr int8_t`, CS 선이 없으면 -1). `kDC`(0)·`kRST`(2)·`kBL`(5, LOW에서 켜짐)는 기본값이 있고, 다르면 같은 이름, 같은 타입(`static constexpr uint8_t`)으로 다시 정의 |
 | H2 설정 저장소 | `board.h`의 `extern … settingsA, settingsB;`와 `kSettingsReady`, 보드 `.cpp`의 정의 | 설정 레코드 두 벌을 번갈아 쓰는 `FlashPort` 객체 두 개. raw 섹터(`SectorFlash`)면 `SettingsReady::BeforeDisplay`, FS 안의 파일(`FileSector` + `LittleFsOps`)이면 `SettingsReady::AfterFsMount`. |
-| H3 FS 포맷 허용 | `board.h`의 `kFsFormatOk` | 쓰기(`PUT /api/screen`, 비행 지도, 설정 파일 저장)가 마운트되지 않는 FS를 포맷해도 되는지. 부팅은 포맷하지 않음. 판매자 FS를 지우면 안 되는 보드만 `false`. ESP8266 보드는 모두 `true`(SD Pro는 ADR-0006), 판매자 볼륨을 같이 쓰는 SDC2만 `false`(ADR-0011). |
+| H3 FS 포맷 허용 | `board.h`의 `kFsFormatOk` | 쓰기(`PUT /api/screen`, 비행 지도, 설정 파일 저장)가 마운트되지 않는 FS를 포맷해도 되는지. 부팅은 포맷하지 않음. 순정 FS를 지우면 안 되는 보드만 `false`. ESP8266 보드는 모두 `true`(SD Pro는 ADR-0006), 순정 볼륨을 같이 쓰는 SDC2만 `false`(ADR-0011). |
 | H4 플래시 배치 | 보드의 `.ld` 하나, `board.h`의 `kBinMax` | FS 범위(`_FS_start`/`_FS_end`)와 LAN 업데이트 이미지 상한. `scripts/gate.sh`와 `tools/make_manifest.py`가 이 두 파일에서 직접 읽음. 다른 곳에 사본을 두지 않음. |
 
 `src/board_api.h`가 이 계약의 정의입니다. 코어는 `#include "board.h"`만 하고, env가 `-iquote boards/<이름>`으로 그 보드의 `board.h`를 고릅니다.
 
 ## 2. 먼저 알아낼 것
 
-새 보드에서 다음을 확인하세요. 판매자 펌웨어 이미지를 정적으로 분석하거나(TFT_eSPI 초기화 코드의 `pinMode`·`digitalWrite`), 커뮤니티 문서를 보면 됩니다. 근거는 `board.h` 주석에 적어 둡니다(`boards/juzipi_sdpro/board.h` 참고).
+새 보드에서 다음을 확인하세요. 순정 펌웨어 이미지를 정적으로 분석하거나(TFT_eSPI 초기화 코드의 `pinMode`·`digitalWrite`), 커뮤니티 문서를 보면 됩니다. 근거는 `board.h` 주석에 적어 둡니다(`boards/juzipi_sdpro/board.h` 참고).
 
 1. 디스플레이 CS·DC·RST·백라이트 핀. SPI의 SCK(GPIO14)·MOSI(GPIO13)는 칩이 정하므로 따로 알아낼 필요가 없습니다. 핀을 고를 수 있다면 다음은 피하세요.
    - GPIO12·13·14: HSPI. 화면은 쓰기만 하지만 `SPI.begin()`이 GPIO12(MISO)도 가져갑니다.
@@ -25,7 +25,7 @@ ESP8266(4 MB 플래시) + ST7789 240×240 SPI 화면을 쓰는 보드를 이 펌
    - GPIO0·2·15: 부트 스트랩 핀입니다. 리셋 순간 0·2는 HIGH, 15는 LOW여야 플래시에서 부팅합니다. 코어(`bootPinsHigh`, `src/boot/boot_pins.cpp`)가 부팅 직후와 재시작 전에 GPIO0·2를 HIGH 출력으로 잡습니다. 기본값 DC 0·RST 2와 SD Pro CS 15는 이 레벨과 맞아서 쓸 수 있습니다.
    - GPIO16: 출력으로는 쓸 수 있습니다(`example_generic`의 CS). 다만 인터럽트와 내부 풀업이 없습니다.
 2. 플래시 크기. 이 펌웨어는 4 MB를 전제로 합니다(원장 섹터 0x3FA000).
-3. 판매자 FS를 남겨야 하는지. 남겨야 하면 판매자 이미지의 FS 범위(시작·끝·블록 크기)를 그대로 써야 하고, 설정은 그 FS 안의 파일로 두며 `kFsFormatOk = false`로 정합니다. SD Pro는 Ultra 배치를 씁니다(ADR-0006). 판매자 FS를 남기는 보드는 ESP32-C2인 SDC2 하나입니다(ADR-0011).
+3. 순정 FS를 남겨야 하는지. 남겨야 하면 순정 이미지의 FS 범위(시작·끝·블록 크기)를 그대로 써야 하고, 설정은 그 FS 안의 파일로 두며 `kFsFormatOk = false`로 정합니다. SD Pro는 Ultra 배치를 씁니다(ADR-0006). 순정 FS를 남기는 보드는 ESP32-C2인 SDC2 하나입니다(ADR-0011).
 4. 화면 회전·색 반전·MADCTL. 지금 코어는 MADCTL 0x00, INVON, 240×240 고정입니다. 이것이 다른 보드라면 포팅이 아니라 코어 변경이 됩니다(4절).
 
 ## 3. 절차
@@ -54,7 +54,7 @@ rm boards/<b>/boot.lock boards/<b>/*.ld     # 잠금과 ld 는 새로 만든다
 - ld의 값은 플래시 오프셋에 0x40200000을 더한 주소입니다(`_FS_end = 0x405F8000`은 오프셋 0x3F8000).
 - `_FS_start`·`_FS_end`는 `_FS_block`(코어 ld는 0x2000) 경계에 둡니다. LittleFS는 `(_FS_end − _FS_start) ÷ _FS_block`의 몫만큼만 블록을 씁니다(`LittleFS.h`의 `block_count = _size / _blockSize`). 나머지가 있으면 끝의 자투리는 아무도 쓰지 않는 채 FS 범위 안에 남습니다. 코어 ld 세 개(4m1m·4m2m·4m3m)는 모두 블록 수가 정수로 떨어집니다.
 - raw 섹터 설정을 쓰면 그 두 섹터도 FS 밖에 있어야 합니다. 복사한 코어 ld는 FS가 0x3FA000(원장 바로 앞)에서 끝나 빈 섹터가 없습니다. 그래서 `_FS_end`와 `_SPIFFS_end`를 블록 단위로 내려 자리를 만듭니다. 0x2000 블록 하나를 내리면(0x405FA000 → 0x405F8000) 0x3F8000·0x3F9000 두 섹터가 빕니다. Ultra와 `example_generic`이 이렇게 합니다.
-- 판매자 FS를 남기는 보드는 판매자 이미지의 값을 그대로 씁니다. 한 블록이라도 다르면 마운트되지 않습니다.
+- 순정 FS를 남기는 보드는 순정 이미지의 값을 그대로 씁니다. 한 블록이라도 다르면 마운트되지 않습니다.
 - raw 섹터 설정(`kSettingsA`·`kSettingsB`)은 각각 4 KiB 정렬이고, FS 밖이고, 원장(0x3FA000)이 아니고, 0x3FB000 아래이며, 서로 달라야 합니다. `gate.sh pre`가 `board.h`에서 읽어 검사합니다.
 
 파일 맨 위 주석에는 플래시 지도를 적어 두세요(Ultra ld 참고).
@@ -85,7 +85,7 @@ static constexpr uint32_t kBinMax = 1000000;
   - `kBinMax ≤ 1044464`(스케치 최대, `platformio.ini`의 `board_upload.maximum_size`).
 
   Ultra와 SD Pro는 FS 시작 0x200000이라 앞 줄의 상한이 0x100000이고 둘째 줄이 더 작습니다. 그래서 1000000을 씁니다. 복구 `/update`는 이 값을 쓰지 않습니다(`ESP.getFreeSketchSpace()`, 4절).
-- `kFirstInstallMax`(선택): 판매자 펌웨어로 첫 설치를 할 때의 상한입니다. 판매자 펌웨어의 Updater가 우리 이미지를 **판매자** FS 시작 아래에 받으므로 `판매자 FS 시작 − (판매자 스케치 크기를 4 KiB로 올림)` 이하여야 합니다. 있으면 첫 설치 환경 `[env:<보드>-first]`(기능을 줄인 목록)를 두고, `gate.sh pre`는 그 환경에서만 `firmware.bin` ≤ 이 값을 봅니다. 다른 환경은 새 배치에서 도는 기기의 업데이트 이미지라 `kBinMax`만 봅니다. SD Pro는 판매자 FS 시작이 0x100000이라 0x7E000을 씁니다(판매자 스케치 ≤ 0x82000 가정, `SDPro_V1.0.6`은 488,304 B). 넘으면 작은 로더 이미지를 먼저 올려야 합니다(ADR-0006).
+- `kFirstInstallMax`(선택): 순정 펌웨어로 첫 설치를 할 때의 상한입니다. 순정 펌웨어의 Updater가 우리 이미지를 **순정** FS 시작 아래에 받으므로 `순정 FS 시작 − (순정 스케치 크기를 4 KiB로 올림)` 이하여야 합니다. 있으면 첫 설치 환경 `[env:<보드>-first]`(기능을 줄인 목록)를 두고, `gate.sh pre`는 그 환경에서만 `firmware.bin` ≤ 이 값을 봅니다. 다른 환경은 새 배치에서 도는 기기의 업데이트 이미지라 `kBinMax`만 봅니다. SD Pro는 순정 FS 시작이 0x100000이라 0x7E000을 씁니다(순정 스케치 ≤ 0x82000 가정, `SDPro_V1.0.6`은 488,304 B). 넘으면 작은 로더 이미지를 먼저 올려야 합니다(ADR-0006).
 
 ### 3.4 보드 `.cpp` (H2)
 
@@ -96,7 +96,7 @@ raw 섹터(Ultra 방식):
 SectorFlash board::settingsA(board::kSettingsA), board::settingsB(board::kSettingsB);   // 주소는 board.h 상수로만
 ```
 
-FS 안의 파일(`kSettingsReady = SettingsReady::AfterFsMount`). 판매자 FS를 남겨야 하는 보드용이고, 지금은 SDC2(`boards/juzipi_sdc2/board.cpp`)만 이 방식을 씁니다(ADR-0011):
+FS 안의 파일(`kSettingsReady = SettingsReady::AfterFsMount`). 순정 FS를 남겨야 하는 보드용이고, 지금은 SDC2(`boards/juzipi_sdc2/board.cpp`)만 이 방식을 씁니다(ADR-0011):
 
 ```cpp
 #include "board.h"
@@ -146,7 +146,7 @@ git status --short                      # boards/<b>/, platformio.ini, docs/refe
 
 `gate.sh pre`가 보는 것: 코어·보드 해시 잠금, IRAM ≤ 32768, data+rodata+bss ≤ 49152, `firmware.bin` ≤ `kBinMax`(`<보드>-first` 환경이면 `kFirstInstallMax`도), 첫 바이트 0xE9, `.gz` 없음, ELF의 `_FS_end`가 보드 `.ld`와 같은지, 원장 섹터가 FS 밖인지, raw 설정 섹터 겹침(3.2), 보드 디렉터리에 다른 파일이 없는지(3.1), 복구가 kit의 raw 핸들러인지.
 
-RAM이 묶는 한도입니다. 두 ESP8266 실기 보드의 여유는 1 KB 남짓이라([budgets.md](../reference/budgets.md) 「지금 크기」), 보드 `.cpp`에 큰 버퍼를 두면 안 됩니다.
+RAM이 묶는 한도입니다. 두 ESP8266 실기 보드의 여유는 1 KB 남짓이라([budgets.ko.md](../reference/budgets.ko.md) 「지금 크기」), 보드 `.cpp`에 큰 버퍼를 두면 안 됩니다.
 
 ### 3.8 보드 표
 
@@ -154,7 +154,7 @@ RAM이 묶는 한도입니다. 두 ESP8266 실기 보드의 여유는 1 KB 남�
 
 ### 3.9 기기에 처음 올리기
 
-[처음 올리기](../start/flash.ko.md)의 「3. 이미지 올리기」를 따라, 판매자 업데이트 페이지에 raw `firmware.bin`을 올립니다. 올리기 전에 판매자 이미지와 설정을 백업해 두세요. 이 기기들은 대개 시리얼이 없어서, 잘못 올리면 돌아올 길은 복구 AP뿐입니다. 첫 부팅에서 화면이 켜지고 `http://<기기 주소>/api/diag`가 답하면 다음을 차례로 확인합니다. 짧은 부팅 세 번 뒤 `SmallTV-Recovery` AP가 뜨는지, 복구 `/update`가 `.gz`를 거절하는지, `scripts/lan-update.sh`로 올라가는지. 판매자 FS를 남기는 보드라면 순정으로 되돌릴 수 있는지도 봐야 합니다.
+[처음 올리기](../start/flash.ko.md)의 「3. 이미지 올리기」를 따라, 순정 업데이트 페이지에 raw `firmware.bin`을 올립니다. 올리기 전에 순정 이미지와 설정을 백업해 두세요. 이 기기들은 대개 시리얼이 없어서, 잘못 올리면 돌아올 길은 복구 AP뿐입니다. 첫 부팅에서 화면이 켜지고 `http://<기기 주소>/api/diag`가 답하면 다음을 차례로 확인합니다. 짧은 부팅 세 번 뒤 `SmallTV-Recovery` AP가 뜨는지, 복구 `/update`가 `.gz`를 거절하는지, `scripts/lan-update.sh`로 올라가는지. 순정 FS를 남기는 보드라면 순정으로 되돌릴 수 있는지도 봐야 합니다.
 
 ## 4. 보드가 바꿀 수 없는 것
 

@@ -2,7 +2,7 @@
 
 Status: accepted (2026-11-18 사용자 승인, 2단계 구현은 아래 「구현」 절)
 
-> 2026-12-23 덧붙임: Decision 5 가 범위 밖으로 둔 다른 칩은 [ADR-0011](0011-sdc2-stock-slot-and-fs.md)이 ESP32-C2 보드로 더했다(`src/hal/esp32/`). 그 보드는 `.ld` 대신 `partitions.csv` 를 두고 `kFsFormatOk = false` 다. 지금 절차는 [porting.md](../make/porting.md)를 본다.
+> 2026-12-23 덧붙임: Decision 5 가 범위 밖으로 둔 다른 칩은 [ADR-0011](0011-sdc2-stock-slot-and-fs.md)이 ESP32-C2 보드로 더했다(`src/hal/esp32/`). 그 보드는 `.ld` 대신 `partitions.csv` 를 두고 `kFsFormatOk = false` 다. 지금 절차는 [porting.ko.md](../make/porting.ko.md)를 본다.
 
 ## Context
 
@@ -35,7 +35,7 @@ Status: accepted (2026-11-18 사용자 승인, 2단계 구현은 아래 「구�
 - I1 부트 원장(ADR-0002, 0014): 섹터 하나, 짧은 부팅 3번이면 복구로 간다, 남의 데이터 위에서는 새로 시작한다. 보드는 원장 섹터를 FS 범위와 설정 섹터 밖에 둬야 한다. **이 조건을 검사하는 장치는 아직 없다.** 지금 gate는 `_FS_end` 값만 비교한다. 원장 주소가 FS 범위에 들어가는지 검사하는 항목을 `gate.sh pre`에 더한다.
 - I2 복구 AP(ADR-0003): STA·설정·디스플레이 없이 `SmallTV-Recovery` AP와 `/update`만 연다. 보드 분기는 두지 않는다.
 - I3 raw 이미지만(ADR-0004): 첫 바이트가 0xE9인지 판정하는 코드(`imageHeaderOk`)는 보드와 무관하다. 보드가 주는 것은 크기 상한뿐이다(H4).
-- I4 `boot.lock`: 복구 경로 파일과 **각 보드의 ld**가 잠금 대상이다. 잠금을 갱신할 때는 ADR을 함께 쓴다(`gate.sh:6`). 새 보드의 `boards/<이름>/boot.lock`을 처음 만드는 것은 갱신이 아니다. 기존 잠금을 바꾸지 않으므로 ADR 없이 한다(`docs/make/porting.md` 3.6).
+- I4 `boot.lock`: 복구 경로 파일과 **각 보드의 ld**가 잠금 대상이다. 잠금을 갱신할 때는 ADR을 함께 쓴다(`gate.sh:6`). 새 보드의 `boards/<이름>/boot.lock`을 처음 만드는 것은 갱신이 아니다. 기존 잠금을 바꾸지 않으므로 ADR 없이 한다(`docs/make/porting.ko.md` 3.6).
 
 ## Alternatives
 
@@ -61,7 +61,7 @@ Status: accepted (2026-11-18 사용자 승인, 2단계 구현은 아래 「구�
 
 ## 구현 (2단계, 브랜치 `stage2-boards`)
 
-- 계약은 `src/board_api.h`, 절차는 `docs/make/porting.md`. 보드 디렉터리 = `board.h` + `.cpp` 하나 + `.ld` 하나 + 그 `.ld`의 잠금 `boot.lock`. env는 `extends = kit`, `custom_board`, `board_build.ldscript` 세 줄이다. `[kit]`이 `custom_board`로 `-iquote <프로젝트>/boards/<이름>`과 `build_src_filter`를 만든다.
+- 계약은 `src/board_api.h`, 절차는 `docs/make/porting.ko.md`. 보드 디렉터리 = `board.h` + `.cpp` 하나 + `.ld` 하나 + 그 `.ld`의 잠금 `boot.lock`. env는 `extends = kit`, `custom_board`, `board_build.ldscript` 세 줄이다. `[kit]`이 `custom_board`로 `-iquote <프로젝트>/boards/<이름>`과 `build_src_filter`를 만든다.
 - H1: `struct Display : DisplayDefaults`. DC/RST/BL 기본값은 코어에 있고 보드가 같은 이름으로 덮어쓴다. kBlOn·MADCTL·INVON은 두 보드에서 같아서 `st7789.cpp`의 코어 상수로 옮겼다.
 - H2: 함수가 아니라 객체다. `board.h`가 `extern <FlashPort 하위 클래스> settingsA, settingsB;`를 선언하고 보드 `.cpp`가 정의한다. 처음에는 `FlashPort& settingsA()` 함수로 만들었는데 Ultra text가 +52 B, RAM이 +12 B 늘었다. 객체로 바꾸자 `SettingsStore`가 주소를 컴파일 시점에 묶어서 증가분이 거의 사라졌다. raw 섹터 보드는 주소를 `board.h`의 `kSettingsA`·`kSettingsB` 상수로 내보내고 `.cpp`는 그 상수로만 만든다. 준비 시점은 enum `SettingsReady { BeforeDisplay, AfterFsMount }`이다(Open의 두 번째 질문). `LittleFsOps` 구현은 링크 순서 때문에 `screen_api.cpp`에 그대로 두었다. 쓰지 않는 보드에서는 `--gc-sections`가 버린다.
 - H3: `constexpr bool kFsFormatOk`. H2와 합치지 않았다(Open의 첫 번째 질문). 동작이 둘이기 때문이다.
@@ -93,4 +93,4 @@ Status: accepted (2026-11-18 사용자 승인, 2단계 구현은 아래 「구�
 
 - 가상 함수와 컴파일 시점 선택의 실제 크기 차이는 실측하지 않았다. 함수 훅과 객체 훅의 차이(위 H2)가 간접 근거다.
 - 완료 기준 ②(실기 회귀)는 아직 하지 않았다.
-- 완료 기준 ④는 2026-11-18에 했다. 저장소 문서만 받은 새 에이전트가 `boards/fake_board/`(핀 CS 15·DC 4·RST 16·BL 12, FS 끝 0x3F6000, 설정 섹터 0x3F6000·0x3F7000, `kBinMax` 0x78000)를 만들었다. 코어 diff 없이 `pio run -e fake_board`, `gate.sh pre`, `make boundary`가 통과했다. 그때 짐작해야 했던 일곱 곳(첫 잠금과 ADR, Decision 3, FS 정렬, 핀, env 위치, `kBinMax` 규칙, `gate.sh` 주석)은 `docs/make/porting.md`와 이 문서에 보강했다.
+- 완료 기준 ④는 2026-11-18에 했다. 저장소 문서만 받은 새 에이전트가 `boards/fake_board/`(핀 CS 15·DC 4·RST 16·BL 12, FS 끝 0x3F6000, 설정 섹터 0x3F6000·0x3F7000, `kBinMax` 0x78000)를 만들었다. 코어 diff 없이 `pio run -e fake_board`, `gate.sh pre`, `make boundary`가 통과했다. 그때 짐작해야 했던 일곱 곳(첫 잠금과 ADR, Decision 3, FS 정렬, 핀, env 위치, `kBinMax` 규칙, `gate.sh` 주석)은 `docs/make/porting.ko.md`와 이 문서에 보강했다.

@@ -2,9 +2,9 @@
 
 [English](transit.md) · 한국어
 
-`transit` 기능은 한 장소 둘레의 지하철, 기차, 트램, 버스, 배, 비행기를 보여 줍니다. 차량이 움직이는 지도(`transit_map`), 남은 시간을 기기가 직접 줄여 가는 도착 안내판(`board`), 비행기가 머리 위를 지나는 동안 어느 페이스든 대신하는 비행기 화면이 있습니다. 기기는 그 장소의 지도를 **영역 파일**(area pack)로 갖고 있고, 거기서 무엇이 움직이는지는 중계가 답합니다([묶음 형식](../reference/relay-api.md)).
+`transit` 기능은 한 장소 둘레의 지하철, 기차, 트램, 버스, 배, 비행기를 보여 줍니다. 차량이 움직이는 지도(`transit_map`), 남은 시간을 기기가 직접 줄여 가는 도착 안내판(`board`), 비행기가 머리 위를 지나는 동안 어느 페이스든 대신하는 비행기 화면이 있습니다. 기기는 그 장소의 지도를 **영역 파일**(area pack)로 갖고 있고, 거기서 무엇이 움직이는지는 중계가 답합니다([묶음 형식](../reference/relay-api.ko.md)).
 
-집 네트워크의 중계([중계 켜기](relay.md)), `RELAY_HOST`와 `RELAY_TOKEN`을 넣은 빌드([빌드](../start/build.ko.md)), 그리고 영역이 필요합니다. 아래는 영역을 만드는 순서입니다. 영역 도구는 [uv](https://docs.astral.sh/uv/)로 돌리고(돌릴 때 `osmium`과 `pillow`를 받습니다), 글꼴을 받느라 네트워크가 한 번 필요합니다.
+집 네트워크의 중계([중계 켜기](relay.ko.md)), `RELAY_HOST`와 `RELAY_TOKEN`을 넣은 빌드([빌드](../start/build.ko.md)), 그리고 영역이 필요합니다. 아래는 영역을 만드는 순서입니다. 영역 도구는 [uv](https://docs.astral.sh/uv/)로 돌리고(돌릴 때 `osmium`과 `pillow`를 받습니다), 글꼴을 받느라 네트워크가 한 번 필요합니다.
 
 ## 1. 영역 설정 쓰기
 
@@ -36,7 +36,7 @@ uv run --with osmium==4.0.2 --with pillow==13.0.0 studio/area.py AREA.json OUTDI
 
 ## 3. 중계에 영역 주기
 
-`area.json`을 중계 컴퓨터의 relay.py가 있는 디렉터리에 복사하고, 중계 `secrets.env`에 `RELAY_AREA=<its name, relative to that directory>`를 적고, 영역의 출처가 부르는 키를 더합니다. 중계를 다시 띄우세요([중계 켜기](relay.md)). 파일 모드는 600으로 둡니다. 격리 서비스(`/opt/smalltv-relay/`)는 권한 없는 임시 사용자라 거기 있는 root 소유 600 파일을 열지 못합니다. `secrets.env`를 받는 방식처럼 자격 증명으로 주세요. `area.json`을 root 소유 600으로 `/etc/smalltv-relay/`에 두고 drop-in에 `LoadCredential=area.json:/etc/smalltv-relay/area.json`을 더합니다([중계 켜기](relay.md)). `RELAY_AREA=area.json`입니다. `readsb-file`의 `path`는 그 사용자가 읽을 수 있어야 합니다(수신기의 `aircraft.json`처럼 누구나 읽는 파일). `GET /t?v=<built.v from area.json>&view=map&k=<token>`으로 확인하세요. 404(`RELAY_AREA` 없음)나 409(다른 버전)가 아니라 묶음이 와야 합니다.
+`area.json`을 중계 컴퓨터의 relay.py가 있는 디렉터리에 복사하고, 중계 `secrets.env`에 `RELAY_AREA=<its name, relative to that directory>`를 적고, 영역의 출처가 부르는 키를 더합니다. 중계를 다시 띄우세요([중계 켜기](relay.ko.md)). 파일 모드는 600으로 둡니다. 격리 서비스(`/opt/smalltv-relay/`)는 권한 없는 임시 사용자라 거기 있는 root 소유 600 파일을 열지 못합니다. `secrets.env`를 받는 방식처럼 자격 증명으로 주세요. `area.json`을 root 소유 600으로 `/etc/smalltv-relay/`에 두고 drop-in에 `LoadCredential=area.json:/etc/smalltv-relay/area.json`을 더합니다([중계 켜기](relay.ko.md)). `RELAY_AREA=area.json`입니다. `readsb-file`의 `path`는 그 사용자가 읽을 수 있어야 합니다(수신기의 `aircraft.json`처럼 누구나 읽는 파일). `GET /t?v=<built.v from area.json>&view=map&k=<token>`으로 확인하세요. 404(`RELAY_AREA` 없음)나 409(다른 버전)가 아니라 묶음이 와야 합니다.
 
 ## 4. 기기 확인하기
 

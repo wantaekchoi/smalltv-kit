@@ -1,4 +1,4 @@
-// 「SmallTV: 데이터 어댑터」: one relay adapter (relay/adapters/<name>.json, docs/make/adapters.md) made by trying it. The
+// 「SmallTV: 데이터 어댑터」: one relay adapter (relay/adapters/<name>.json, docs/make/adapters.ko.md) made by trying it. The
 // request and the reshaping run in relay/relay.py itself (try / transform), so the page shows what the relay will
 // send; the device renderer (renderer.wasm, features/feeds) draws that answer on the five chart components.
 // No vscode import: the host part (extension.ts) and the tests call these.

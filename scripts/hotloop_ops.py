@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Software-op call sites in the animated faces' code, from the linked image (docs/reference/face-budget.md 기계어 확인).
+"""Software-op call sites in the animated faces' code, from the linked image (docs/reference/face-budget.ko.md 기계어 확인).
 
 For every function a face's objects define (features/<face>/*.cpp.o), disassembles it from firmware.elf and counts
 the calls to the soft div/mod/mul/float helpers and to pgm_read_*_unaligned (flash reads that go through a call), plus

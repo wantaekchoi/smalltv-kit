@@ -34,7 +34,7 @@ ADR-0001은 보드만 꽂아 쓰게 만들었다(`boards/<이름>/`). 화면에 
 
 ### 비행기는 소유자 API를 부르지 않는다
 
-코드로 확인했다. 기기가 부르는 주소는 `http://" FLIGHT_HOST "/near?...`(`src/net/flight_net.cpp:27`)뿐이다. `FLIGHT_HOST`는 빌드 때 사용자 `secrets.env`에서 읽는다(`tools/flight_token.py:10-29`). 코드에 기본 호스트는 없다. 비어 있으면 토큰도 비우고(`flight_token.py:25-26`) 화면은 `no_token`으로 꺼진다(`normal.cpp:291`). README 「비행기 화면(선택)」 1단계(지금은 `docs/relay.md` 「대안: 비행만 Cloudflare Worker 로」, 기본은 ADR-0007 의 자기 서버 중계)대로 **사용자가 자기 Cloudflare Worker를 배포**한다(`relay/flight-worker/wrangler.toml.example:5`). 그 worker가 adsb.lol·adsb.fi·hexdb.io를 부른다(`worker.js:18,34-35`). 원본이 하드코딩했던 개인 도메인은 ADR-0001 구현 때 뺐다.
+코드로 확인했다. 기기가 부르는 주소는 `http://" FLIGHT_HOST "/near?...`(`src/net/flight_net.cpp:27`)뿐이다. `FLIGHT_HOST`는 빌드 때 사용자 `secrets.env`에서 읽는다(`tools/flight_token.py:10-29`). 코드에 기본 호스트는 없다. 비어 있으면 토큰도 비우고(`flight_token.py:25-26`) 화면은 `no_token`으로 꺼진다(`normal.cpp:291`). README 「비행기 화면(선택)」 1단계(지금은 `docs/relay.ko.md` 「대안: 비행만 Cloudflare Worker 로」, 기본은 ADR-0007 의 자기 서버 중계)대로 **사용자가 자기 Cloudflare Worker를 배포**한다(`relay/flight-worker/wrangler.toml.example:5`). 그 worker가 adsb.lol·adsb.fi·hexdb.io를 부른다(`worker.js:18,34-35`). 원본이 하드코딩했던 개인 도메인은 ADR-0001 구현 때 뺐다.
 
 ## 선행 사례
 
@@ -150,8 +150,8 @@ P4로 정한다. 코어 diff가 없고, 아카이브든 아니든 기능이 빠�
 - F4 힙 0, RTTI 0. 서술자·표는 PROGMEM이다. `scripts/no_alloc_check.sh`가 기능 디렉터리도 훑는다.
 - F5 잠금은 그대로다. `boot.lock`·보드 잠금은 바뀌지 않는다. 기능은 복구 경로에 없다.
 - F6 화면 파일 호환. 오늘의 `docs/screens/*.json`은 기본 구성에서 바이트까지 같은 그림을 그린다(`wasm_golden.sh`). 기능이 꺼진 빌드에서는 그 기능의 항목만 빠진다.
-- F7 부하 예산. 틱이 있는 컴포넌트는 기기 비용(스텝 µs, 띠당 µs, 그린 픽셀당 ns)을 선언하고, 그 식으로 낸 예측 `busy_pct` 가 예산(50 %) 안이어야 한다. 식·보정값·새 페이스를 만들기 전에 비용을 어림하는 법은 `docs/reference/face-budget.md`, 검사는 `test/test_gen` `gen_face_budget`.
-- F8 자원 예산. 기능은 만들기 전에 `docs/reference/budgets.md` 표에서 자기가 쓸 한도(CPU·정적 RAM·힙·TCP 연결·화면 파일·응답 본문·상류 호출)의 여유를 쓸 양으로 나눠 본다. 넣은 뒤 그 표의 「지금」 칸을 다시 잰다.
+- F7 부하 예산. 틱이 있는 컴포넌트는 기기 비용(스텝 µs, 띠당 µs, 그린 픽셀당 ns)을 선언하고, 그 식으로 낸 예측 `busy_pct` 가 예산(50 %) 안이어야 한다. 식·보정값·새 페이스를 만들기 전에 비용을 어림하는 법은 `docs/reference/face-budget.ko.md`, 검사는 `test/test_gen` `gen_face_budget`.
+- F8 자원 예산. 기능은 만들기 전에 `docs/reference/budgets.ko.md` 표에서 자기가 쓸 한도(CPU·정적 RAM·힙·TCP 연결·화면 파일·응답 본문·상류 호출)의 여유를 쓸 양으로 나눠 본다. 넣은 뒤 그 표의 「지금」 칸을 다시 잰다.
 
 ## 완료 기준
 

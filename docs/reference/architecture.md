@@ -37,13 +37,13 @@ flowchart TD
   k --> n6
   n7["studio/<br/><small>14 files · stub/</small>"]
   k --> n7
-  g8["tools<br/><small>78 files</small>"]
+  g8["tools<br/><small>79 files</small>"]
   k --> g8
   n9["tools/<br/><small>29 files</small>"]
   g8 --> n9
   n10["scripts/<br/><small>22 files</small>"]
   g8 --> n10
-  n11["vscode/<br/><small>27 files · src/, test/</small>"]
+  n11["vscode/<br/><small>28 files · src/, test/</small>"]
   g8 --> n11
 ```
 <!-- /generated:treekit -->
@@ -317,7 +317,7 @@ What the chart says before any device step:
 ## ESP8266 boot and update flow (from the code)
 
 Read from the code, not from devices: the boot ledger (`lib/core/src/boot_ledger.cpp`), its use (`src/app_main.cpp`), the update handlers
-(`src/net/lan_update.cpp`, `src/boot/raw_upload.cpp`) and the core's eboot; addresses are in the [memory map](memory-map.md), and
+(`src/net/lan_update.cpp`, `src/boot/raw_upload.cpp`) and the core's eboot; addresses are in the [memory map](memory-map.ko.md), and
 [recover a device](../use/recovery.md) has the steps for a user. The red boxes are dead ends: only a serial cable leaves them.
 
 Where does a power cut, an update or a restart take an ESP8266 board from each state?

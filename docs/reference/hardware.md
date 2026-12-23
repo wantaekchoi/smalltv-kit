@@ -43,7 +43,7 @@ GPIO0, GPIO2 and GPIO15 select the boot mode [S: datasheet p.11, TR p.21-22, HW 
 
 ## Flash map
 
-The kit's flash layout (both ESP8266 boards, with this kit's settings sectors and boot ledger) is in [memory-map.md](memory-map.md). The one hardware fact that matters here: 0x3FC000 to 0x3FFFFF holds RF calibration data and SDK parameters (saved Wi-Fi credentials, PHY mode). Never erase it.
+The kit's flash layout (both ESP8266 boards, with this kit's settings sectors and boot ledger) is in [memory-map.ko.md](memory-map.ko.md). The one hardware fact that matters here: 0x3FC000 to 0x3FFFFF holds RF calibration data and SDK parameters (saved Wi-Fi credentials, PHY mode). Never erase it.
 
 Uploading a new application does not erase the SDK area, so saved Wi-Fi credentials survive. The PHY mode also persists there: a mode forced once stays in effect for later firmwares until explicitly set again, so set it explicitly.
 

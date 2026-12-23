@@ -2,7 +2,7 @@
 
 Status: accepted (2026-11-20)
 
-> 2026-12-23 덧붙임: 공개 주소(터널)와 Worker 대안은 [ADR-0010](0010-one-model-clean-architecture.md) 2.9 에서 뺐다. 중계는 사설망과 루프백에만 답한다. `/near` 대신 `GET /t` 를 쓴다. 아래의 `docs/relay.md` 는 지금 [docs/use/relay.md](../use/relay.md)이고, 「멀리 있는 기기가 있을 때만」 절은 없다.
+> 2026-12-23 덧붙임: 공개 주소(터널)와 Worker 대안은 [ADR-0010](0010-one-model-clean-architecture.md) 2.9 에서 뺐다. 중계는 사설망과 루프백에만 답한다. `/near` 대신 `GET /t` 를 쓴다. 아래의 `docs/relay.ko.md` 는 지금 [docs/use/relay.ko.md](../use/relay.ko.md)이고, 「멀리 있는 기기가 있을 때만」 절은 없다.
 
 ## 왜
 
@@ -19,9 +19,9 @@ Status: accepted (2026-11-20)
 
 ## 무엇
 
-- 그 컴퓨터의 `relay/relay.py`(Python 표준 라이브러리만 씀)가 어댑터 파일을 읽는다. 상류 HTTPS, 키, 주기, 캐시, 다듬기를 맡고, 기기에는 평문 HTTP 로 작은 답 하나를 준다(`docs/relay.md`).
+- 그 컴퓨터의 `relay/relay.py`(Python 표준 라이브러리만 씀)가 어댑터 파일을 읽는다. 상류 HTTPS, 키, 주기, 캐시, 다듬기를 맡고, 기기에는 평문 HTTP 로 작은 답 하나를 준다(`docs/relay.ko.md`).
 - 기본은 같은 집 네트워크다(2026-11-23 개정). 기기는 중계 컴퓨터의 LAN 주소를 부르고, 중계는 루프백과 사설망 클라이언트에게만 답한다. 공유기 포트는 열지 않는다. 토큰, 어댑터별 분당 한도, 상류 시간당 한도, 캐시는 그대로 둔다.
-- 공개 주소(Cloudflare Tunnel)는 멀리 있는 기기가 있을 때만의 선택지다. 그때는 중계를 격리된 시스템 서비스(`relay/smalltv-relay.hardened.service`)로 돌리고, Cloudflare 에서 경로·나라·IP 별 한도로 거른다(`docs/relay.md` 「멀리 있는 기기가 있을 때만」).
+- 공개 주소(Cloudflare Tunnel)는 멀리 있는 기기가 있을 때만의 선택지다. 그때는 중계를 격리된 시스템 서비스(`relay/smalltv-relay.hardened.service`)로 돌리고, Cloudflare 에서 경로·나라·IP 별 한도로 거른다(`docs/relay.ko.md` 「멀리 있는 기기가 있을 때만」).
 - 비행은 공개 API 만 쓴다. 기기 위치로 adsb.lol(키가 있으면 키로), 그다음 adsb.fi 를 부른다. 답 형식은 `/near` 와 같아서 기기 비행 기능은 고치지 않는다.
 - 차트는 기기 형식 하나(`k` 방식, `d` 0–255 바이트 행, 라벨 몇 개)와 컴포넌트 넷(series, grid, radial, text)으로 그린다. 정규화, 리샘플, OHLC, 격자 배치는 중계가 한다. 기기는 바이트를 그리기만 한다.
 
@@ -38,4 +38,4 @@ Status: accepted (2026-11-20)
 - 사용자 서비스로 돌면, 뚫렸을 때 중계를 설치한 계정의 파일과 집 네트워크의 다른 기기에 닿는다.
 - 토큰이 새면 상류 키의 한도가 닳는다. 회수는 `RELAY_TOKEN` 을 바꾸고 기기를 다시 빌드하는 것이다.
 
-그래서 공개 주소가 꼭 필요하지 않으면 붙이지 않는다. 붙일 때의 조치와 대안(집에 닿지 않는 Cloudflare Worker)은 `docs/relay.md` 「위험」 과 그 다음 절에 있다.
+그래서 공개 주소가 꼭 필요하지 않으면 붙이지 않는다. 붙일 때의 조치와 대안(집에 닿지 않는 Cloudflare Worker)은 `docs/relay.ko.md` 「위험」 과 그 다음 절에 있다.

@@ -54,7 +54,7 @@ static unsigned pcbs(const tcp_pcb* p) {
 }
 
 // Op microbench (measurement mode, ?ops=1): cycles per call of the software ops the faces' hot loops call
-// (docs/reference/face-budget.md 기계어 확인), loop overhead taken out: the least of 3 runs of 32 calls. Inputs and outputs are
+// (docs/reference/face-budget.ko.md 기계어 확인), loop overhead taken out: the least of 3 runs of 32 calls. Inputs and outputs are
 // volatile locals, so nothing folds and no RAM is static. Division cost depends on the operands (the helpers loop
 // over the quotient's bits): these are a pixel-sized numerator over a byte-sized divisor, as in x * 255 / h.
 template <class F> static uint32_t runCycles(F f) {
@@ -180,7 +180,7 @@ static void handleDiag(ESP8266WebServer& server) {
       (unsigned long)displaySpiHz(), (unsigned long)dd.drawLast, (unsigned long)dd.drawMax,
       (unsigned)dd.busyPct, dd.timeValid ? 1 : 0, screenFsName(), screenFromFile() ? "file" : "default",
       (unsigned)screenDropped(), (unsigned long)dd.spi20Full, (unsigned long)dd.spi40Full, (unsigned)genNoMem());
-  // TCP PCBs now (this request's own is one of the active), and the shared HTTP client's failed connects (docs/reference/budgets.md).
+  // TCP PCBs now (this request's own is one of the active), and the shared HTTP client's failed connects (docs/reference/budgets.ko.md).
   d.addP(PSTR(",\"tcp_active\":%u,\"tcp_tw\":%u,\"http_conn_fails\":%u,\"http_last\":%d,\"dns0\":\"%s\""), pcbs(tcp_active_pcbs),
         pcbs(tcp_tw_pcbs), (unsigned)core::httpConnFails(), (int)core::httpLast(), ipaddr_ntoa(dns_getserver(0)));
   for (uint8_t i = 0; i < featureCount(); i++) if (auto diag = featureFn(i, &Feature::diag)) diag(d);

@@ -79,7 +79,7 @@ function commit(m) {
 
 // ---- 그리기: 기기 렌더러 + 띠 ----------------------------------------------------------------------
 const K = 4, ox = $('over').getContext('2d');
-// Box outlines sit on the LCD (always dark): the device's own role colours (--lcd-*, docs/reference/design-tokens.md).
+// Box outlines sit on the LCD (always dark): the device's own role colours (--lcd-*, docs/reference/design-tokens.ko.md).
 const lcd = (n) => getComputedStyle(document.documentElement).getPropertyValue('--lcd-' + n).trim();
 // componentBox gives a picture an empty box (its size is in /picture.stv on the device, not in the screen file):
 // own() puts it at the item's x, y; shown() adds a stand-in square to see and pick it by. Moves keep the grab
@@ -90,7 +90,7 @@ const shown = (it, b) => bare(it, b) ? [it.x ?? 0, it.y ?? 0, PH, PH] : b;
 function paint() {
   const m = preview && !preview.reason ? preview.model : model;   // a refused drop shows what is kept, with the red reason
   if (m) fwParse(w, JSON.stringify(m));
-  feedFake(w, m);   // charts: made-up answers per src (docs/reference/relay-api.md format)
+  feedFake(w, m);   // charts: made-up answers per src (docs/reference/relay-api.ko.md format)
   const [hh, mm] = $('t').value.split(':').map(Number);
   w.set_frame(+$('scenario').value, hh || 0, mm || 0);
   paint565($('screen').getContext('2d'), new Uint16Array(w.memory.buffer, w.render(), 240 * 240));

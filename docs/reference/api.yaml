@@ -74,7 +74,7 @@ paths:
                 rotate_min: { type: integer, enum: [0, 255, 1, 5, 10, 30], description: '255 = every 30 seconds; face rotation: the built-in faces (with the default custom_features twelve: weather, clock, transit, board, jelly, fish, birds, ridges, lenia, sand, fire, aurora) in turn every this many minutes, swapped in RAM only (/screen.json is not written and is shown again at 0); none at night or while the flight view is up; 0 = off (default)' }
                 rotate_faces: { type: string, pattern: '^([a-z][a-z0-9_]*(,[a-z][a-z0-9_]*)*)?$', description: 'the faces rotate_min turns through, comma-separated built-in face names (/api/diag face, e.g. weather,clock,jelly), kept in the built-in order whatever order is sent; one face = that face stays; empty = every face (default, also a record from before the field). An unknown name or an empty item is refused with error rotate_faces' }
                 h12: { type: integer, enum: [0, 1], description: '1 = 12-hour clock (1-12, no leading zero), 0 = 24-hour (default). Clock items without their own h12 key follow it' }
-                theme: { type: integer, enum: [0, 1, 2], description: '0 = auto (default; also a record from before the field): light from sunrise to sunset at lat, lon (06:00 to 18:00 at 0, 0) and before the clock is set, 1 = dark, 2 = light. Light: screens of colour roles (weather, clock, charts) on white with the light colours of docs/reference/design-tokens.md, the flight screen and strip on a light map, fish, sand and birds as a light picture; aurora, fire, jelly, lenia and ridges are the same in every theme' }
+                theme: { type: integer, enum: [0, 1, 2], description: '0 = auto (default; also a record from before the field): light from sunrise to sunset at lat, lon (06:00 to 18:00 at 0, 0) and before the clock is set, 1 = dark, 2 = light. Light: screens of colour roles (weather, clock, charts) on white with the light colours of docs/reference/design-tokens.ko.md, the flight screen and strip on a light map, fish, sand and birds as a light picture; aurora, fire, jelly, lenia and ridges are the same in every theme' }
       responses:
         '200':
           description: Accepted. `saved` is false when the value did not change (nothing written).
@@ -380,7 +380,7 @@ paths:
       tags: [diag]
       operationId: postMeasure
       summary: Measurement mode on (one built-in face held, no rotation, no polls, no feature over it) or off
-      description: RAM only; a reboot ends it. Off shows the saved screen and starts rotation over. docs/reference/face-budget.md.
+      description: RAM only; a reboot ends it. Off shows the saved screen and starts rotation over. docs/reference/face-budget.ko.md.
       parameters:
         - $ref: '#/components/parameters/XSmallTV'
         - { name: face, in: query, required: true, schema: { type: string }, description: "a built-in face's name (/api/diag face), or off" }
@@ -568,7 +568,7 @@ components:
         wx_fails: { type: integer, minimum: 0, description: 'failed fetches in a row (retry after 2, 4, 8, then 15 min)' }
         wx_err: { type: string, enum: [none, ok, net, http, too_big, syntax, missing, length, range], description: 'outcome of the last fetch: net = DNS/connect/timeout/closed early, http = status not 200, the rest are the parser (ADR-0009)' }
         wx_bytes: { type: integer, minimum: 0, description: 'body bytes of the last answer; the Content-Length when it was over 2048 and refused unread' }
-        fd_ok: { type: integer, minimum: 0, maximum: 3, description: 'feeds feature (when built in): src slots holding an answer from the relay (docs/reference/relay-api.md)' }
+        fd_ok: { type: integer, minimum: 0, maximum: 3, description: 'feeds feature (when built in): src slots holding an answer from the relay (docs/reference/relay-api.ko.md)' }
         fd_err: { type: string, enum: [none, ok, net, http, too_big, moved, format, no_host], description: 'outcome of the last /d/<adapter> request: http = status not 200 (fd_code; the relay answers 503 before its first upstream answer, 403 for a wrong token, 429 over the adapter limit), moved = the screen changed while it was under way, format = no known key, no_host = built without RELAY_HOST/RELAY_TOKEN (or FEEDS_HOST/FEEDS_TOKEN)' }
         fd_code: { type: integer, description: 'HTTP status of the last request, or the transport failure number (tr_code)' }
         fd_fails: { type: integer, minimum: 0, description: 'failed requests in a row' }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SmallTV self-hosted relay (docs/use/relay.md). Python 3.9+ standard library only.
+"""SmallTV self-hosted relay (docs/use/relay.ko.md). Python 3.9+ standard library only.
 
 The device speaks plain HTTP and asks for one small answer; this relay does the HTTPS, the keys and the reshaping:
   GET /d/<adapter>?k=TOKEN            one adapter's latest answer in the device data format (below), from the cache
@@ -11,7 +11,7 @@ reshaped by "out"; the device only ever reads the cache.
 Plugins (RELAY_PLUGINS in secrets.env: a directory, relative to --dir, of NAME.py files): an adapter with "plugin": NAME
 asks NAME.py's source(adapter, env, place=None) instead of its "url" and gets the document "out" reshapes; an area
 source {"type": "plugin", "plugin": NAME} in the air mode gets source(source, env, (lat, lon, km)) and returns aircraft
-(model.Fix, or dicts in the readsb "ac" shape). A plugin is your own code, run in the relay (docs/make/adapters.md).
+(model.Fix, or dicts in the readsb "ac" shape). A plugin is your own code, run in the relay (docs/make/adapters.ko.md).
 
 Device data format (features/feeds/feeds.h): text, "key=value" lines, at most MAX_BODY bytes; one format for every
 chart: how to draw (k=), the bytes (d=, 0..255, one line a row) and a few labels. All arithmetic happens here.

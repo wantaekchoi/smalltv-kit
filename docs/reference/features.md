@@ -12,7 +12,7 @@ Each feature is one directory `features/<name>/`, put in or left out of a build 
 | `aurora` `jelly` `fire` `lenia` | <img src="../images/face-aurora.png" width="72" alt="aurora"> <img src="../images/face-jelly.png" width="72" alt="jelly"> <img src="../images/face-fire.png" width="72" alt="fire"> <img src="../images/face-lenia.png" width="72" alt="lenia"> | Animated background faces: aurora, jellyfish, fire, Lenia |
 | `transit` | <img src="../images/face-transit.png" width="72" alt="transit map"> <img src="../images/face-board.png" width="72" alt="board"> <img src="../images/face-flight.png" width="72" alt="aircraft"> | Everything moving near a place: a map with subway, trains, trams, buses, ferries and aircraft on it (`transit_map`), a departure board counted down on the device (`board`), and the aircraft takeover that replaces any face while one passes overhead. Needs a relay and an area pack: [show what moves nearby](../use/transit.md) |
 | `companion` | | A character walking round the face's edge (default picture: the TV buddy, a small walking television, bottom right in the weather picture) |
-| `feeds` | | Data charts (line, candles, heat map, gauge …) from the relay's adapters: [make a chart](../make/adapters.md) |
+| `feeds` | | Data charts (line, candles, heat map, gauge …) from the relay's adapters: [make a chart](../make/adapters.ko.md) |
 
 The components a screen file can use (`{"t":"<name>"}`): `rect`, `clock` and `picture` from the core; `datetemp`, `rainmsg`, `rainbars`, `status` and `forecast` from `weather`; `transit_map` and `board` from `transit`; `series`, `grid`, `radial` and `text` from `feeds`; and `companion` and each animated background under the feature's own name.
 

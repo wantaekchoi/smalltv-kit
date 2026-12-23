@@ -328,7 +328,7 @@ void sentence_no_bars_is_no_forecast() {
 
 // Pinned after looking at the frames (GOLDEN_PNG=dir pio test -e native -f test_chuva). Repinned for the 1bpp font
 // based on DOSGothic (16/32 px text, 5x clock, status at its item's y): every frame's text changed, nothing else.
-// Repinned for the shared colour roles (docs/reference/design-tokens.md): hour and weekday labels #6B7785 -> muted, low
+// Repinned for the shared colour roles (docs/reference/design-tokens.ko.md): hour and weekday labels #6B7785 -> muted, low
 // temperatures faint -> muted (text is fg or muted). wifi and semhora keep their CRC.
 static const uint32_t kGolden[7] = {0xF0AEEA7Cu, 0xEE9EDF5Fu, 0x9EAE9EEAu, 0xEAF24812u, 0xAA8F1DF1u, 0xC797F8DFu, 0x76A6A35Fu};
 static void golden(int i) {

@@ -14,20 +14,20 @@
   |---|---|---|
   | 9.0.24, 9.0.26 | `.bin` | 폴더의 `md5.txt` |
   | 9.0.31 | `.bin`과 그 zip | 폴더의 `md5.txt` |
-  | 9.0.40 | `.bin`만 든 zip | 없음. 제조사 파일의 md5는 `2cb55f1baec41e6bc4b043bb8d6f1103`(510,496 B) |
+  | 9.0.40 | `.bin`만 든 zip | 없음. 순정 파일의 md5는 `2cb55f1baec41e6bc4b043bb8d6f1103`(510,496 B) |
   | 9.0.46, 9.0.50 | zip | zip 안의 `md5sum.txt` |
 
   md5가 같아야 합니다. `.bin`은 보관하세요.
 - JUZIPi-tech SD Pro: 이미지를 공개하는 제조사 저장소가 없습니다. 판매자의 다운로드 드라이브에는 `SDPro_V1.0.6`이 있었는데 기기들이 보여 주는 `SD V1.1.7`보다 오래된 것이고, `SD V1.1.7` 이미지는 공개된 적이 없습니다. 내 버전의 이미지가 없으면 쓰던 순정 펌웨어 그대로 돌아갈 수 없습니다.
 
-이 저장소는 제조사 이미지를 담지 않습니다.
+이 저장소는 순정 이미지를 담지 않습니다.
 
 ## 2. 첫 설치 이미지 빌드하기
 
 [빌드](build.ko.md)를 마친 뒤 `pio run -e geekmagic_ultra-first`(또는 `juzipi_sdpro-first`)를 돌립니다. 순정 업데이터가 이미지 크기를 제한하기 때문에 시계와 날씨만 들어 있습니다. 순정 펌웨어는 파일 시스템을 0x100000에 두고 그 아래에 우리 이미지를 받습니다. 그래서 첫 설치 이미지는 `boards/<board>/board.h`의 `kFirstInstallMax`를 넘으면 안 됩니다. `ENV_NAME=<board>-first scripts/gate.sh pre`가 이 한도를 넘으면 실패합니다. 우리 펌웨어가 한 번 돌고 나면 기기는 우리 배치(파일 시스템 0x200000)가 되어 전체 이미지를 받습니다.
 
 - GeekMagic SmallTV-Ultra: 순정 업데이터가 받는 최대 크기는 `((0x100000 − stock image size rounded up to 4 KiB) − 0x1000)`을 4 KiB 단위로 내린 값입니다. 540,672 B(9.0.24, 9.0.26, 9.0.46), 536,576 B(9.0.50), 532,480 B(9.0.31, 9.0.40)입니다. `kFirstInstallMax`는 가장 작은 532,480 B라서, 첫 설치 이미지는 어느 버전에서든 올라갑니다.
-- JUZIPi-tech SD Pro: 순정 페이지는 `POST /update_ota`(필드 `update`)이고, 파일 이름이 `SDP`로 시작해야 합니다(예: `SDP_smalltv.bin`). `kFirstInstallMax`는 0x7E000 = 516,096 B입니다. 파일 시스템에 처음 쓸 때 포맷하므로 판매자의 파일은 남지 않습니다([ADR-0006](../adr/0006-sdpro-flash-layout.md)).
+- JUZIPi-tech SD Pro: 순정 페이지는 `POST /update_ota`(필드 `update`)이고, 파일 이름이 `SDP`로 시작해야 합니다(예: `SDP_smalltv.bin`). `kFirstInstallMax`는 0x7E000 = 516,096 B입니다. 파일 시스템에 처음 쓸 때 포맷하므로 순정 파일은 남지 않습니다([ADR-0006](../adr/0006-sdpro-flash-layout.md)).
 
 ## 3. 이미지 올리기
 

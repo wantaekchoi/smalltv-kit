@@ -19,7 +19,7 @@ cp location.env.example location.env     # required
 |---|---|
 | `RECOVERY_AP_PASS` | 복구 와이파이 `SmallTV-Recovery`의 비밀번호([복구](../use/recovery.ko.md)) |
 | `SETUP_AP_PASS` | 설정 와이파이 `SmallTV-Setup`의 비밀번호([와이파이 연결](wifi.ko.md)). 복구 비밀번호와 다른 값 |
-| `RELAY_HOST`, `RELAY_TOKEN` | 선택. 중계의 LAN 주소(`:port`는 선택)와 토큰([중계](../use/relay.md)). 비워 두면 근처 보기, 비행기 화면, 차트가 꺼진 채로 있음 |
+| `RELAY_HOST`, `RELAY_TOKEN` | 선택. 중계의 LAN 주소(`:port`는 선택)와 토큰([중계](../use/relay.ko.md)). 비워 두면 근처 보기, 비행기 화면, 차트가 꺼진 채로 있음 |
 | `FEEDS_HOST`, `FEEDS_TOKEN` | 선택. 차트만 따로 쓰는 중계. 비우면 `RELAY_*` 두 값을 씀 |
 
 두 비밀번호는 `A-Za-z0-9`와 ``!#%&()*+,./:;<=>?@^_{|}~-``로 된 8~63자입니다. 예시 값 그대로이거나, 비어 있거나, 둘이 같으면 빌드가 멈춥니다. 같은 이름의 환경 변수가 파일보다 우선하므로 한 기기만 다른 중계로 빌드할 수 있습니다: `RELAY_HOST=… RELAY_TOKEN=… pio run -e <env>`.

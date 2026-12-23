@@ -7,7 +7,7 @@
 
 namespace {
 
-// Colours: the shared roles (ui_tokens.h, docs/reference/design-tokens.md), each through ui() (the light theme, render.h). Text
+// Colours: the shared roles (ui_tokens.h, docs/reference/design-tokens.ko.md), each through ui() (the light theme, render.h). Text
 // is fg or muted; faint only for dimmed hours.
 constexpr uint16_t kStaleMin = 180;      // older forecast: "예보 N시간 전"
 constexpr int16_t kBarBase = 48, kBarMax = 44;   // bar bottom row and tallest bar, from the rainbars box top

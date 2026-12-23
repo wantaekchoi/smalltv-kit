@@ -4,7 +4,7 @@
       "additionalProperties": false,
       "required": ["t"],
       "anyOf": [{ "required": ["y"] }, { "required": ["slot"] }],
-      "description": "Date line, centred: \"MM/DD DOW 23°\" (English, temperature rounded, left out without a forecast) in #8A96A3; before the clock is set, \"시간 맞추는 중\" instead. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.md), the icons in a darker palette.",
+      "description": "Date line, centred: \"MM/DD DOW 23°\" (English, temperature rounded, left out without a forecast) in #8A96A3; before the clock is set, \"시간 맞추는 중\" instead. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.ko.md), the icons in a darker palette.",
       "properties": { "t": { "const": "datetemp" }, "slot": { "$ref": "#/$defs/slot" }, "y": { "$ref": "#/$defs/coord" } }
     },
     "rainmsg": {
@@ -12,7 +12,7 @@
       "additionalProperties": false,
       "required": ["t"],
       "anyOf": [{ "required": ["y"] }, { "required": ["slot"] }],
-      "description": "Rain sentence, centred: \"<N>시간 비 없어요\" (#9BE37A, N = bars with a value from the front of the window), \"<H>시부터 비\" (#5FB3FF), \"예보 없음\" without a forecast or when the first bar has no value; nothing before the clock is set. Half towards bg when Wi-Fi is lost. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.md), the icons in a darker palette.",
+      "description": "Rain sentence, centred: \"<N>시간 비 없어요\" (#9BE37A, N = bars with a value from the front of the window), \"<H>시부터 비\" (#5FB3FF), \"예보 없음\" without a forecast or when the first bar has no value; nothing before the clock is set. Half towards bg when Wi-Fi is lost. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.ko.md), the icons in a darker palette.",
       "properties": { "t": { "const": "rainmsg" }, "slot": { "$ref": "#/$defs/slot" }, "y": { "$ref": "#/$defs/coord" } }
     },
     "rainbars": {
@@ -20,7 +20,7 @@
       "additionalProperties": false,
       "required": ["t"],
       "anyOf": [{ "required": ["y"] }, { "required": ["slot"] }],
-      "description": "Twelve hourly rain bars (18 px pitch from x 12, 44 px tall at 100%, #3D8BFD from 50%, else #2A3540) with every third hour below; nothing without a forecast or before the clock is set. Half towards bg when Wi-Fi is lost. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.md), the icons in a darker palette.",
+      "description": "Twelve hourly rain bars (18 px pitch from x 12, 44 px tall at 100%, #3D8BFD from 50%, else #2A3540) with every third hour below; nothing without a forecast or before the clock is set. Half towards bg when Wi-Fi is lost. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.ko.md), the icons in a darker palette.",
       "properties": { "t": { "const": "rainbars" }, "slot": { "$ref": "#/$defs/slot" }, "y": { "$ref": "#/$defs/coord" } }
     },
     "status": {
@@ -28,7 +28,7 @@
       "additionalProperties": false,
       "required": ["t"],
       "anyOf": [{ "required": ["y"] }, { "required": ["slot"] }],
-      "description": "Top-right warning in #D08A3A, right edge at x 228: \"와이파이 끊김\", else \"예보 N시간 전\" for a forecast 3 hours old or more. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.md), the icons in a darker palette.",
+      "description": "Top-right warning in #D08A3A, right edge at x 228: \"와이파이 끊김\", else \"예보 N시간 전\" for a forecast 3 hours old or more. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.ko.md), the icons in a darker palette.",
       "properties": { "t": { "const": "status" }, "slot": { "$ref": "#/$defs/slot" }, "y": { "$ref": "#/$defs/coord" } }
     },
     "forecast": {
@@ -36,7 +36,7 @@
       "additionalProperties": false,
       "required": ["t"],
       "anyOf": [{ "required": ["y"] }, { "required": ["slot"] }],
-      "description": "Up to five days from today, one 48 px column each from x 0: weekday (일..토, today #F2F2F2 when the clock is set, else #6B7785), a 20 px weather icon (clear, some cloud, overcast, fog, rain, shower, snow, thunder), high in #8A96A3 and \"/low\" in #4A5563; a day leaves at local midnight. Nothing without a forecast. Half towards bg when Wi-Fi is lost. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.md), the icons in a darker palette.",
+      "description": "Up to five days from today, one 48 px column each from x 0: weekday (일..토, today #F2F2F2 when the clock is set, else #6B7785), a 20 px weather icon (clear, some cloud, overcast, fog, rain, shower, snow, thunder), high in #8A96A3 and \"/low\" in #4A5563; a day leaves at local midnight. Nothing without a forecast. Half towards bg when Wi-Fi is lost. Theme (settings): the colours named here are the dark column; the light theme draws each role's light value (docs/reference/design-tokens.ko.md), the icons in a darker palette.",
       "properties": { "t": { "const": "forecast" }, "slot": { "$ref": "#/$defs/slot" }, "y": { "$ref": "#/$defs/coord" } }
     }
 }

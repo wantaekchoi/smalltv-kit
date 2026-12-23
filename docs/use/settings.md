@@ -2,7 +2,7 @@
 
 English · [한국어](settings.ko.md)
 
-Open `http://<device address>/` on the home network. This is the settings page (the words are in the [glossary](../reference/glossary.md); the page source is `src/net/web_page.cpp`). It needs no internet, fills itself from `/api/state` and sends only the fields you changed.
+Open `http://<device address>/` on the home network. This is the settings page (the words are in the [glossary](../reference/glossary.ko.md); the page source is `src/net/web_page.cpp`). It needs no internet, fills itself from `/api/state` and sends only the fields you changed.
 
 <p align="center"><img src="../images/settings.png" width="360" alt="Settings page"></p>
 
@@ -31,7 +31,7 @@ The example screen files are in [docs/screens/](../screens/); `clock.json` is th
 ## The other fields
 
 - 시각 표시: 24시간 or 12시간 (API `h12`).
-- 테마: 자동 (default), 어두움 or 밝음 (API `theme` 0, 1, 2). 자동 is light from sunrise to sunset at the 위도·경도 (06:00 to 18:00 without them, and before the clock is set); the screen is redrawn once at each change. 밝음 draws the weather, clock and chart faces on white with the light colours of the [design tokens](../reference/design-tokens.md), the aircraft takeover and its strip on a light map, fish and sand as a light picture with a dark clock, and birds as a day sky; aurora, fire, jelly, lenia and ridges look the same in every theme.
+- 테마: 자동 (default), 어두움 or 밝음 (API `theme` 0, 1, 2). 자동 is light from sunrise to sunset at the 위도·경도 (06:00 to 18:00 without them, and before the clock is set); the screen is redrawn once at each change. 밝음 draws the weather, clock and chart faces on white with the light colours of the [design tokens](../reference/design-tokens.ko.md), the aircraft takeover and its strip on a light map, fish and sand as a light picture with a dark clock, and birds as a day sky; aurora, fire, jelly, lenia and ridges look the same in every theme.
 - 밝기 and 밤 밝기, 밤 시간 (local hour; the same hour twice = no night; 23 to 7 runs over midnight). Both sliders run 0 to 100 % in 5 % steps on a log scale, because the eye sees ratios: 5 % is the dimmest the backlight goes (level 1 of 255, 0.4 % duty), 40 % is level 8, 50 % is 14 and 100 % is 255, each step above 40 % about 1/3 brighter; 0 turns the glass off ("0% = 꺼짐"; the page still answers, so it can be turned back up). Until the clock is set the day brightness applies.
 - 시간대: a list of common zones; "직접 입력 (고급)" opens a box for a POSIX string such as `KST-9`.
 - 위도 and 경도: the place of the weather and the transit views, in degrees (the API takes micro-degrees). The transit views also need an area pack ([show what moves nearby](transit.md)).

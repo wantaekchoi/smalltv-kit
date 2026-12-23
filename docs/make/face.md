@@ -4,7 +4,7 @@ English · [한국어](face.ko.md)
 
 A face is one JSON screen file. It changes without rebuilding the firmware: make it in the studio, upload it, and the device draws it with the components built into its firmware.
 
-Two things to know before you start. An animated background that redraws the whole screen costs load that comes from the SPI bus alone ([face budget](../reference/face-budget.md)), and the screen file is at most 2,048 B ([budgets](../reference/budgets.md)).
+Two things to know before you start. An animated background that redraws the whole screen costs load that comes from the SPI bus alone ([face budget](../reference/face-budget.ko.md)), and the screen file is at most 2,048 B ([budgets](../reference/budgets.ko.md)).
 
 ## In the VS Code studio
 
@@ -27,7 +27,7 @@ The page starts from [chuva12.json](../screens/chuva12.json) and previews with t
 - Items listed later draw over earlier ones, so `{"t":"jelly"},{"t":"clock",...}` puts a clock on top of the jellyfish. A background item such as `jelly` has no position.
 - Slot layout and inheritance: [ADR-0008](../adr/0008-layouts-and-inheritance.md).
 - An item whose component is not in the build is left out and listed under `dropped` in the answer of `PUT /api/screen`.
-- Charts take their data from relay adapters ([make a chart](adapters.md)); the transit views take it from the area pack ([show what moves nearby](../use/transit.md)).
+- Charts take their data from relay adapters ([make a chart](adapters.ko.md)); the transit views take it from the area pack ([show what moves nearby](../use/transit.md)).
 
 The file is written to `/screen.tmp` and renamed to `/screen.json`, so a power cut during the write leaves the old file or none.
 

@@ -1,6 +1,6 @@
 #pragma once
 // example_generic (env:example_generic): a made-up board, no hardware behind it. It exists to show, and
-// to build in CI, that a new board is this directory plus one env in platformio.ini (docs/make/porting.md).
+// to build in CI, that a new board is this directory plus one env in platformio.ini (docs/make/porting.ko.md).
 // Values differ from both real boards on purpose: CS 16, RST 4, a 4m1m layout, a smaller kBinMax.
 #include "board_api.h"
 #include "hal/esp8266/sector_flash.h"

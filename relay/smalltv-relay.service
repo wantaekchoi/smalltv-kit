@@ -1,7 +1,7 @@
-# systemd user unit (install.sh puts it in ~/.config/systemd/user/): the home-network default (docs/use/relay.md "설치").
+# systemd user unit (install.sh puts it in ~/.config/systemd/user/): the home-network default (docs/use/relay.ko.md "설치").
 # It listens on every interface so the device on the same LAN reaches it at this machine's LAN address; relay.py
 # itself answers only loopback and private-network clients. Never forward a router port to it.
-# Sandboxed variant: smalltv-relay.hardened.service (docs/use/relay.md "설치").
+# Sandboxed variant: smalltv-relay.hardened.service (docs/use/relay.ko.md "설치").
 [Unit]
 Description=SmallTV self-hosted relay (relay.py, home network)
 After=network-online.target

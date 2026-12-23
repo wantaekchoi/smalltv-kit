@@ -37,7 +37,7 @@ my-tv/                       the kit, unchanged
 - `/`가 든 `custom_features` 항목은 저장소 맨 위에서 본 경로이고, 이름만 있으면 kit의 `features/<name>/`입니다([기능 만들기](feature.ko.md)).
 - 컴패니언의 그림을 바꾸려면 내 기능 디렉터리에 `companion_sprite.h`(`features/companion/sprite_companion.h`와 같은 모양, `tools/gen_sprite.py`로 굽습니다)를 두고 목록에서 `companion` 뒤에 적으세요.
 - 영역 설정과 거기서 만든 영역 파일은 내 장소를 드러냅니다. `personal/areas/`에 두고 영역 파일은 절대 추적하지 마세요([근처 보기](../use/transit.ko.md)). 영역 도구는 추적되는 디렉터리에 쓰기를 거부합니다.
-- 중계 플러그인(내 수신기, 내 네트워크의 서버)도 내 코드입니다: [플러그인](adapters.md#플러그인).
+- 중계 플러그인(내 수신기, 내 네트워크의 서버)도 내 코드입니다: [플러그인](adapters.ko.md#플러그인).
 
 ## 빌드, 검사, 올리기
 

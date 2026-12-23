@@ -2,7 +2,7 @@
 
 Status: proposed (2026-12-06). 설계만 담았고 코드는 아직 바꾸지 않았다. [ADR-0009](0009-ports-and-adapters.md)를 대체한다.
 
-> 2026-12-23 덧붙임: 구현됐다(`lib/model`, `lib/transit`, `features/transit`, 중계 `GET /t`, `studio/area.py`). 아래의 옛 문서 경로는 이렇게 읽는다: `docs/relay.md` → `docs/use/relay.md`, `docs/architecture.md`·`docs/api.yaml`·`docs/budgets.md`·`docs/release-checklist.md` → 같은 이름의 `docs/reference/` 파일.
+> 2026-12-23 덧붙임: 구현됐다(`lib/model`, `lib/transit`, `features/transit`, 중계 `GET /t`, `studio/area.py`). 아래의 옛 문서 경로는 이렇게 읽는다: `docs/relay.ko.md` → `docs/use/relay.ko.md`, `docs/architecture.md`·`docs/api.yaml`·`docs/budgets.ko.md`·`docs/release-checklist.ko.md` → 같은 이름의 `docs/reference/` 파일.
 
 번호는 이 배포판의 ADR이다. 코드 주석의 「ADR-0010」(LAN 업데이트, `src/net/lan_update.h:3`)과 「ADR-0012」(`tools/studio.py:2`)는 원본 코어 펌웨어의 기록이고 이 문서와 다르다. 아래 파일:줄과 수치는 `release-blockers` 브랜치 `fdfca30` 기준이다.
 
@@ -85,11 +85,11 @@ kit 는 공개된다. 쓰는 사람은 어디에든 산다. 지금 kit 에는 �
 ### 보안 관련 사실
 
 - 중계는 루프백과 사설망 클라이언트에만 답한다(`relay/relay.py:556-560` `lan_client`). 로그에는 쿼리를 남기지 않는다(`:588`).
-- 기기 → 중계 토큰은 평문 쿼리 `k` 다. 비밀이 아니라 문턱이다(`docs/relay.md`).
+- 기기 → 중계 토큰은 평문 쿼리 `k` 다. 비밀이 아니라 문턱이다(`docs/relay.ko.md`).
 - 비행 질의는 0.01°로 반올림한 점과 반경이다(`features/flight/flight_poll.h` `flightGeo`).
 - 날씨는 기기가 Open-Meteo 에 설정 위치를 소수 여섯째 자리까지 보낸다(`features/weather/feature.cpp:25-37`).
 - LAN 업데이트 매니페스트에는 서명이 없다. `X-SmallTV: 1` 헤더와 `Host` 검사가 다른 사이트의 폼과 DNS 리바인딩은 막는다. 같은 네트워크의 프로그램은 막지 못한다(`src/net/write_guard.h:6-8`).
-- 공개 주소(Cloudflare Tunnel)가 선택지로 문서에 있다(`docs/relay.md`, `relay/cloudflared.yml.example`).
+- 공개 주소(Cloudflare Tunnel)가 선택지로 문서에 있다(`docs/relay.ko.md`, `relay/cloudflared.yml.example`).
 
 ## 2. 결정
 
@@ -296,7 +296,7 @@ docs/                 —     2.12 의 트리
 
 **토큰.** 기기 → 중계의 `RELAY_TOKEN` 은 평문 쿼리다. 같은 LAN 안에서만 오가는 문턱이고, 상류 한도를 남이 쓰지 못하게 막는다. 기기 토큰은 상류로 넘기지 않는다(지금 `/rail` 의 토큰 바꿔 넘기기는 사라진다). 상류 키는 중계 호스트의 `secrets.env`(600)에만 있다. 원본은 키체인이다(2.8).
 
-**LAN 만.** 중계는 사설망·루프백에만 답한다(`lan_client`, 그대로). 터널은 kit 에서 뺀다. `relay/cloudflared.yml.example` 과 `docs/relay.md` 「멀리 있는 기기가 있을 때만」·「위험」 의 터널 절을 지운다. 격리 서비스(`smalltv-relay.hardened.service`)는 남긴다. 터널 없이도 쓸 만하다.
+**LAN 만.** 중계는 사설망·루프백에만 답한다(`lan_client`, 그대로). 터널은 kit 에서 뺀다. `relay/cloudflared.yml.example` 과 `docs/relay.ko.md` 「멀리 있는 기기가 있을 때만」·「위험」 의 터널 절을 지운다. 격리 서비스(`smalltv-relay.hardened.service`)는 남긴다. 터널 없이도 쓸 만하다.
 
 **한도.** 어댑터별 기기 요청/분(`limit`, 기본 60, 넘으면 429), 상류별 시간당(`UPSTREAM_PER_HOUR`), 출처별 `every`·`per_day`·`quiet`(ADR-0009 의 설정 값을 그대로 가져온다), idle 10 분 정지.
 
@@ -306,7 +306,7 @@ docs/                 —     2.12 의 트리
 
 - 복구 모드 업로드(`src/boot/`, 잠김)는 바꾸지 않는다. 복구 AP 비밀번호와 물리 접근이 문턱이다.
 
-**점검표에 더하는 검사**(`scripts/public_check.sh`, CI). `docs/release-checklist.md` 는 이 스크립트를 가리키고 명령을 다시 적지 않는다.
+**점검표에 더하는 검사**(`scripts/public_check.sh`, CI). `docs/release-checklist.ko.md` 는 이 스크립트를 가리키고 명령을 다시 적지 않는다.
 
 - `personal/`, `*.pack`, `contract/` 밖의 영역 설정, `wrangler`·`cloudflared` 파일이 추적되면 실패
 - 집 좌표 grep. 지금 점검표 「집 좌표」 의 규칙을 스크립트로 옮긴다. 예외 목록도 스크립트 안에 둔다
@@ -335,7 +335,7 @@ docs/                 —     2.12 의 트리
 | 층 규칙, 디렉터리 → 층 | `scripts/arch.py` `LAYERS` | `make boundary` |
 | 층·의존 그림 | `docs/architecture.md` 생성 블록 | `scripts/arch.py --check` |
 | 데이터 흐름·저장소 모델 그림 | `docs/architecture.md` 손 블록 | 사람(다른 문서에 사본이 없음을 `doc_links.py` 가 `mermaid` 블록으로 확인) |
-| 정적 RAM·이미지·IRAM | `scripts/gate.sh pre` 출력. `docs/budgets.md` 의 「지금」 칸은 `make budgets` 가 그 출력으로 다시 쓴다 | CI 가 `make boards` 뒤 `make budgets --check` |
+| 정적 RAM·이미지·IRAM | `scripts/gate.sh pre` 출력. `docs/budgets.ko.md` 의 「지금」 칸은 `make budgets` 가 그 출력으로 다시 쓴다 | CI 가 `make boards` 뒤 `make budgets --check` |
 | 공개/개인 구분 | 이 ADR 2.8 규칙, `scripts/public_check.sh`, `scripts/personal_diff.sh` | 두 스크립트 |
 | 저장소 배치(README 「Repository layout」 표) | `docs/architecture.md` 생성 층 지도. README 는 링크만 한다 | `scripts/arch.py --check` |
 | ADR 목록 | `docs/adr/` 디렉터리. README 는 디렉터리를 링크하고 목록을 두지 않는다 | — |
@@ -350,10 +350,10 @@ docs/                 —     2.12 의 트리
 | 갈래 | 경로 | 내용 | 지금 문서에서 |
 |---|---|---|---|
 | 1 시작하기(튜토리얼) | `docs/start/` | 필요한 것, 빌드, 순정에서 첫 설치, `SmallTV-Setup` 으로 Wi-Fi 붙이기, 첫 화면 | README 「Requirements」·「Configuration files」·「Build」·「First install」, `install.md` 「Before you flash anything」·「First install from stock firmware」 |
-| 2 쓰기(하우투) | `docs/use/` | 페이스와 보기, 설정 페이지, 정류장·노선·비행 범위 고르기, LAN 업데이트, 복구, 중계 켜기 | `install.md` 「Settings page」·「Update over the LAN」·「Entering recovery mode」·「Returning to the stock firmware」·「Face rotation」 등, `relay.md` 의 설치·운영 부분 |
-| 3 만들기(하우투) | `docs/make/` | 스튜디오로 화면 만들기, 어댑터·영역·지도, 새 어댑터 쓰기, 새 기능, 보드 포팅, 개인판(upstream 모델) | README 「Studio」·「Making your own faces and features」, `relay.md` 「어댑터 파일」, `porting.md`, `personal-build.md`(서브모듈 → upstream 으로 다시 씀), `face-budget.md` 「만들기 전에」 |
-| 4 참고 | `docs/reference/` | 기기 HTTP API `api.yaml`, 중계 계약 `contract/`, 화면 스키마, 예산(명령), 구조 그림 `architecture.md`, 용어집, 파일 형식, 디자인 토큰, 하드웨어, 메모리 맵, 공개 점검표 | `api.yaml`, `screen.schema.json`, `budgets.md`, `memory-map.md`, `face-budget.md`(식), `asset-format.md`, `design-tokens.md`, `hardware.md`, `glossary.md`, `release-checklist.md` |
-| 5 설명 | `docs/explain/` | 왜 이렇게 됐나: ADR, 보안·프라이버시 모델 | `adr/`, 새 `security.md`(2.9 를 지금 상태로) |
+| 2 쓰기(하우투) | `docs/use/` | 페이스와 보기, 설정 페이지, 정류장·노선·비행 범위 고르기, LAN 업데이트, 복구, 중계 켜기 | `install.md` 「Settings page」·「Update over the LAN」·「Entering recovery mode」·「Returning to the stock firmware」·「Face rotation」 등, `relay.ko.md` 의 설치·운영 부분 |
+| 3 만들기(하우투) | `docs/make/` | 스튜디오로 화면 만들기, 어댑터·영역·지도, 새 어댑터 쓰기, 새 기능, 보드 포팅, 개인판(upstream 모델) | README 「Studio」·「Making your own faces and features」, `relay.ko.md` 「어댑터 파일」, `porting.ko.md`, `personal-build.md`(서브모듈 → upstream 으로 다시 씀), `face-budget.ko.md` 「만들기 전에」 |
+| 4 참고 | `docs/reference/` | 기기 HTTP API `api.yaml`, 중계 계약 `contract/`, 화면 스키마, 예산(명령), 구조 그림 `architecture.md`, 용어집, 파일 형식, 디자인 토큰, 하드웨어, 메모리 맵, 공개 점검표 | `api.yaml`, `screen.schema.json`, `budgets.ko.md`, `memory-map.ko.md`, `face-budget.ko.md`(식), `asset-format.md`, `design-tokens.ko.md`, `hardware.md`, `glossary.ko.md`, `release-checklist.ko.md` |
+| 5 설명 | `docs/explain/` | 왜 이렇게 됐나: ADR, 보안·프라이버시 모델 | `adr/`, 새 `security.ko.md`(2.9 를 지금 상태로) |
 
 - README 는 짧은 입구다. 무엇인지, 그림, 시작하기 경로, 트리로 가는 링크가 전부다. 기능 표, 설정 파일 설명, 저장소 배치 표, ADR 목록은 트리로 옮기고 README 에는 링크만 남는다. `README.ko.md` 도 같은 모양이다.
 - `docs/diagrams/code-structure.html`·`core-layers.html` 은 손으로 그린 코드 구조다. 생성되는 `docs/architecture.md` 로 대신하고 지운다.

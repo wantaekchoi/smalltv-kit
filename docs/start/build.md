@@ -19,7 +19,7 @@ cp location.env.example location.env     # required
 |---|---|
 | `RECOVERY_AP_PASS` | Password of the recovery Wi-Fi `SmallTV-Recovery` ([recovery](../use/recovery.md)) |
 | `SETUP_AP_PASS` | Password of the setup Wi-Fi `SmallTV-Setup` ([join Wi-Fi](wifi.md)). A different value from the recovery password |
-| `RELAY_HOST`, `RELAY_TOKEN` | Optional. The relay's LAN address (optional `:port`) and its token ([relay](../use/relay.md)). Left empty, the transit views, the aircraft takeover and the charts stay off |
+| `RELAY_HOST`, `RELAY_TOKEN` | Optional. The relay's LAN address (optional `:port`) and its token ([relay](../use/relay.ko.md)). Left empty, the transit views, the aircraft takeover and the charts stay off |
 | `FEEDS_HOST`, `FEEDS_TOKEN` | Optional. A separate relay for the charts; they use the `RELAY_*` pair when empty |
 
 Both passwords are 8 to 63 characters of `A-Za-z0-9` and ``!#%&()*+,./:;<=>?@^_{|}~-``. The build stops on the example values and on a missing or equal pair. An environment variable of the same name wins over the file, so one device can be built for another relay: `RELAY_HOST=… RELAY_TOKEN=… pio run -e <env>`.
