@@ -274,7 +274,8 @@ bool FlightPlan::step(uint32_t nowMs, bool night) {
     case FlightMode::Preview:
       if (night || !valid || (s >= 0 && !see)) { mode = FlightMode::Clock; has = false; return true; }
       if (see) { mode = FlightMode::Flight; sinceMs = nowMs; return true; }
-      if (!passSeen(t)) { mode = FlightMode::Clock; return true; }   // came down: still on the board
+      // Came down (still on the board), or another one took over far out; kMatchM more than the start, so a late fix does not blink it.
+      if (s < -kPreviewM - kMatchM || !passSeen(t)) { mode = FlightMode::Clock; return true; }
       return false;
     case FlightMode::Flight:
       // Off the screen: one followed off the path (track()) can climb and be seen far off the map. On the path (at most

@@ -283,6 +283,27 @@ void strip_skips_the_low_one() {
   int32_t s; TEST_ASSERT_NOT_NULL(r.coming(0, 60000, &s));
 }
 
+// The strip's aircraft comes down too low and the next one takes over 32 km out: no strip until that one is 16 km away.
+void strip_goes_when_the_next_one_is_far() {
+  FP p; p.step(0, false);
+  FlightFix a[2] = {on(-10000, 1), on(-33000, 2)}, b[2] = {on(-9000, 1, 500), on(-32000, 2)};
+  p.onFix(a, 2, 0, kP); p.step(0, false);
+  TEST_ASSERT(p.mode == FlightMode::Preview); TEST_ASSERT_EQUAL_UINT32(1, p.t.id);
+  p.onFix(b, 2, 15000, kP); p.step(15000, false);
+  TEST_ASSERT_EQUAL_UINT32(2, p.t.id); TEST_ASSERT(p.mode == FlightMode::Clock);
+  TEST_ASSERT_INT32_WITHIN(2000, 222000, whenMode(p, FlightMode::Preview, 15000, 300));   // 16000 / 72.02
+}
+
+// The strip has just come up at 16 km and the next fix is 600 m behind the prediction: it stays up, no blink.
+void strip_does_not_blink_at_its_start() {
+  FP p; p.step(0, false); poll(p, on(-16100), 0);
+  int32_t t = whenMode(p, FlightMode::Preview, 0, 10);
+  TEST_ASSERT_TRUE(t > 0);
+  FlightFix late = on(-16100 + 72 * t / 1000 - 600);
+  p.onFix(&late, 1, (uint32_t)t, kP);
+  for (uint32_t ms = (uint32_t)t; ms <= 60000; ms += 50) { p.step(ms, false); TEST_ASSERT(p.mode == FlightMode::Preview); }
+}
+
 // Full of low ones further along: the list still keeps the one that is seen.
 void the_list_keeps_the_seen_one() {
   FlightFix ac[7];
@@ -566,6 +587,8 @@ int main() {
   RUN_TEST(a_seen_aircraft_comes_first);
   RUN_TEST(strip_only_for_one_that_will_be_seen);
   RUN_TEST(strip_skips_the_low_one);
+  RUN_TEST(strip_goes_when_the_next_one_is_far);
+  RUN_TEST(strip_does_not_blink_at_its_start);
   RUN_TEST(the_list_keeps_the_seen_one);
   RUN_TEST(coming_counts_down_to_the_closest_pass);
   RUN_TEST(flight_follows_its_aircraft_off_the_path);
