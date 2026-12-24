@@ -2,6 +2,7 @@
 #include <ESP8266WebServer.h>
 #include <ESP8266WiFi.h>
 #include "host_check.h"
+#include <keep_alive.h>   // src/net/io/<chip>: an upload whose client vanishes is dropped
 // Shared by every write endpoint (/update, PUT /api/screen, POST /api/settings). The server must collect
 // X-SmallTV and Host (collected headers are cleared per request; hostHeader() is not).
 // X-SmallTV: 1 keeps out a cross-site form; Host = the address the client reached keeps out a page
@@ -19,8 +20,6 @@ inline bool hostOk(ESP8266WebServer& s) {
   localName(name);
   return hostIsDevice(s.header("Host").c_str(), s.client().localIP().toString().c_str(), name);
 }
-// An upload whose client vanishes is dropped after 5 + 3 x 2 s; the call differs by chip (screen_api.cpp).
-void keepAlive(WiFiClient& c);
 // Answers 403 {"error":"header"|"host"} and returns true when the request may not write.
 inline bool denyWrite(ESP8266WebServer& s) {
   const char* e = !headerOk(s) ? "header" : !hostOk(s) ? "host" : nullptr;

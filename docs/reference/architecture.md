@@ -26,9 +26,9 @@ do not show when data moves, how a personal copy follows the kit, or what an upd
 %%{init: {"flowchart": {"wrappingWidth": 110, "nodeSpacing": 16, "rankSpacing": 40, "padding": 6, "subGraphTitleMargin": {"top": 4, "bottom": 14}}}}%%
 flowchart TD
   k["kit<br/><small>four subsystems, by the directories git lists</small>"]
-  g1["firmware<br/><small>195 files</small>"]
+  g1["firmware<br/><small>197 files</small>"]
   k --> g1
-  n2["src/<br/><small>45 files · app/, boot/, display/, hal/, net/</small>"]
+  n2["src/<br/><small>47 files · app/, boot/, display/, hal/, net/</small>"]
   g1 --> n2
   n3["boards/<br/><small>16 files · example_generic/, geekmagic_ultra/, juzipi_sdc2/, juzipi_sdpro/</small>"]
   g1 --> n3
@@ -58,7 +58,7 @@ flowchart TD
 %%{init: {"flowchart": {"wrappingWidth": 110, "nodeSpacing": 16, "rankSpacing": 40, "padding": 6, "subGraphTitleMargin": {"top": 4, "bottom": 14}}}}%%
 flowchart TD
   k["firmware<br/><small>src, boards, lib, features</small>"]
-  n1["src/<br/><small>45 files · app/, boot/, display/, hal/, net/</small>"]
+  n1["src/<br/><small>47 files · app/, boot/, display/, hal/, net/</small>"]
   k --> n1
   n2["boards/<br/><small>16 files · example_generic/, geekmagic_ultra/, juzipi_sdc2/, juzipi_sdpro/</small>"]
   k --> n2

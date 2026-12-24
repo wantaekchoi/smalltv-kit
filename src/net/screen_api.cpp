@@ -18,7 +18,7 @@ static bool g_backedUp;  // g_foreign: a full GET /api/stock/fs was sent once (k
 static const char kShared[] = "/smalltv.shared";
 static const char* sharedName() { return sharedFsName(g_backedUp, LittleFS.totalBytes(), LittleFS.usedBytes()); }
 static bool mounted() { return g_mounted; }   // LittleFsOps (below)
-void keepAlive(WiFiClient& c) { keepAlive(c, 5, 2, 3); }
+static void keepAlive(WiFiClient& c) { keepAlive(c, 5, 2, 3); }
 static void feedLoop() { feedLoopWDT(); }   // a whole upload is read in one loop turn, longer than the watchdog's 15 s on a weak Wi-Fi
 
 void fsBackedUp() {
@@ -30,7 +30,7 @@ void fsBackedUp() {
 #else
 static const char* sharedName() { return "stock"; }   // never called: g_foreign is set on ESP32 only
 static bool mounted() { FSInfo i; return LittleFS.info(i); }   // info() is false when not mounted
-void keepAlive(WiFiClient& c) { c.keepAlive(5, 2, 3); }
+static void keepAlive(WiFiClient& c) { c.keepAlive(5, 2, 3); }
 static void feedLoop() {}   // the core does it in every yield()
 #endif
 
