@@ -2,8 +2,6 @@
 
 [English](README.md) · 한국어
 
-하고 싶은 일에서 시작하세요. 나무의 가지마다 한 단계씩 내려갑니다.
-
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 150, "nodeSpacing": 20, "rankSpacing": 36, "padding": 6}}}%%
 flowchart TD

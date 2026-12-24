@@ -2,7 +2,7 @@
 
 English · [한국어](asset-format.ko.md)
 
-The companion (`/companion.stv`) and the picture face component (`/picture.stv`) on LittleFS. The studio
+The companion (`/companion.stv`) and the picture face component (`/picture.stv`) keep these files on LittleFS. The studio
 (`studio/pixel.html`, encoder `studio/asset.js`) does all the work; the device only copies runs
 (`lib/core/src/asset.cpp`, the same code in `studio/renderer.wasm`).
 
@@ -24,14 +24,14 @@ The companion (`/companion.stv`) and the picture face component (`/picture.stv`)
 
 All little-endian. File at most 262,144 B.
 
-- **Frame delta = shared rows.** The encoder stores each distinct row once; a row that did not change since an
-  earlier frame (or repeats anywhere) is only a table entry. Pingpong is baked in as extra frames whose rows are all shared.
-- **No frame buffer.** The renderer reads the palette (≤ 128 B on the stack) and, per sprite row that touches
-  the tile band, one table entry and the runs in 64 B reads, writing straight into `g_tile`. Static RAM: two heads
-  and two open `File`s.
-- **Companion clock.** The companion moves on the 200 ms tick, so its frames change at most 5 times a second;
+- The encoder stores each distinct row once. A row that did not change since an
+  earlier frame (or repeats anywhere) costs only a table entry. Pingpong is baked in as extra frames whose rows are all shared.
+- There is no frame buffer. The renderer reads the palette (≤ 128 B on the stack) and, per sprite row that touches
+  the tile band, one table entry and the runs in 64 B reads, writing straight into `g_tile`. It keeps two heads
+  and two open `File`s in static RAM.
+- The companion moves on the 200 ms tick, so its frames change at most 5 times a second;
   frame k is shown from k·ms.
-- **Checks.** Head ranges, size and crc at boot and on upload (`AssetCheck`); a run with an index past the palette
+- Head ranges, size and crc are checked at boot and on upload (`AssetCheck`). A run with an index past the palette
   or an offset past the file ends that row.
 
 Upload: `curl -H 'X-SmallTV: 1' -F companion=@companion.stv http://DEVICE/api/asset` (or `picture=`);

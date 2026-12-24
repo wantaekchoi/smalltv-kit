@@ -2,7 +2,7 @@
 
 [English](features.md) · 한국어
 
-기능 하나는 디렉터리 `features/<name>/` 하나이고, `platformio.ini`의 `custom_features` 목록으로 빌드에 넣거나 뺍니다. 기기 안의 글(설정 페이지, 화면 표시)은 한국어입니다.
+기능마다 `features/<name>/` 디렉터리가 하나씩 있고, `platformio.ini`의 `custom_features` 목록으로 빌드에 넣거나 뺍니다. 기기 안의 글(설정 페이지, 화면 표시)은 한국어입니다.
 
 | 기능 | 화면 | 무엇 |
 |---|---|---|

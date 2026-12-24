@@ -69,7 +69,7 @@ function list() {
       inp.value = it.size ?? 88;
     } else if (k === 'h12') {   // left out = the system h12 (the preview draws that as 24-hour)
       inp = document.createElement('select');
-      inp.append(new Option('상속', ''), new Option('켬', 'true'), new Option('끔', 'false'));
+      inp.append(new Option('inherit', ''), new Option('on', 'true'), new Option('off', 'false'));
       inp.value = it.h12 === undefined ? '' : String(it.h12);
     } else {
       inp = document.createElement('input');

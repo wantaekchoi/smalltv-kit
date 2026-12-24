@@ -2,13 +2,13 @@
 
 English · [한국어](face.ko.md)
 
-A face is one JSON screen file. It changes without rebuilding the firmware: make it in the studio, upload it, and the device draws it with the components built into its firmware.
+A face is one JSON screen file. You make it in the studio and upload it, and the device draws it with the components built into its firmware, so there is nothing to rebuild.
 
-Two things to know before you start. An animated background that redraws the whole screen costs load that comes from the SPI bus alone ([face budget](../reference/face-budget.ko.md)), and the screen file is at most 2,048 B ([budgets](../reference/budgets.ko.md)).
+The screen file is at most 2,048 B ([budgets](../reference/budgets.ko.md)). An animated background that redraws the whole screen costs load from the SPI bus alone ([face budget](../reference/face-budget.ko.md)).
 
 ## In the VS Code studio
 
-The extension picks the board, builds, uploads, diagnoses, previews and simulates, and has a layout editor, a pixel editor, a feature picker and a data adapter editor ([vscode/README.md](../../vscode/README.md)).
+Use the extension to pick a board, build, upload and run diagnostics. It also has a preview and a simulator, a layout editor, a pixel editor, a feature picker and a data adapter editor ([vscode/README.md](../../vscode/README.md)).
 
 ```sh
 cd vscode && npm ci && npm run compile && npx -y @vscode/vsce@3.2.1 package   # -> smalltv-studio-0.0.1.vsix
@@ -19,7 +19,11 @@ code --install-extension smalltv-studio-0.0.1.vsix
 
 Without VS Code, run `studio/serve.py <device address>` (Python 3 standard library; it builds `studio/renderer.wasm` when missing or older than its sources, which needs `zig`) and open `http://127.0.0.1:8240/` (`--port` to change). It listens on this computer only.
 
-The page starts from [chuva12.json](../screens/chuva12.json) and previews with the device's own renderer: pick the data (rainy day, clear, Wi-Fi lost, time not synced, old forecast) and the time; add, delete and reorder items; drag an item on the preview or type its values; set the background. Every change runs the device's parser: a file the device would refuse shows its error name (`bounds`, `too_many`, `field`, ...), the preview keeps the last good file and the upload button stays off. "Upload to device" sends the file through the server as `PUT /api/screen` with `X-SmallTV: 1` and shows the device's answer. A device that is off or a wrong address answers `502 {"error":"device",...}` within 5 s; the edits stay in the page. The server forwards nothing else, and the device is addressed by its IP (the `Host` check). Reloading the page starts over from `chuva12.json`.
+The page starts from [chuva12.json](../screens/chuva12.json) and previews with the device's own renderer. You can pick the data (rainy day, clear, Wi-Fi lost, time not synced, old forecast) and the time, add, delete and reorder items, drag an item on the preview or type its values, and set the background.
+
+Every change goes through the device's parser. If the device would refuse the file, you see the error name (`bounds`, `too_many`, `field`, ...); the preview keeps the last good file and the upload button stays off.
+
+"Upload to device" sends the file through the server as `PUT /api/screen` with `X-SmallTV: 1` and shows the device's answer. A device that is off or a wrong address answers `502 {"error":"device",...}` within 5 s; the edits stay in the page. The server forwards nothing else, and the device is addressed by its IP (the `Host` check). Reloading the page starts over from `chuva12.json`.
 
 ## The file
 

@@ -2,13 +2,13 @@
 
 English · [한국어](update.ko.md)
 
-A new build goes on over the home Wi-Fi in normal mode: no power cycles, no recovery access point. To go back to an older build or reinstall the same build on an ESP8266 board, use [recovery](recovery.md). The SDC2 has no recovery mode: never power-cycle it for this.
+In normal mode a new build is uploaded over the home Wi-Fi, without power cycles or the recovery access point. To go back to an older build or reinstall the same build on an ESP8266 board, use [recovery](recovery.md). The SDC2 has no recovery mode: never power-cycle it for this.
 
 ## What the device requires
 
 `POST /update` needs `X-SmallTV: 1` and an `X-Manifest` header (the build's seq, size and SHA-256) ([ADR-0010](../adr/0010-one-model-clean-architecture.md)). It and every other write (`POST /api/settings`, `PUT /api/screen`, `POST` and `DELETE /api/asset`, `POST /api/area-pack`, `POST /api/measure`) also need the `Host` header to be the device's IP or its mDNS name `smalltv-xxxx.local` (bare or with `:80`), else 403 `{"error":"host"}`: address the device by one of those two, as `curl http://<ip>/...` does.
 
-**What that is, and is not.** Updates on the home LAN are not authenticated. The device checks integrity only: the SHA-256 in the manifest against the bytes received, which catches a truncated or corrupted upload, not an attacker. Anyone on the same network can flash the device, as with the stock firmware, and the transport is plain HTTP. The image they send need not contain recovery, so three power cycles may not bring the device back; then only serial does. The device stores the home Wi-Fi password, which a flashed image can read and send out. The `Host` check stops a browser page that reached the device through DNS rebinding, not a program on the local network. Keep the device on a trusted network; put guests and other people's devices on a separate Wi-Fi.
+Updates on the home LAN are not authenticated. The device checks integrity only: the SHA-256 in the manifest against the bytes received, which catches a truncated or corrupted upload, not an attacker. Anyone on the same network can flash the device, as with the stock firmware, and the transport is plain HTTP. The image they send need not contain recovery, so three power cycles may not bring the device back; then only serial does. The device stores the home Wi-Fi password, which a flashed image can read and send out. The `Host` check stops a browser page that reached the device through DNS rebinding, not a program on the local network. Keep the device on a trusted network; put guests and other people's devices on a separate Wi-Fi.
 
 The device checks the manifest before it writes anything, takes only a seq larger than its own (`fw_seq` in `/api/diag`), and commits the image only when the bytes received match the manifest's size and hash. Any refusal answers 400, 403 or 500 with `{"error":"<name>"}` and the device keeps running the firmware it had, without a restart; `/api/diag` `upd_last` shows the last result. A connection lost mid-upload, or a power cut during it, commits nothing: the next boot is the old firmware with its settings.
 

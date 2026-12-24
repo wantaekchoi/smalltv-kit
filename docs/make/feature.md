@@ -2,11 +2,11 @@
 
 English · [한국어](feature.ko.md)
 
-A feature is a component or an animated background that is compiled into the firmware. Each one is a directory `features/<name>/`, put in or left out of a build by the `custom_features` list in `platformio.ini`.
+A feature is a component or an animated background compiled into the firmware. Each one has its own directory, `features/<name>/`, and the `custom_features` list in `platformio.ini` decides whether a build includes it.
 
 ## Do the arithmetic first
 
-Before you write code, take the limit rows your feature uses from the [resource table](../reference/budgets.ko.md): what is left of static RAM, the heap a connection takes, the CPU an animation needs. Estimate an animated background's load with the formula in [face budget](../reference/face-budget.ko.md) 「만들기 전에」. If the share left is below 1, change the design.
+Before you write code, look up the limits your feature uses in the [resource table](../reference/budgets.ko.md): how much static RAM is left, how much heap a connection takes, how much CPU an animation needs. Estimate an animated background's load with the formula in [face budget](../reference/face-budget.ko.md) 「만들기 전에」. If the share left is below 1, change the design.
 
 ## The directory
 

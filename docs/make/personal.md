@@ -2,7 +2,7 @@
 
 English · [한국어](personal.ko.md)
 
-Your own features, pictures, home coordinates and keys do not belong in this public repository. Keep them in a private copy of the kit that follows it.
+Keep your own features, pictures, home coordinates and keys out of this public repository. Put them in a private copy that follows the kit.
 
 GitHub cannot make a fork of a public repository private, so do not use the fork button. Clone the kit, add it as `upstream`, and push to a private remote of your own:
 
@@ -12,7 +12,7 @@ git remote add upstream <kit>
 git remote set-url origin <your private remote>
 ```
 
-Your commits add files under `personal/` only and never edit a kit file, so taking the kit's changes never conflicts: `git fetch upstream && git rebase upstream/main`.
+Commit only under `personal/` and leave the kit's files alone. Then `git fetch upstream && git rebase upstream/main` brings in the kit's changes without conflicts.
 
 ## What goes where
 
@@ -37,7 +37,7 @@ my-tv/                       the kit, unchanged
 - A `custom_features` entry with a `/` is a path from the repository root; a plain name is the kit's `features/<name>/` ([make a feature](feature.md)).
 - To change the companion's picture, put `companion_sprite.h` (the shape of `features/companion/sprite_companion.h`, baked with `tools/gen_sprite.py`) in your feature directory and list it after `companion`.
 - Area files and the packs made from them give your place away: keep them in `personal/areas/` and never track a pack ([show what moves nearby](../use/transit.md)). The area tool refuses to write into a tracked directory.
-- A relay plugin (your own receiver, a server on your network) is your code too: [plugins](adapters.ko.md#플러그인).
+- A relay plugin (your own receiver, a server on your network) is your code too, so keep it here ([plugins](adapters.ko.md#플러그인)).
 
 ## Build, check and upload
 
@@ -50,7 +50,7 @@ ENV_NAME=geekmagic_ultra scripts/lan-update.sh <device address>
 SMALLTV_FEATURES="weather, ..., personal/features/<name>" scripts/build_wasm.sh   # the studio's preview with your features
 ```
 
-## Keep the split honest
+## Check for changes outside `personal/`
 
 - `scripts/personal_diff.sh [upstream/main]` lists the files HEAD changes outside `personal/` and exits 1 when there are any. Run it from the private repository's pre-push hook.
 - The kit's `scripts/public_check.sh` fails when `personal/` is tracked. Run it in the kit, not in the private copy.

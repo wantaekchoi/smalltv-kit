@@ -2,7 +2,7 @@
 
 [English](hardware.md) · 한국어
 
-이 문서는 GeekMagic SmallTV-Ultra를 다룹니다. ESP32-C2판 SD PRO는 맨 끝에 따로 있습니다. JUZIPi-tech SD Pro는 핀 하나가 다릅니다(디스플레이 CS가 GPIO15, LOW로 유지): `boards/juzipi_sdpro/board.h`와 [adr/0006-sdpro-flash-layout.md](../adr/0006-sdpro-flash-layout.md)를 보세요. 두 보드를 나란히 본 표: [datasheet.html](datasheet.html).
+GeekMagic SmallTV-Ultra 기준입니다. ESP32-C2판 SD PRO는 맨 끝에 따로 있습니다. JUZIPi-tech SD Pro는 핀 하나가 다르니(디스플레이 CS가 GPIO15, LOW로 유지) `boards/juzipi_sdpro/board.h`와 [adr/0006-sdpro-flash-layout.md](../adr/0006-sdpro-flash-layout.md)를 보세요. 두 보드를 나란히 놓은 표는 [datasheet.html](datasheet.html)에 있습니다.
 
 GeekMagic SmallTV-Ultra에는 공식 회로도가 없습니다. 아래는 모두 커뮤니티 자료와 순정 펌웨어를 읽어 얻은 것입니다. 줄마다 근거의 종류를 적었습니다.
 
@@ -35,15 +35,15 @@ ESP8266(ESP-12F 모듈) [C], 4 MB SPI 플래시 [D: 순정 이미지 헤더에 4
 | - | MISO | 연결 안 됨, 디스플레이를 읽을 수 없음 | [D]. [C] |
 | 4 | 버튼(한 프로젝트가 보고함) | 모름 | [C] 보고 하나, 확인 안 됨 |
 
-CS가 없어서 생기는 일: 비트 흐름이 어긋나면 하드웨어 리셋(RST)으로만 디스플레이를 다시 맞출 수 있습니다. 펌웨어는 패널을 리셋하고 다시 초기화할 수 있어야 합니다.
+CS가 없어서, 비트 흐름이 어긋나면 하드웨어 리셋(RST)으로만 디스플레이를 다시 맞출 수 있습니다. 그래서 펌웨어는 패널을 리셋하고 다시 초기화할 수 있어야 합니다.
 
 ## 부트 스트랩 위험
 
-GPIO0, GPIO2, GPIO15가 부트 모드를 고릅니다 [S: 데이터시트 p.11, TR p.21-22, HW p.16]. UART 다운로드 모드는 (GPIO15, GPIO0, GPIO2) = (0, 0, 1)이고 일반 플래시 부팅은 (0, 1, 1)입니다. GPIO0은 디스플레이 DC 선이기도 합니다. 그래서 소프트 재시작 때 DC를 LOW로 남겨 두는 디스플레이 코드는 칩을 다운로드 모드로 보낼 수 있습니다. 그러면 칩은 있지도 않은 시리얼 프로그래머를 기다리고, 전원을 껐다 켜야만 빠져나옵니다. 소프트 재시작에서 칩이 스트랩 핀을 다시 읽는지는 Espressif 문서에 없습니다(esp8266/Arduino 이슈 1722 참고). 이 펌웨어의 규칙: 부팅하자마자, 그리고 재시작 전이나 크래시 콜백에서 GPIO0과 GPIO2를 HIGH로 둡니다. GPIO15는 절대 구동하지 않습니다.
+GPIO0, GPIO2, GPIO15가 부트 모드를 고릅니다 [S: 데이터시트 p.11, TR p.21-22, HW p.16]. UART 다운로드 모드는 (GPIO15, GPIO0, GPIO2) = (0, 0, 1)이고 일반 플래시 부팅은 (0, 1, 1)입니다. GPIO0은 디스플레이 DC 선이기도 합니다. 그래서 소프트 재시작 때 DC를 LOW로 남겨 두는 디스플레이 코드는 칩을 다운로드 모드로 보낼 수 있습니다. 그러면 칩은 있지도 않은 시리얼 프로그래머를 기다리고, 전원을 껐다 켜야만 빠져나옵니다. 소프트 재시작에서 칩이 스트랩 핀을 다시 읽는지는 Espressif 문서에 없습니다(esp8266/Arduino 이슈 1722 참고). 그래서 이 펌웨어는 부팅하자마자, 그리고 재시작 전이나 크래시 콜백에서 GPIO0과 GPIO2를 HIGH로 둡니다. GPIO15는 절대 구동하지 않습니다.
 
 ## 플래시 지도
 
-kit의 플래시 배치(두 ESP8266 보드, kit의 설정 섹터와 부트 원장 포함)는 [memory-map.ko.md](memory-map.ko.md)에 있습니다. 여기서 중요한 하드웨어 사실은 하나입니다. 0x3FC000부터 0x3FFFFF까지는 RF 보정값과 SDK 매개변수(저장된 와이파이 정보, PHY 모드)입니다. 절대 지우지 마세요.
+kit의 플래시 배치(두 ESP8266 보드, kit의 설정 섹터와 부트 원장 포함)는 [memory-map.ko.md](memory-map.ko.md)에 있습니다. 0x3FC000부터 0x3FFFFF까지는 RF 보정값과 SDK 매개변수(저장된 와이파이 정보, PHY 모드)입니다. 절대 지우지 마세요.
 
 새 앱을 올려도 SDK 영역은 지워지지 않으므로 저장된 와이파이 정보가 남습니다. PHY 모드도 거기 남습니다. 한 번 강제한 모드는 명시적으로 다시 정할 때까지 뒤의 펌웨어에도 적용되니, 늘 명시적으로 정하세요.
 

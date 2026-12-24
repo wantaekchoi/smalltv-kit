@@ -2,8 +2,6 @@
 
 English · [한국어](README.ko.md)
 
-Start from what you want to do. Each branch of the tree goes one level down.
-
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 150, "nodeSpacing": 20, "rankSpacing": 36, "padding": 6}}}%%
 flowchart TD

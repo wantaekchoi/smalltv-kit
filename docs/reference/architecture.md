@@ -2,17 +2,20 @@
 
 English · [한국어](architecture.ko.md)
 
-The kit is four layers. An inner layer never includes or imports an outer one: L1 entities (the model of what moves,
-stops and departures, distance and time), L2 use cases (choosing what is in range, counting down, moving a vehicle
-along its line, the screens' logic), L3 interface adapters (formats: the relay's answer, the area pack, a provider's
-bytes), L4 frameworks and drivers (Arduino and the ESP8266 SDK, the display, the file system, Wi-Fi, the relay's HTTP
-server, the PC tools). `scripts/arch.py` holds the table of which path is which layer and the headers and modules each
-layer may use; `make boundary` fails on a break, with the file and line.
+The kit has four layers. An inner layer never includes or imports an outer one.
 
-Each diagram answers one question, asked just above it, in at most 12 boxes. The module trees, the layers and the dependencies are made by `make archdoc`. The trees come from the directories git lists
-(`SUBSYSTEMS` in `scripts/arch.py`), a box a directory; the layers and dependencies from that table and the code's own `#include` and `import` lines: a box is a part (`PARTS` in `scripts/arch.py`), and
-`make boundary` fails when they differ from the code or a diagram grows past 12 boxes. The last four are drawn by hand:
-they show what those lines cannot (when data moves, how a personal copy follows the kit, and what an update or a power cut does to each chip).
+- L1 entities: the model of what moves, stops and departures, distance and time
+- L2 use cases: choosing what is in range, counting down, moving a vehicle along its line, the screens' logic
+- L3 interface adapters: formats such as the relay's answer, the area pack and a provider's bytes
+- L4 frameworks and drivers: Arduino and the ESP8266 SDK, the display, the file system, Wi-Fi, the relay's HTTP server, the PC tools
+
+A table in `scripts/arch.py` says which layer each path belongs to and which headers and modules each layer may use.
+When code breaks the rule, `make boundary` fails and names the file and line.
+
+`make archdoc` generates the module trees, the layers and the dependencies. The trees come from the directories git lists
+(`SUBSYSTEMS` in `scripts/arch.py`), one box per directory. The layers and dependencies come from the table above and the code's own `#include` and `import` lines, one box per part (`PARTS` in `scripts/arch.py`).
+`make boundary` fails when they differ from the code or a diagram grows past 12 boxes. The last four are drawn by hand, because those lines
+do not show when data moves, how a personal copy follows the kit, or what an update or a power cut does to each chip.
 
 ## Module tree
 
@@ -276,8 +279,8 @@ flowchart TB
 
 ## SDC2 boot and update flow (as observed)
 
-Companion to [ADR-0011](../adr/0011-sdc2-stock-slot-and-fs.md). Every arrow below is something a device did, with the count; nothing is
-inferred. Red boxes are dead ends: no network request or power cycle leaves them, only a serial cable does.
+Companion to [ADR-0011](../adr/0011-sdc2-stock-slot-and-fs.md). The arrows show only what a device actually did, with the count.
+Red boxes are dead ends: no network request or power cycle gets the device out, only a serial cable does.
 
 Where does a power cut, an update or a restart take an SDC2 from each state?
 
@@ -318,7 +321,7 @@ What the chart says before any device step:
 
 Read from the code, not from devices: the boot ledger (`lib/core/src/boot_ledger.cpp`), its use (`src/app_main.cpp`), the update handlers
 (`src/net/lan_update.cpp`, `src/boot/raw_upload.cpp`) and the core's eboot; addresses are in the [memory map](memory-map.ko.md), and
-[recover a device](../use/recovery.md) has the steps for a user. The red boxes are dead ends: only a serial cable leaves them.
+[recover a device](../use/recovery.md) has the steps for a user. Only a serial cable gets a device out of the red boxes.
 
 Where does a power cut, an update or a restart take an ESP8266 board from each state?
 
@@ -350,10 +353,10 @@ What the chart says before any device step:
 - There is **one firmware slot and no way back by itself**. A new image that crashes early ends in recovery mode on its third boot; the
   old image is gone once the copy ran. (The SDC2 has two slots and falls back.)
 - **A bad image that runs longer than 30 s never reaches recovery by itself**: it is marked healthy at 30 s, whatever its Wi-Fi does, and each
-  later crash starts the count again. The way out is by hand: cut the power three times, the second and third time within 30 s of boot
+  later crash starts the count again. To get out, cut the power three times, the second and third time within 30 s of boot
   ([recover a device](../use/recovery.md)).
 - Recovery serves its upload page only after it has drawn the join screen (`src/boot/recovery.cpp`). A display driver that hangs there leaves
   the network up and no page; normal mode starts the same driver before its web server, so it does not help either.
 - Recovery mode is part of the image. One that crashes before it reaches the ledger never gets there: serial only.
 - The only step where a power cut kills the device is the copy, which starts as soon as an update restarts and lasts a few seconds. A cut during the upload costs nothing.
-- Recovery checks the image's header only, no manifest or board: the right file is the user's care.
+- Recovery checks only the image's header, not a manifest or the board, so picking the right file is up to you.

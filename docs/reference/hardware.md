@@ -2,7 +2,7 @@
 
 English · [한국어](hardware.ko.md)
 
-This page is about the GeekMagic SmallTV-Ultra; the ESP32-C2 SD PRO has its own section at the end. The JUZIPi-tech SD Pro differs in one pin (display CS on GPIO15, held LOW): see `boards/juzipi_sdpro/board.h` and [adr/0006-sdpro-flash-layout.md](../adr/0006-sdpro-flash-layout.md). Both boards side by side: [datasheet.html](datasheet.html).
+This page is about the GeekMagic SmallTV-Ultra. The ESP32-C2 SD PRO has its own section at the end. The JUZIPi-tech SD Pro differs in one pin (display CS on GPIO15, held LOW): see `boards/juzipi_sdpro/board.h` and [adr/0006-sdpro-flash-layout.md](../adr/0006-sdpro-flash-layout.md). [datasheet.html](datasheet.html) shows both boards side by side.
 
 There is no official schematic for the GeekMagic SmallTV-Ultra. Everything below comes from community sources and from reading the stock firmware. Every line carries an evidence level:
 
@@ -35,15 +35,15 @@ ESP8266 (ESP-12F module) [C], 4 MB SPI flash [D: stock image header says 4 MB], 
 | - | MISO | Not connected, display cannot be read back | [D]; [C] |
 | 4 | Button (one project reports it) | Unknown | [C] single report, unverified |
 
-Consequence of having no CS: if the bit stream gets out of step, only a hardware reset (RST) resynchronizes the display. Firmware must be able to reset and re-initialize the panel.
+With no CS, only a hardware reset (RST) resynchronizes the display once the bit stream gets out of step. Firmware must be able to reset and re-initialize the panel.
 
 ## Boot strap risk
 
-GPIO0, GPIO2 and GPIO15 select the boot mode [S: datasheet p.11, TR p.21-22, HW p.16]. The UART download mode is (GPIO15, GPIO0, GPIO2) = (0, 0, 1); normal flash boot is (0, 1, 1). GPIO0 is also the display DC line, so display code that leaves DC LOW across a soft restart may put the chip into download mode, where it waits for a serial programmer that does not exist, and the only way out is a power cycle. Whether the chip re-samples the strap pins on a soft restart is not documented by Espressif (see esp8266/Arduino issue 1722). Rule for this firmware: drive GPIO0 and GPIO2 HIGH as the first action at boot and before any restart or in the crash callback. Never drive GPIO15.
+GPIO0, GPIO2 and GPIO15 select the boot mode [S: datasheet p.11, TR p.21-22, HW p.16]. The UART download mode is (GPIO15, GPIO0, GPIO2) = (0, 0, 1); normal flash boot is (0, 1, 1). GPIO0 is also the display DC line, so display code that leaves DC LOW across a soft restart may put the chip into download mode, where it waits for a serial programmer that does not exist, and the only way out is a power cycle. Whether the chip re-samples the strap pins on a soft restart is not documented by Espressif (see esp8266/Arduino issue 1722). So this firmware drives GPIO0 and GPIO2 HIGH as the first action at boot, and before any restart or in the crash callback. Never drive GPIO15.
 
 ## Flash map
 
-The kit's flash layout (both ESP8266 boards, with this kit's settings sectors and boot ledger) is in [memory-map.ko.md](memory-map.ko.md). The one hardware fact that matters here: 0x3FC000 to 0x3FFFFF holds RF calibration data and SDK parameters (saved Wi-Fi credentials, PHY mode). Never erase it.
+The kit's flash layout (both ESP8266 boards, with this kit's settings sectors and boot ledger) is in [memory-map.ko.md](memory-map.ko.md). 0x3FC000 to 0x3FFFFF holds RF calibration data and SDK parameters (saved Wi-Fi credentials, PHY mode). Never erase it.
 
 Uploading a new application does not erase the SDK area, so saved Wi-Fi credentials survive. The PHY mode also persists there: a mode forced once stays in effect for later firmwares until explicitly set again, so set it explicitly.
 
@@ -72,7 +72,7 @@ Not documented anywhere: flash erase endurance, watchdog period, brownout thresh
 ## Device facts relevant to firmware
 
 - Stock firmware identifies itself as SmallTV-Ultra, version family 9.0.x.
-- No serial access is assumed: nobody has attached a programmer to this unit, so plan as if there is none.
+- Assume there is no serial access. Nobody has attached a programmer to this unit.
 - The stock web server has no authentication. Do not put the device on a guest network.
 
 ## SD PRO, ESP32-C2 revision (`juzipi_sdc2`)

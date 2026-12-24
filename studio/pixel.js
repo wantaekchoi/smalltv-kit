@@ -329,7 +329,7 @@ async function importFiles(list) {
     $('ifps').value = Math.max(1, Math.min(50, Math.round(1000 / avg)));
     fit();
     $('imp').hidden = false;
-    msg('set the knobs, then Apply');
+    msg('adjust the settings, then Apply');
   } catch (e) { msg(e.message, true); }
 }
 
