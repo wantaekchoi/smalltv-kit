@@ -65,11 +65,17 @@ bool FlightPlan::seen(int32_t e, int32_t n, int32_t altFt, int32_t tan) {
   return altFt > 0 && up * up >= geoDist2(e, n) * tan * tan;
 }
 
+bool FlightPlan::passSeen(const FlightFix& f) const {
+  const int32_t s = alongTrk(f.e, f.n, f.trk);   // from the fix, not the drawn point: the answer holds until the next one
+  const int16_t dir = path.none ? f.trk : path.hdg;
+  return f.gsKt && seen(f.e - (int32_t)((int64_t)s * sinQ14(dir) / 16384), f.n - (int32_t)((int64_t)s * cosQ14(dir) / 16384), f.altFt);
+}
+
 int32_t FlightPlan::rank(const FlightFix& f, int32_t e, int32_t n) const {
   const int32_t s = alongTrk(e, n, f.trk);
   if (s < -kFarM) return kNever;
-  if (seen(e, n, f.altFt)) return s + 2 * kFarM;
-  return s < 0 ? s : kNever;
+  if (seen(e, n, f.altFt)) return s + 4 * kFarM;
+  return s >= 0 ? kNever : passSeen(f) ? s + 2 * kFarM : s;
 }
 
 int32_t FlightPlan::along(int32_t e, int32_t n) const { return alongTrk(e, n, t.trk); }
@@ -208,8 +214,8 @@ void FlightPlan::collect(const FlightFix* ac, uint8_t n, uint32_t nowMs, const F
   }
 }
 
-// The candidate with the highest rank() becomes the target; one that is held gives way only to a seen one, and waits in
-// its place. Stale ones and those never to be seen are dropped.
+// The candidate with the highest rank() becomes the target; one that is held gives way only to a higher tier, and
+// waits in its place. Stale ones and those never to be seen are dropped.
 void FlightPlan::promote(uint32_t nowMs) {
   int8_t best = -1;
   int32_t bestR = kNever;
@@ -226,7 +232,12 @@ void FlightPlan::promote(uint32_t nowMs) {
     w++;
   }
   candN = w;
-  if (best < 0 || (has && bestR < 0)) return;
+  if (best < 0) return;
+  if (has) {
+    int32_t e, n;
+    pos(nowMs, &e, &n);
+    if (tier(bestR) <= tier(rank(t, e, n))) return;
+  }
   const bool swap = has;
   const Cand was = {t, fixMs, rxMs};
   take(cand[best].f, cand[best].fixMs, cand[best].rxMs, nowMs);
@@ -258,11 +269,12 @@ bool FlightPlan::step(uint32_t nowMs, bool night) {
       if (has && (!valid || (s >= 0 && !see))) { has = false; return false; }
       if (night || !valid || nowMs - clockSinceMs < kCooldownMs) return false;
       if (see) { mode = FlightMode::Flight; sinceMs = nowMs; return true; }
-      if (s >= -kPreviewM) { mode = FlightMode::Preview; return true; }
+      if (s >= -kPreviewM && passSeen(t)) { mode = FlightMode::Preview; return true; }
       return false;
     case FlightMode::Preview:
       if (night || !valid || (s >= 0 && !see)) { mode = FlightMode::Clock; has = false; return true; }
       if (see) { mode = FlightMode::Flight; sinceMs = nowMs; return true; }
+      if (!passSeen(t)) { mode = FlightMode::Clock; return true; }   // came down: still on the board
       return false;
     case FlightMode::Flight:
       // Off the screen: one followed off the path (track()) can climb and be seen far off the map. On the path (at most

@@ -31,7 +31,8 @@ enum class FlightMode : uint8_t { Clock, Preview, Flight };
 struct FlightPlan {
   // Calibration knobs, chosen from a recording of real approaches; candidates for Settings fields.
   // On the path: within kHalfWidthM of the line, at or below kAltMaxFt, track within kTrkTolDeg of hdg.
-  // Along the path (s, metres past the abeam point): Preview from -kPreviewM. Flight while it is high enough above
+  // Along the path (s, metres past the abeam point): Preview from -kPreviewM for one
+  // that will be that high at its closest pass (passSeen). Flight while it is high enough above
   // the horizon to be worth looking up for (kInTan). Past abeam and not seen it only gets lower: dropped, never taken.
   static constexpr int32_t kNoPathCrossM = 3000;   // pathless: closest pass to home
   static constexpr int32_t kHalfWidthM = 1500, kAltMaxFt = 5000, kTrkTolDeg = 25;
@@ -83,8 +84,8 @@ struct FlightPlan {
   void onFix(const FlightFix* ac, uint8_t n, uint32_t nowMs, const FlightPath& p, uint32_t ageMs = 0);
   // Every frame. night: inside the night hours (settingsBacklight). Returns true when mode changed.
   // Clock -> Preview | Flight (not at night, kCooldownMs after the last Flight)
-  // Preview -> Flight (seen) | Clock (past abeam and not seen, lost, stale, night)
-  // In both, a candidate that is seen replaces a target that is not.
+  // Preview -> Flight (seen) | Clock (past abeam and not seen, lost, stale, night; no longer to be seen: target kept)
+  // In both, a candidate of a higher tier() replaces the target.
   // Flight -> Clock (night at once; once kMinShowMs is up: under kOutTan, drawn off the screen
   //   (onScreen), lost or stale); drops the target. Lost: a fresh poll without it (landed, or out of the relay's
   //   rows). Stale: no fix arrived for kStaleMs, so a target whose data stopped is not dead-reckoned on the screen
@@ -111,10 +112,14 @@ struct FlightPlan {
   void track(const FlightFix* ac, uint8_t n, uint32_t nowMs, const FlightPath& p, uint32_t ageMs);
   void collect(const FlightFix* ac, uint8_t n, uint32_t nowMs, const FlightPath& p, uint32_t ageMs);
   void promote(uint32_t nowMs);
-  // Which aircraft first: the seen ones (> 0), then those still coming (< 0), each the furthest along first.
+  // f will be seen at its closest pass: abeam home, at the altitude it has now. False without a speed.
+  bool passSeen(const FlightFix& f) const;
+  // Which aircraft first: the seen ones (tier 2), those that will be (1), the others still coming (0); in each the
+  // furthest along first: the metres past abeam + tier * 2 * kFarM.
   // kNever: further back than kFarM, or past abeam and not seen.
   static constexpr int32_t kNever = INT32_MIN;
   int32_t rank(const FlightFix& f, int32_t e, int32_t n) const;
+  static int32_t tier(int32_t rank) { return rank < -kFarM ? -1 : (rank + kFarM) / (2 * kFarM); }
 
   FlightPath path{};   // copied by onFix; along() uses it
 };

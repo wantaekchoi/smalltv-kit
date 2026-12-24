@@ -16,6 +16,7 @@ static FlightFix on(int32_t s, uint32_t id = 0x71aa64, int32_t alt = 2000, int16
   return f;
 }
 static FlightFix still(int32_t s, uint32_t id = 0x71aa64, int32_t alt = 2000) { FlightFix f = on(s, id, alt); f.gsKt = 0; return f; }
+static FlightFix slow(int32_t s, uint32_t id = 0x71aa64, int32_t alt = 2000) { FlightFix f = on(s, id, alt); f.gsKt = 1; return f; }   // 0.5 m/s
 // 2,000 ft = 609.6 m on that line, 2 km east of home: 6 deg up at 5,805 m = s of 5,450 m either way; 5 deg at 6,715 m.
 static constexpr int32_t kInM = 5450, kOutM = 6715;
 
@@ -153,9 +154,10 @@ void on_path_rules() {
 
 void preview_then_flight_at_boundaries() {
   FP p; p.step(0, false);
-  TEST_ASSERT_FALSE(poll(p, still(-FP::kPreviewM - 1), 1000)); TEST_ASSERT(p.mode == FlightMode::Clock);   // held, not shown yet
-  TEST_ASSERT_TRUE(settle(p, still(-FP::kPreviewM), 2000));    TEST_ASSERT(p.mode == FlightMode::Preview);   // the held one, moved up by a metre
-  TEST_ASSERT_FALSE(settle(p, still(-kInM - 1), 10000)); TEST_ASSERT(p.mode == FlightMode::Preview);
+  TEST_ASSERT_FALSE(poll(p, slow(-FP::kPreviewM - 1), 1000)); TEST_ASSERT(p.mode == FlightMode::Clock);   // held, not shown yet
+  TEST_ASSERT_TRUE(settle(p, slow(-FP::kPreviewM), 2000));    TEST_ASSERT(p.mode == FlightMode::Preview);   // the held one, moved up by a metre
+  FP q; q.step(0, false);
+  TEST_ASSERT_TRUE(poll(q, slow(-kInM - 1), 10000)); TEST_ASSERT(q.mode == FlightMode::Preview);
   TEST_ASSERT_TRUE(settle(p, still(-kInM), 20000));      TEST_ASSERT(p.mode == FlightMode::Flight);
 }
 
@@ -228,8 +230,8 @@ void flight_lasts_while_seen() {
 // The last altitude counts: the same place, higher up, is seen.
 void altitude_decides() {
   FP p; p.step(0, false);
-  TEST_ASSERT_TRUE(poll(p, still(-10000, 1, 3000), 0)); TEST_ASSERT(p.mode == FlightMode::Preview);   // 5.1 deg
-  TEST_ASSERT_TRUE(poll(p, still(-10000, 1, 4000), 60000)); TEST_ASSERT(p.mode == FlightMode::Flight);   // 6.8 deg
+  TEST_ASSERT_TRUE(poll(p, slow(-10000, 1, 3000), 0)); TEST_ASSERT(p.mode == FlightMode::Preview);   // 5.1 deg
+  TEST_ASSERT_TRUE(poll(p, slow(-10000, 1, 4000), 60000)); TEST_ASSERT(p.mode == FlightMode::Flight);   // 6.8 deg
 }
 
 // An aircraft too low to be seen never keeps one that is seen off the screen: in one poll, or held since an earlier one.
@@ -238,16 +240,47 @@ void a_seen_aircraft_comes_first() {
   FP p; p.step(0, false); p.onFix(two, 2, 0, kP);
   TEST_ASSERT_TRUE(p.step(0, false)); TEST_ASSERT(p.mode == FlightMode::Flight); TEST_ASSERT_EQUAL_UINT32(2, p.t.id);
   FP q; q.step(0, false); poll(q, two[0], 0);
-  TEST_ASSERT(q.mode == FlightMode::Preview); TEST_ASSERT_EQUAL_UINT32(1, q.t.id);
+  TEST_ASSERT(q.mode == FlightMode::Clock); TEST_ASSERT_EQUAL_UINT32(1, q.t.id);
   q.onFix(two, 2, 60000, kP);
   TEST_ASSERT_TRUE(q.step(60000, false)); TEST_ASSERT(q.mode == FlightMode::Flight); TEST_ASSERT_EQUAL_UINT32(2, q.t.id);
   TEST_ASSERT_EQUAL_UINT8(1, q.candN); TEST_ASSERT_EQUAL_UINT32(1, q.cand[0].f.id);   // the other one waits
   // Without a poll: 2 flies into view while 1 is held.
-  FlightFix far[2] = {two[0], on(-12000, 2)};
+  FlightFix far[2] = {slow(-2500, 1, 1000), on(-12000, 2)};                     // 1 will be seen too, much later
   FP r; r.step(0, false); r.onFix(far, 2, 0, kP); r.step(0, false);
   TEST_ASSERT_EQUAL_UINT32(1, r.t.id);
   TEST_ASSERT_INT32_WITHIN(2000, 91000, whenMode(r, FlightMode::Flight, 0, 200));   // (12000 - 5450) / 72.02
   TEST_ASSERT_EQUAL_UINT32(2, r.t.id);
+}
+
+// The strip is only for one that will be worth looking up for at its closest pass (2 km east of home on this line, at
+// the altitude it has now: 6 deg from 689 ft). A lower one is still counted down for the board.
+void strip_only_for_one_that_will_be_seen() {
+  FP lo; lo.step(0, false); poll(lo, on(-10000, 1, 500), 0);                    // 4.4 deg at best
+  TEST_ASSERT(lo.mode == FlightMode::Clock);
+  int32_t s = 0;
+  TEST_ASSERT_NOT_NULL(lo.coming(0, 0, &s)); TEST_ASSERT_INT32_WITHIN(1, 138, s);
+  TEST_ASSERT_EQUAL_INT32(-1, whenMode(lo, FlightMode::Preview, 0, 200));
+  TEST_ASSERT_FALSE(lo.has);                                                    // past: dropped
+  FP hi; hi.step(0, false); TEST_ASSERT_TRUE(poll(hi, on(-10000, 1, 2000), 0));
+  TEST_ASSERT(hi.mode == FlightMode::Preview);
+  TEST_ASSERT_TRUE(whenMode(hi, FlightMode::Flight, 0, 200) > 0);
+  FP a, b; a.step(0, false); b.step(0, false);
+  poll(a, on(-10000, 1, 688), 0); TEST_ASSERT(a.mode == FlightMode::Clock);
+  poll(b, on(-10000, 1, 689), 0); TEST_ASSERT(b.mode == FlightMode::Preview);
+  FP still0; still0.step(0, false); poll(still0, still(-10000), 0);              // no speed: nothing to predict
+  TEST_ASSERT(still0.mode == FlightMode::Clock);
+}
+
+// A low one ahead does not keep the strip from one behind it, and one that comes down too low loses the strip only.
+void strip_skips_the_low_one() {
+  FlightFix two[2] = {on(-5000, 1, 500), on(-12000, 2)};
+  FP p; p.step(0, false); p.onFix(two, 2, 0, kP); p.step(0, false);
+  TEST_ASSERT(p.mode == FlightMode::Preview); TEST_ASSERT_EQUAL_UINT32(2, p.t.id);
+  FP q; q.step(0, false); poll(q, two[0], 0); q.onFix(two, 2, 1000, kP); q.step(1000, false);   // 1 was held already
+  TEST_ASSERT(q.mode == FlightMode::Preview); TEST_ASSERT_EQUAL_UINT32(2, q.t.id);
+  FP r; r.step(0, false); poll(r, slow(-10000), 0); TEST_ASSERT(r.mode == FlightMode::Preview);
+  TEST_ASSERT_TRUE(poll(r, slow(-9900, 0x71aa64, 500), 60000)); TEST_ASSERT(r.mode == FlightMode::Clock);
+  int32_t s; TEST_ASSERT_NOT_NULL(r.coming(0, 60000, &s));
 }
 
 // Full of low ones further along: the list still keeps the one that is seen.
@@ -299,16 +332,14 @@ void flight_leaves_when_off_the_map() {
   TEST_ASSERT_TRUE(settle(p, up, 60000)); TEST_ASSERT(p.mode == FlightMode::Clock);
 }
 
-// A line far from home: aircraft on it are never seen, so the strip goes at abeam and Flight never comes.
+// A line far from home: aircraft on it are never seen, so neither the strip nor Flight comes.
 void far_line_never_takes_the_screen() {
   const FlightPath far = {FP::kViewEM + 2000, 0, 0};
   FP p; p.step(0, false);
   FlightFix f = on(-6000); f.e = far.e;
   p.onFix(&f, 1, 0, far); p.step(0, false);
-  TEST_ASSERT(p.mode == FlightMode::Preview);
-  int32_t t = whenMode(p, FlightMode::Clock, 0, 200);
-  TEST_ASSERT_INT32_WITHIN(2000, 83000, t);                                      // 6000 / 72.02
-  TEST_ASSERT_EQUAL_INT32(-1, whenMode(p, FlightMode::Flight, (uint32_t)t, 200));
+  TEST_ASSERT_TRUE(p.has);
+  for (uint32_t t = 0; t <= 200000; t += 1000) { p.step(t, false); TEST_ASSERT(p.mode == FlightMode::Clock); }
 }
 
 void flight_holds_min_show_then_leaves() {
@@ -340,9 +371,9 @@ void stale_after_missed_polls() {
 }
 
 void preview_lost_goes_back_to_clock() {
-  FP p; p.step(0, false); poll(p, still(-10000), 0);
+  FP p; p.step(0, false); poll(p, slow(-10000), 0);
   TEST_ASSERT(p.mode == FlightMode::Preview);
-  FlightFix up = still(-9000); up.altFt = FP::kAltMaxFt + 500;                    // climbed off the path (go-around)
+  FlightFix up = slow(-9000); up.altFt = FP::kAltMaxFt + 500;                    // climbed off the path (go-around)
   TEST_ASSERT_TRUE(poll(p, up, 60000)); TEST_ASSERT(p.mode == FlightMode::Clock); TEST_ASSERT_FALSE(p.has);
 }
 
@@ -486,7 +517,7 @@ void trail_every_5s_capped() {
 // kNoPathCrossM of passing over home, coming closer: same rules along its track.
 static const FlightPath kNone = {0, 0, 0, true};
 static FlightFix toward(int32_t e, int32_t n, int16_t trk, int32_t alt = 2000) {
-  FlightFix f = {}; f.id = 7; strcpy(f.call, "ABC1"); f.e = e; f.n = n; f.altFt = alt; f.gsKt = 0; f.trk = trk;
+  FlightFix f = {}; f.id = 7; strcpy(f.call, "ABC1"); f.e = e; f.n = n; f.altFt = alt; f.gsKt = 1; f.trk = trk;
   return f;
 }
 static void pollNone(FP& p, const FlightFix& f, uint32_t now) { p.onFix(&f, 1, now, kNone); p.step(now, false); p.step(now + FP::kBlendMs, false); }
@@ -533,6 +564,8 @@ int main() {
   RUN_TEST(flight_lasts_while_seen);
   RUN_TEST(altitude_decides);
   RUN_TEST(a_seen_aircraft_comes_first);
+  RUN_TEST(strip_only_for_one_that_will_be_seen);
+  RUN_TEST(strip_skips_the_low_one);
   RUN_TEST(the_list_keeps_the_seen_one);
   RUN_TEST(coming_counts_down_to_the_closest_pass);
   RUN_TEST(flight_follows_its_aircraft_off_the_path);
