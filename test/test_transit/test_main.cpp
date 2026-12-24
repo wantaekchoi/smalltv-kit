@@ -384,6 +384,78 @@ static void six_board_stops() {
   leave();
 }
 
+// The board's aircraft rows: the takeover's aircraft (the state's plan), at most two, in their place by the time left
+// among the departures, gone once past; nothing without one. The line runs north, 2 km east of the origin.
+static void aircraft_on_the_board() {
+  loadPack();
+  char b[400];
+  int n = snprintf(b, sizeof b, "{\"v\":%u,\"age\":0,\"next\":300,\"src\":\"TEST\",\"dep\":[[0,0,0,120,0,1],[0,0,0,600,0,1],[0,0,0,900,0,1]]}", g_head.v);
+  Screen bd = face("board");
+  FlightPlan p;   // before enter(): the block points at it until leave()
+  const FlightPath line = {2000, 0, 0};
+  const Rect name = {6, 22, 14, 24}, row1 = {6, 46, 14, 24}, row2 = {6, 70, 14, 24}, row3 = {6, 94, 14, 24}, row4 = {6, 118, 14, 24};
+  for (uint8_t th = 0; th < 2; th++) {
+    uiTheme(th ? kThemeLight : kThemeDark);
+    TransitState& s = *enter(bd);
+    BundleOut o{};
+    TEST_ASSERT_EQUAL_INT(3, bundleParse(b, (uint32_t)n, g_head.v, 0, &s, nullptr, 0, &o));
+    const uint16_t c = th ? s.route[0].light : s.route[0].dark, air = flightAltColor(3000, th);
+    auto rows4 = [&](bool a, bool d, bool e, bool f) {   // which rows are aircraft
+      const bool want[4] = {a, d, e, f};
+      const Rect at[4] = {row1, row2, row3, row4};
+      for (int i = 0; i < 4; i++) {
+        TEST_ASSERT_EQUAL_INT(want[i], count(air, at[i]) > 10);
+        if (want[i]) TEST_ASSERT_EQUAL_UINT32(0, count(c, {6, at[i].y, 4, 24}));
+      }
+      TEST_ASSERT_EQUAL_UINT32(0, count(air, name));
+    };
+    draw(bd, frameAt(1000));
+    rows4(false, false, false, false);              // no plan (the studio)
+    s.plan = &p;
+    p = FlightPlan();
+    draw(bd, frameAt(1000));
+    rows4(false, false, false, false);              // no aircraft
+    TEST_ASSERT_TRUE(count(c, {6, 94, 4, 24}) > 0);   // the third departure
+    FlightFix f[3] = {};
+    for (int i = 0; i < 3; i++) {
+      f[i].id = 1 + i; f[i].altFt = 3000; f[i].gsKt = 140; f[i].e = 2000; f[i].n = -12000 - 8000 * i;   // 166, 277, 388 s
+      snprintf(f[i].call, sizeof f[i].call, i ? "XUM259%d" : "JNA10%d", i);
+    }
+    strcpy(f[0].route, "RJCC-ROAH");
+    p.onFix(f, 3, 0, line);
+    draw(bd, frameAt(1000));
+    ppm(th ? "board_air_light" : "board_air_dark");
+    TEST_ASSERT_TRUE(count(th ? uiLightOf(kUiFg) : kUiFg, {44, 70, 24, 24}) > 10);   // the number, in the theme's ink
+    rows4(false, true, true, false);                // 2 min, the two aircraft, 10 min; the third aircraft is left out
+    TEST_ASSERT_TRUE(count(c, {6, 118, 4, 24}) > 0);
+    draw(bd, frameAt(200000));                      // the first is past, the first departure gone: 1 min and 3 min
+    rows4(true, true, false, false);
+  }
+  uiTheme(kThemeNone);
+  leave();
+}
+
+// The board's answer carries no aircraft: a good board poll is followed at once by one for them, then by the board's
+// own wait. Without aircraft in the area, after a failure or on another view nothing changes.
+static void board_polls_ask_for_aircraft_too() {
+  uint16_t rest = 0;
+  TEST_ASSERT_EQUAL_UINT8(kViewBoard, transitWants(kViewBoard, true, rest));
+  TEST_ASSERT_EQUAL_UINT32(1, transitNextMs(kViewBoard, kViewBoard, true, true, 90, &rest));
+  TEST_ASSERT_EQUAL_UINT8(kViewAir, transitWants(kViewBoard, true, rest));
+  uint16_t r2 = rest;
+  TEST_ASSERT_EQUAL_UINT32(90000, transitNextMs(kViewAir, kViewBoard, true, true, 15, &rest));   // the board's wait, not 15 s
+  TEST_ASSERT_EQUAL_UINT8(kViewBoard, transitWants(kViewBoard, true, rest));
+  TEST_ASSERT_EQUAL_UINT32(90000, transitNextMs(kViewAir, kViewBoard, true, false, 0, &r2));     // no aircraft answer: no hurry
+  TEST_ASSERT_EQUAL_UINT32(90000, transitNextMs(kViewBoard, kViewBoard, false, true, 90, &rest));   // no aircraft here (or night)
+  TEST_ASSERT_EQUAL_UINT8(kViewBoard, transitWants(kViewBoard, false, rest));
+  TEST_ASSERT_EQUAL_UINT32(kNextDefaultS * 1000u, transitNextMs(kViewBoard, kViewBoard, true, false, 0, &rest));
+  TEST_ASSERT_EQUAL_UINT8(kViewBoard, transitWants(kViewBoard, true, rest));
+  TEST_ASSERT_EQUAL_UINT32(1, transitNextMs(kViewAir, kViewBoard, true, true, 60, &rest));       // the takeover's poll as the board came up
+  TEST_ASSERT_EQUAL_UINT8(kViewMap, transitWants(kViewMap, true, 90));
+  TEST_ASSERT_EQUAL_UINT8(kViewAir, transitWants(kViewNone, true, 0));
+  TEST_ASSERT_EQUAL_UINT8(kViewNone, transitWants(kViewNone, false, 0));
+}
+
 // A poll that ends after the face turned: its rows stay out of the other view, which asks for its own at once, after a
 // failure as after a good answer.
 static void poll_end_by_view() {
@@ -437,6 +509,8 @@ int main() {
   RUN_TEST(aircraft_on_the_map);
   RUN_TEST(both_views_are_faces);
   RUN_TEST(six_board_stops);
+  RUN_TEST(aircraft_on_the_board);
+  RUN_TEST(board_polls_ask_for_aircraft_too);
   RUN_TEST(poll_end_by_view);
   RUN_TEST(failing_polls_across_turns);
   return UNITY_END();

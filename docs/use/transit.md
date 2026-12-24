@@ -4,6 +4,10 @@ English · [한국어](transit.ko.md)
 
 The `transit` feature shows the subway, trains, trams, buses, ferries and aircraft around one place: a map with the vehicles moving on it (`transit_map`), a departure board counted down on the device (`board`), and the aircraft takeover that replaces any face while one passes overhead. The device holds the place's map in an **area pack**; the relay answers with what moves there ([bundle format](../reference/relay-api.ko.md)).
 
+The takeover comes up only while an aircraft is worth looking up for: from 6 degrees above the horizon as seen from the place, until it is under 5 degrees, for at least 30 seconds and never at night. It counts aircraft at or below 5,000 ft that fly along the approach line (without a line: on their way past the place), with the altitude of the last answer. From 16 km before the closest pass, a strip with the callsign lies over the face; it goes when the takeover starts, or at the closest pass when the aircraft stays too low to see.
+
+The board lists up to 2 of the same aircraft among the departures, in order of time: the flight number, the route when the relay knows it, and the time left to the closest pass. Without an aircraft there is no row. While the board is shown, the device asks the relay for aircraft right after each answer for the board.
+
 You need a relay on the home network ([run the relay](relay.ko.md)), a build with `RELAY_HOST` and `RELAY_TOKEN` ([build](../start/build.md)) and an area. The steps below make the area. The area tool runs with [uv](https://docs.astral.sh/uv/) (it fetches `osmium` and `pillow` for the run) and needs the network once, for the font.
 
 ## 1. Write the area file

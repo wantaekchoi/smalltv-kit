@@ -11,6 +11,7 @@ const uint16_t kPal[2][4] PROGMEM = {{0x0000, 0x1189, 0x39E8, 0x6BB0}, {0xEF5C, 
 constexpr int16_t kBandH = 20, kTop = kBandH, kW = 240, kH = 190, kCx = 120, kCy = kTop + kH / 2;
 constexpr int16_t kX0 = kMapW / 2 - kCx, kY0 = kMapH / 2 - kH / 2;   // the map pixel under the window's top-left
 constexpr int16_t kBandX = 6, kDotR = 4, kRowH = 24;
+constexpr uint8_t kBoardAir = 2;     // the board: at most this many aircraft rows
 constexpr uint32_t kPageMs = 5000;   // the board: one stop a page while it has two or more
 static_assert(kBoardMax * kPageMs <= 30000, "the rotation's shortest turn (face_rotate.h kRotate30s) shows every page");
 // An aircraft on the map: the takeover's icon at 11 px with a 2 px outline, a tick 4 px ahead of its nose; drawn only
@@ -249,6 +250,19 @@ void left(int32_t sec, char* out) {
   P(sec >= 60 ? kMinTxt : kSecTxt, out + k, 8);
 }
 
+// An aircraft's row on the board: a small icon, the flight number, the route when known, the time to its closest pass.
+void airRow(const FlightFix& f, int32_t sec, int16_t y, bool light, Rect area, uint16_t* buf) {
+  const int16_t ty = (int16_t)(y + (kRowH - kText16.h) / 2);
+  flightIcon(kBandX + kAirPx / 2, y + kRowH / 2, 45, kAirPx, flightAltColor(f.altFt, light), area, buf);
+  const int16_t x = flightCall(f.call, kBandX + kAirPx + 5, ty, role(light, kUiFg), area, buf);
+  flightRoute(f.route, (int16_t)(x + 8), ty, role(light, kUiMuted), area, buf);
+  char t[16];
+  left(sec, t);
+  const int16_t tx = (int16_t)(kScreenW - kBandX - textWidth(kText16, t));
+  fillRect(area, buf, clipRect(area, {(int16_t)(tx - 6), y, (int16_t)(kScreenW - tx + 6), kRowH}), role(light, kUiBg));   // over a long route
+  drawText(kText16, tx, ty, t, role(light, kUiFg), area, buf);
+}
+
 void boardDraw(const Item&, const Frame& f, uint16_t, Rect area, uint16_t* buf) {
   const bool light = uiThemeLight(f);
   GenHead* h = transitBlock();
@@ -268,11 +282,30 @@ void boardDraw(const Item&, const Frame& f, uint16_t, Rect area, uint16_t* buf) 
     if (meets(row, area)) drawLabel(*s, s->board[page], kBandX, (int16_t)(y + (kRowH - kLabelH) / 2), fg, row, area, buf);
     y = (int16_t)(y + kRowH);
   }
-  for (uint8_t i = 0; i < s->nDep && y + kRowH <= bottom; i++) {
+  const FlightFix* air[kBoardAir];   // the soonest of the takeover's aircraft
+  int32_t airS[kBoardAir];
+  uint8_t nAir = 0, a = 0;
+  for (uint8_t i = 0; s->plan && i <= FlightPlan::kCandN; i++) {
+    int32_t sec;
+    const FlightFix* fx = s->plan->coming(i, now, &sec);
+    uint8_t k = nAir;
+    while (fx && k > 0 && airS[k - 1] > sec) k--;
+    if (!fx || k >= kBoardAir) continue;
+    if (nAir < kBoardAir) nAir++;
+    for (uint8_t j = nAir - 1; j > k; j--) { air[j] = air[j - 1]; airS[j] = airS[j - 1]; }
+    air[k] = fx; airS[k] = sec;
+  }
+  auto airUntil = [&](int32_t sec) {   // the aircraft rows due before sec
+    for (; a < nAir && airS[a] < sec && y + kRowH <= bottom; a++, y = (int16_t)(y + kRowH))
+      if (meets({0, y, kScreenW, kRowH}, area)) airRow(*air[a], airS[a], y, light, area, buf);
+  };
+  for (uint8_t i = 0; i < s->nDep; i++) {
     const Departure& d = s->dep[i];
     if (page != 0xFF && d.stop != page) continue;
     int32_t sec = transitLeftS(*s, d, now);
     if (sec < -30) continue;   // gone: the next bundle drops it
+    airUntil(sec);
+    if (y + kRowH > bottom) break;
     Rect row = {0, y, kScreenW, kRowH};
     if (meets(row, area)) {
       const uint16_t c = routeColor(*s, d.route, light), ink = d.flags & kFlagCancel ? muted : fg;
@@ -293,10 +326,11 @@ void boardDraw(const Item&, const Frame& f, uint16_t, Rect area, uint16_t* buf) 
     }
     y = (int16_t)(y + kRowH);
   }
+  airUntil(INT32_MAX);
 }
 
 Rect fullBox(const Item&) { return {0, 0, kScreenW, kSafeH}; }
-// The map once a second while a vehicle is on it, the board once a second while a departure is; the top band when
+// The map once a second while a vehicle is on it, the board once a second (rows come and go); the top band when
 // the minute turns; the bottom band when Wi-Fi comes or goes or the data's age crosses a minute. A poll redraws all.
 uint8_t dirty(const Item&, uint16_t, const Frame& prev, const Frame& cur, Rect* out, Rect* span) {
   GenHead* h = transitBlock();
@@ -305,7 +339,7 @@ uint8_t dirty(const Item&, uint16_t, const Frame& prev, const Frame& cur, Rect* 
   Rect cov = {0, 0, 0, 0};
   auto add = [&](Rect r) { out[n++] = r; cov = cover(cov, r); };
   if (prev.timeValid != cur.timeValid || prev.hh != cur.hh || prev.mm != cur.mm) add({0, 0, kScreenW, kBandH});
-  if (s && (s->nVeh || s->nDep || s->nBoard > 1) && prev.ms / 1000 != cur.ms / 1000) add(mapRect());
+  if (s && (s->nVeh || s->nDep || s->nBoard > 1 || transitView() == kViewBoard) && prev.ms / 1000 != cur.ms / 1000) add(mapRect());
   if (prev.wifiLost != cur.wifiLost || ageMin(s, prev.ms) != ageMin(s, cur.ms))
     add({0, kTop + kH, kScreenW, (int16_t)(kSafeH - kTop - kH)});
   *span = cov;

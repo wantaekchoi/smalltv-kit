@@ -32,6 +32,7 @@ Up* g_up;                // an upload under way
 uint16_t g_oks, g_fails;
 int16_t g_code;          // HTTP code of the last failed poll (negative: transport), 0 none
 uint16_t g_ageS;
+uint16_t g_restS;        // transitNextMs: the board's wait while its aircraft are asked for
 uint32_t g_drawnMs, g_bandKey, g_drawMs;
 
 template <size_t N> const char* path(const char (&p)[N], char* b) { strcpy_P(b, p); return b; }
@@ -95,12 +96,13 @@ void load(GenHead* h) {
   g_labelsOff = packTablesOff() + packTablesB(ph);
   s.rows = rows;
   s.label = label;
+  s.plan = &g_fp;
 }
 
 // Every loop: a new face block is loaded; night and backlight hold the takeover.
 void tick() {
   GenHead* h = transitBlock();
-  if (h && h->ready != kTransitReady) { load(h); g_slot.waitMs = 0; core::invalidate(); }
+  if (h && h->ready != kTransitReady) { load(h); g_restS = 0; g_slot.waitMs = 0; core::invalidate(); }
   static time_t lastT = -1;
   time_t t = time(nullptr);
   if (t == lastT) return;
@@ -115,12 +117,8 @@ void tick() {
   g_block = block;
 }
 
-// What to ask: the view on the face, else aircraft for the takeover when the area has them, else nothing.
-uint8_t want() {
-  uint8_t v = transitView();
-  if (v != kViewNone) return v;
-  return g_flags & kPackAir && !g_block ? kViewAir : kViewNone;
-}
+bool air() { return g_flags & kPackAir && !g_block; }   // the area has aircraft and the takeover may show them
+uint32_t next(bool ok, uint32_t nextS) { return transitNextMs(g_view, transitView(), air(), ok, nextS, &g_restS); }
 void query(char* out, size_t cap) {
   char vw[8];
   strcpy_P(vw, g_view == kViewMap ? PSTR("map") : g_view == kViewBoard ? PSTR("board") : PSTR("air"));
@@ -129,7 +127,7 @@ void query(char* out, size_t cap) {
 
 uint32_t poll() {
   if (!g_asking) {
-    g_view = want();
+    g_view = transitWants(transitView(), air(), g_restS);
     if (!TRANSIT_TOKEN[0] || !g_v || g_view == kViewNone) return kIdleMs;
     core::httpStart(TRANSIT_HOST, query, kLimitMs);
     g_asking = true;
@@ -147,13 +145,13 @@ uint32_t poll() {
   if (r->code == 200 && r->head.size <= (int32_t)kHttpBodyMax && r->n <= kHttpBodyMax)
     k = bundleParse(body, r->n, g_v, millis(), s, fx, kAirMax, &o);
   if (k == -2 && s) { s->err = kTransitOtherVer; core::invalidate(); }
-  if (k < 0) { g_fails++; g_code = (int16_t)(r->code == 200 ? 1 : r->code); return transitWaitMs(g_view, want(), false, 0); }
+  if (k < 0) { g_fails++; g_code = (int16_t)(r->code == 200 ? 1 : r->code); return next(false, 0); }
   g_oks++;
   g_ageS = (uint16_t)o.ageS;
   if (s && s->err == kTransitOtherVer) s->err = kTransitOk;   // the relay has this pack's area again
   if (g_view != kViewBoard) g_fp.onFix(fx, o.fxN, millis(), g_path, o.ageS * 1000);
   if (s) core::invalidate();
-  return transitWaitMs(g_view, want(), true, o.nextS);
+  return next(true, o.nextS);
 }
 
 void upChunk() {

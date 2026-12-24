@@ -27,12 +27,12 @@ ESP8266 한 대의 한도와 지금 쓰는 양, 그 한도를 지키는 검사�
 <!-- generated:sizes -->
 | env | 정적 RAM | IRAM | 이미지 |
 |---|---|---|---|
-| `geekmagic_ultra` | 48,116 / 49,152 B | 28,707 / 32,768 B | 539 / 976 KiB |
+| `geekmagic_ultra` | 48,124 / 49,152 B | 28,707 / 32,768 B | 541 / 976 KiB |
 | `geekmagic_ultra-first` | 46,844 / 49,152 B | 28,707 / 32,768 B | 453 / 976 KiB |
-| `juzipi_sdpro` | 48,100 / 49,152 B | 28,707 / 32,768 B | 539 / 976 KiB |
+| `juzipi_sdpro` | 48,108 / 49,152 B | 28,707 / 32,768 B | 541 / 976 KiB |
 | `juzipi_sdpro-first` | 46,840 / 49,152 B | 28,707 / 32,768 B | 453 / 976 KiB |
 | `juzipi_sdc2` | — | — | 710 / 760 KiB |
-| `example_generic` | 48,116 / 49,152 B | 28,707 / 32,768 B | 539 / 960 KiB |
+| `example_generic` | 48,124 / 49,152 B | 28,707 / 32,768 B | 541 / 960 KiB |
 <!-- /generated:sizes -->
 
 - 정적 RAM: 고치는 중인 트리는 `GIT_REV`에 `+`가 붙어 4 B 늘 수 있습니다(정렬). 측정 모드가 약 296 B를 씁니다: 프레임 고리 20 × 12 B + seq 4 B = 244 B(`lib/core/src/frame_ring.h`), `genSlot`의 스텝 사이클 4 B, 직전 프레임 시각 4 B, 측정 페이스 1 B, 나머지는 경로 이름·문자열. 고리를 16 칸으로 줄이면 48 B가 돌아옵니다. 실제 `RELAY_HOST`가 들어가면 그 길이만큼 줍니다.

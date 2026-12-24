@@ -163,6 +163,7 @@ const Airline kAirlines[] PROGMEM = {
   {"UPS", "5X", kAirlineOther},
 };
 constexpr int16_t kBandX = 6;
+int16_t bandTy() { return (kFlightBandH - kText16.h) / 2; }   // the text in a band, from its top
 
 // ICAO -> IATA for the airports near enough to show up here; others are shown as sent.
 struct Apt { char icao[5]; char iata[4]; };
@@ -204,28 +205,48 @@ void side(const char* s, int n, char* out) {
 
 }  // namespace
 
-void flightBands(const FlightPlan& p, Rect area, uint16_t* buf) {
-  const uint16_t kBandBg = role(kUiBg), kBandRule = role(kUiLine), kRouteText = role(kUiMuted), fg = role(kUiFg);
-  const int16_t yb = kFlightTop + kFlightH, ty = (kFlightBandH - kText16.h) / 2;
-  fill({0, 0, kScreenW, kFlightBandH}, kBandBg, area, buf);
-  fill({0, yb, kScreenW, (int16_t)(kPaintH - yb)}, kBandBg, area, buf);
-  fill({0, kFlightBandH - 1, kScreenW, 1}, kBandRule, area, buf);   // hairlines against the black land
-  fill({0, yb, kScreenW, 1}, kBandRule, area, buf);
-  if (!p.has) return;
-  const char* call = p.t.call;
-  int16_t x = kBandX;
+int16_t flightCall(const char* call, int16_t x, int16_t y, uint16_t fg, Rect area, uint16_t* buf) {
   if (hasPrefix(call)) {
     uint16_t c = kAirlineOther;
     char pre[4] = {call[0], call[1], call[2], 0};   // not in the table: the ICAO letters
     for (const Airline& a : kAirlines)
       if (sameP(call, a.icao, 3)) { c = pgm_read_word(&a.c); pre[0] = (char)pgm_read_byte(&a.iata[0]); pre[1] = (char)pgm_read_byte(&a.iata[1]); pre[2] = 0; break; }
     int16_t bw = (int16_t)(textWidth(kText16, pre) + 4);
-    fill({(int16_t)(x - 2), 1, bw, (int16_t)(kFlightBandH - 3)}, c, area, buf);
-    drawText(kText16, x, ty, pre, kUiFg, area, buf);   // on the box
+    fill({(int16_t)(x - 2), (int16_t)(y - bandTy() + 1), bw, (int16_t)(kFlightBandH - 3)}, c, area, buf);
+    drawText(kText16, x, y, pre, kUiFg, area, buf);   // on the box
     x += bw + 2;
     call += 3;
   }
-  drawText(kText16, x, ty, call, fg, area, buf);
+  drawText(kText16, x, y, call, fg, area, buf);
+  return (int16_t)(x + textWidth(kText16, call));
+}
+
+void flightRoute(const char* r, int16_t x, int16_t y, uint16_t c, Rect area, uint16_t* buf) {   // "AAAA-BBBB" as flightParse checked it
+  int dash = 0, len = 0;
+  for (; r[len]; len++) if (r[len] == '-') dash = len;
+  if (!dash) return;
+  char a[5], d[5];
+  side(r, dash, a);
+  side(r + dash + 1, len - dash - 1, d);
+  drawText(kText16, x, y, a, c, area, buf);
+  int16_t ax = x + textWidth(kText16, a) + 5, my = y + kText16.h / 2;   // the font has no arrow: drawn, 11 px
+  fill({ax, my, 10, 1}, c, area, buf);
+  for (int16_t i = 1; i <= 3; i++) {
+    fill({(int16_t)(ax + 10 - i), (int16_t)(my - i), 1, 1}, c, area, buf);
+    fill({(int16_t)(ax + 10 - i), (int16_t)(my + i), 1, 1}, c, area, buf);
+  }
+  drawText(kText16, (int16_t)(ax + 16), y, d, c, area, buf);
+}
+
+void flightBands(const FlightPlan& p, Rect area, uint16_t* buf) {
+  const uint16_t kBandBg = role(kUiBg), kBandRule = role(kUiLine);
+  const int16_t yb = kFlightTop + kFlightH;
+  fill({0, 0, kScreenW, kFlightBandH}, kBandBg, area, buf);
+  fill({0, yb, kScreenW, (int16_t)(kPaintH - yb)}, kBandBg, area, buf);
+  fill({0, kFlightBandH - 1, kScreenW, 1}, kBandRule, area, buf);   // hairlines against the black land
+  fill({0, yb, kScreenW, 1}, kBandRule, area, buf);
+  if (!p.has) return;
+  flightCall(p.t.call, kBandX, bandTy(), role(kUiFg), area, buf);
   int32_t b = altBucket(p.t.altFt);
   if (b >= 0) {
     char s[16] = " ft";   // "2400 ft" (the font has no comma); no libc here (wasm_check)
@@ -233,24 +254,9 @@ void flightBands(const FlightPlan& p, Rect area, uint16_t* buf) {
     for (int32_t v = b * 100; n == 0 || v; v /= 10) n++;
     for (int i = 4; i >= 0; i--) s[n + i] = s[i];
     for (int32_t v = b * 100, i = n - 1; i >= 0; i--, v /= 10) s[i] = (char)('0' + v % 10);
-    drawText(kText16, (int16_t)(kScreenW - kBandX - textWidth(kText16, s)), ty, s, flightAltColor(p.t.altFt, uiDay()), area, buf);
+    drawText(kText16, (int16_t)(kScreenW - kBandX - textWidth(kText16, s)), bandTy(), s, flightAltColor(p.t.altFt, uiDay()), area, buf);
   }
-  const char* r = p.t.route;   // "AAAA-BBBB" as flightParse checked it
-  int dash = 0, len = 0;
-  for (; r[len]; len++) if (r[len] == '-') dash = len;
-  if (!dash) return;
-  char a[5], d[5];
-  side(r, dash, a);
-  side(r + dash + 1, len - dash - 1, d);
-  int16_t y = yb + 1 + ty;   // below the hairline
-  drawText(kText16, kBandX, y, a, kRouteText, area, buf);
-  int16_t ax = kBandX + textWidth(kText16, a) + 5, my = y + kText16.h / 2;   // the font has no arrow: drawn, 11 px
-  fill({ax, my, 10, 1}, kRouteText, area, buf);
-  for (int16_t i = 1; i <= 3; i++) {
-    fill({(int16_t)(ax + 10 - i), (int16_t)(my - i), 1, 1}, kRouteText, area, buf);
-    fill({(int16_t)(ax + 10 - i), (int16_t)(my + i), 1, 1}, kRouteText, area, buf);
-  }
-  drawText(kText16, (int16_t)(ax + 16), y, d, kRouteText, area, buf);
+  flightRoute(p.t.route, kBandX, (int16_t)(yb + 1 + bandTy()), role(kUiMuted), area, buf);   // below the hairline
 }
 
 uint32_t flightBandsKey(const FlightPlan& p) {

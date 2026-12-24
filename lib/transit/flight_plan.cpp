@@ -1,4 +1,5 @@
 #include "flight_plan.h"
+#include "geo.h"
 #include "render.h"   // PROGMEM, pgm_read_word
 
 namespace {
@@ -59,6 +60,18 @@ int32_t FlightPlan::alongTrk(int32_t e, int32_t n, int16_t trk) const {
 
 bool FlightPlan::onScreen(int32_t e, int32_t n) { return absI(e) <= kViewEM && absI(n) <= kViewNM; }
 
+bool FlightPlan::seen(int32_t e, int32_t n, int32_t altFt, int32_t tan) {
+  const int64_t up = (int64_t)altFt * 3048 / 10;   // metres * 1000
+  return altFt > 0 && up * up >= geoDist2(e, n) * tan * tan;
+}
+
+int32_t FlightPlan::rank(const FlightFix& f, int32_t e, int32_t n) const {
+  const int32_t s = alongTrk(e, n, f.trk);
+  if (s < -kFarM) return kNever;
+  if (seen(e, n, f.altFt)) return s + 2 * kFarM;
+  return s < 0 ? s : kNever;
+}
+
 int32_t FlightPlan::along(int32_t e, int32_t n) const { return alongTrk(e, n, t.trk); }
 
 bool FlightPlan::onPath(const FlightFix& f, const FlightPath& p) {
@@ -98,6 +111,20 @@ void FlightPlan::pos(uint32_t nowMs, int32_t* e, int32_t* n) const {
     *e += (int32_t)((int64_t)oE * w / (int32_t)kBlendMs);
     *n += (int32_t)((int64_t)oN * w / (int32_t)kBlendMs);
   }
+}
+
+const FlightFix* FlightPlan::coming(uint8_t i, uint32_t nowMs, int32_t* s) const {
+  if (i > candN || (i == 0 && (!has || gone))) return nullptr;
+  const FlightFix& f = i ? cand[i - 1].f : t;
+  const uint32_t fMs = i ? cand[i - 1].fixMs : fixMs, rMs = i ? cand[i - 1].rxMs : rxMs;
+  if ((int32_t)(nowMs - rMs) < 0) nowMs = rMs;   // a frame's whole second, just before the poll came
+  if (nowMs - rMs >= kStaleMs || !f.gsKt) return nullptr;
+  int32_t e, n;
+  deadReckon(f, path, nowMs - fMs, &e, &n);
+  const int32_t m = -alongTrk(e, n, f.trk);
+  if (m <= 0) return nullptr;
+  *s = m * 1000 / ((int32_t)f.gsKt * 514444 / 1000);   // shortcut: the fix's speed all the way, up to a minute early at 25 km on the line; use deadReckon's slowing if it matters
+  return &f;
 }
 
 void FlightPlan::trail(uint8_t i, int32_t* e, int32_t* n) const {
@@ -148,72 +175,77 @@ void FlightPlan::track(const FlightFix* ac, uint8_t n, uint32_t nowMs, const Fli
   if (ageMs > kOldMs) return;   // ... and starts nothing
   if (has) return;   // Flight with a lost target: no new one until it is back on the clock
   int16_t best = -1;
-  int32_t bestS = 0;
+  int32_t bestR = kNever;
   for (uint8_t i = 0; i < n; i++) {
     if (!onPath(ac[i], p)) continue;
     int32_t e, nn;
     deadReckon(ac[i], p, ageMs, &e, &nn);
-    int32_t s = alongTrk(e, nn, ac[i].trk);
-    if (s < -kFarM || s >= kExitM) continue;
-    if (best < 0 || s > bestS) { best = i; bestS = s; }
+    int32_t r = rank(ac[i], e, nn);
+    if (r > bestR) { best = i; bestR = r; }
   }
   if (best < 0) return;
   take(ac[best], trueMs, nowMs, nowMs);
 }
 
-// The others on the path in this poll, nearest the airport first, up to kCandN. The target itself (just
+// The others on the path in this poll, by rank(), up to kCandN. The target itself (just
 // matched or taken: same fix) is not one.
 void FlightPlan::collect(const FlightFix* ac, uint8_t n, uint32_t nowMs, const FlightPath& p, uint32_t ageMs) {
   candN = 0;
-  int32_t sOf[kCandN];
+  int32_t rOf[kCandN];
   for (uint8_t i = 0; i < n; i++) {
     if (!onPath(ac[i], p)) continue;
     if (has && ac[i].id == t.id && ac[i].e == t.e && ac[i].n == t.n) continue;
     int32_t e, nn;
     deadReckon(ac[i], p, ageMs, &e, &nn);
-    int32_t s = alongTrk(e, nn, ac[i].trk);
-    if (s < -kFarM || s >= kExitM) continue;
+    int32_t r = rank(ac[i], e, nn);
+    if (r == kNever) continue;
     uint8_t k;
     if (candN < kCandN) k = candN++;
-    else if (s > sOf[kCandN - 1]) k = kCandN - 1;   // full: the furthest back falls off
+    else if (r > rOf[kCandN - 1]) k = kCandN - 1;   // full: the last one falls off
     else continue;
-    while (k > 0 && sOf[k - 1] < s) { sOf[k] = sOf[k - 1]; cand[k] = cand[k - 1]; k--; }
-    sOf[k] = s; cand[k] = {ac[i], nowMs - ageMs, nowMs};
+    while (k > 0 && rOf[k - 1] < r) { rOf[k] = rOf[k - 1]; cand[k] = cand[k - 1]; k--; }
+    rOf[k] = r; cand[k] = {ac[i], nowMs - ageMs, nowMs};
   }
 }
 
-// No target: the candidate furthest along that is still within reach becomes it. Gone, stale or past
-// kExitM ones are dropped.
+// The candidate with the highest rank() becomes the target; one that is held gives way only to a seen one, and waits in
+// its place. Stale ones and those never to be seen are dropped.
 void FlightPlan::promote(uint32_t nowMs) {
   int8_t best = -1;
-  int32_t bestS = 0;
+  int32_t bestR = kNever;
   uint8_t w = 0;
   for (uint8_t i = 0; i < candN; i++) {
     const Cand& c = cand[i];
     if (nowMs - c.rxMs >= kStaleMs) continue;
     int32_t e, nn;
     deadReckon(c.f, path, nowMs - c.fixMs, &e, &nn);
-    int32_t s = alongTrk(e, nn, c.f.trk);
-    if (s >= kExitM) continue;
+    int32_t r = rank(c.f, e, nn);
+    if (r == kNever) continue;
     if (w != i) cand[w] = c;
-    if (best < 0 || s > bestS) { best = (int8_t)w; bestS = s; }
+    if (r > bestR) { best = (int8_t)w; bestR = r; }
     w++;
   }
   candN = w;
-  if (best < 0) return;
+  if (best < 0 || (has && bestR < 0)) return;
+  const bool swap = has;
+  const Cand was = {t, fixMs, rxMs};
   take(cand[best].f, cand[best].fixMs, cand[best].rxMs, nowMs);
+  if (swap) { cand[best] = was; return; }
   for (uint8_t i = (uint8_t)best; i + 1 < candN; i++) cand[i] = cand[i + 1];
   candN--;
 }
 
 bool FlightPlan::step(uint32_t nowMs, bool night) {
   if (!started) { started = true; clockSinceMs = nowMs - kCooldownMs; }
-  if (!has && candN) promote(nowMs);
-  bool valid = has && !gone && nowMs - rxMs < kStaleMs;
-  int32_t e = 0, n = 0, s = 0;
+  int32_t e = 0, n = 0;
+  if (has) pos(nowMs, &e, &n);
+  if (mode != FlightMode::Flight && candN && !(has && seen(e, n, t.altFt))) {
+    promote(nowMs);
+    if (has) pos(nowMs, &e, &n);
+  }
+  const bool valid = has && !gone && nowMs - rxMs < kStaleMs, see = has && seen(e, n, t.altFt);
+  const int32_t s = has ? along(e, n) : 0;
   if (has) {
-    pos(nowMs, &e, &n);
-    s = along(e, n);
     if (trailLen == 0 || nowMs - trailMs >= kTrailMs) {
       trailE[trailHead] = (int16_t)(e / 10); trailN[trailHead] = (int16_t)(n / 10);
       trailHead = (uint8_t)((trailHead + 1) % kTrailN);
@@ -223,20 +255,19 @@ bool FlightPlan::step(uint32_t nowMs, bool night) {
   }
   switch (mode) {
     case FlightMode::Clock:
-      if (has && (!valid || s >= kExitM)) { has = false; return false; }
+      if (has && (!valid || (s >= 0 && !see))) { has = false; return false; }
       if (night || !valid || nowMs - clockSinceMs < kCooldownMs) return false;
-      if (s >= -kEnterM) { mode = FlightMode::Flight; sinceMs = nowMs; return true; }
+      if (see) { mode = FlightMode::Flight; sinceMs = nowMs; return true; }
       if (s >= -kPreviewM) { mode = FlightMode::Preview; return true; }
       return false;
     case FlightMode::Preview:
-      if (night || !valid || s >= kExitM) { mode = FlightMode::Clock; has = false; return true; }
-      if (s >= -kEnterM) { mode = FlightMode::Flight; sinceMs = nowMs; return true; }
+      if (night || !valid || (s >= 0 && !see)) { mode = FlightMode::Clock; has = false; return true; }
+      if (see) { mode = FlightMode::Flight; sinceMs = nowMs; return true; }
       return false;
     case FlightMode::Flight:
-      // Off the screen counts past abeam, or once off the path: one still coming on the path but drawn off the window
-      // (a line far from home) would leave, be taken again after kCooldownMs and come back, over and over; one that
-      // turned away short of abeam (followed off the path, track()) would never reach it.
-      if (night || ((!valid || ((s >= 0 || !onPath(t, path)) && !onScreen(e, n))) && nowMs - sinceMs >= kMinShowMs)) {
+      // Off the screen: one followed off the path (track()) can climb and be seen far off the map. On the path (at most
+      // kAltMaxFt) what is seen is on the screen, so this never sends one away to be taken again.
+      if (night || ((!valid || !seen(e, n, t.altFt, kOutTan) || !onScreen(e, n)) && nowMs - sinceMs >= kMinShowMs)) {
         mode = FlightMode::Clock; clockSinceMs = nowMs; has = false; return true;
       }
       return false;

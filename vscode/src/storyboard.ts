@@ -157,7 +157,7 @@ function simulate() {
   restart();
   for (let m = 0; m < 1440; m++) {
     const st = advance(m * 60000 + 59000), mode = st & 3, night = !!(st & 16), turns = w.sim_turns();
-    const why = mode === 2 ? '비행기 진입(7 km)' : night ? '밤 ' + sys.nightFrom + '–' + sys.nightTo + '시: 돌리기 멈춤·밝기 ' + sys.nightBri
+    const why = mode === 2 ? '비행기 진입(6도 이상)' : night ? '밤 ' + sys.nightFrom + '–' + sys.nightTo + '시: 돌리기 멈춤·밝기 ' + sys.nightBri
       : sys.rotateMin ? '돌리기 ' + rotName(sys.rotateMin) + (mode === 1 ? ' + 비행 예고 띠' : '') : '돌리기 꺼짐 → 직접 만든 페이스';
     day.push({ scene: mode === 2 ? 'flight' : faceFor(turns), mode, night, turns, why });
   }
@@ -275,7 +275,7 @@ function renderTrans() {
     ['페이스 → 다음 페이스', '돌리기 <select id="rot">' + [0, 255, 1, 5, 10, 30].map((v) => '<option value="' + v + '" ' + (v === sys.rotateMin ? 'selected' : '') + '>' + rotName(v) + '</option>').join('') + '</select> 순서: ' + (rotation.map((r) => byId[r].name).join(' → ') || '(없음)'), '시스템'],
     ['모든 페이스 (멈춤)', '밤 <input type="number" id="nf" min="0" max="23" value="' + sys.nightFrom + '" style="width:4em">시 ~ <input type="number" id="nt" min="0" max="23" value="' + sys.nightTo + '" style="width:4em">시: 돌리기 멈춤, 비행 막힘, 밝기 <input type="number" id="nb" min="0" max="255" value="' + sys.nightBri + '" style="width:4em">', '시스템'],
     ['지금 페이스 + 띠', '비행 예고: 경로 16 km 앞 (띠만 덮음)', '빌드 상수'],
-    ['지금 페이스 → 비행', '비행기 진입 7 km, 최소 30 s, 5 km 지나면 돌아옴', '빌드 상수'],
+    ['지금 페이스 → 비행', '비행기가 지평선 위 6도 이상, 최소 30 s, 5도 아래면 돌아옴', '빌드 상수'],
     ['지금 페이스 (상태 띠)', '와이파이 끊김: 장면은 그대로, 상태 칸만 바뀜', '—'],
     ...FIXED.map((f) => ['→ ' + f.name + ' 🔒', f.trig, '고정']),
   ];

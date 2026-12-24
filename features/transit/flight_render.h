@@ -18,6 +18,11 @@ static_assert(FlightPlan::kViewEM == (kFlightW / 2 + kFlightIconPx / 2 + 2) * kF
               FlightPlan::kViewNM == kFlightH / 2 * kFlightMPerPx + FlightPlan::kViewMarginM &&
               FlightPlan::kViewMarginM == (kFlightIconPx / 2 + 2) * kFlightMPerPx, "flight view = the map window");
 
+// The flight number at (x, y): the airline's box, then the digits in c. Returns the x after it.
+int16_t flightCall(const char* call, int16_t x, int16_t y, uint16_t c, Rect area, uint16_t* buf);
+// "RKPC-RKSS" at (x, y) as "CJU -> GMP"; nothing without a route.
+void flightRoute(const char* route, int16_t x, int16_t y, uint16_t c, Rect area, uint16_t* buf);
+
 // tar1090's altitude ramp (orange at 2,000 ft, green at 10,000, magenta at 40,000), lighter for a dark map; light:
 // tar1090's own, for the light map. The map, bands and badge follow the theme as uiDay() has it (render.h).
 uint16_t flightAltColor(int32_t altFt, bool light = false);

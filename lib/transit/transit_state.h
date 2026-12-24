@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include "contract_limits.h"
+#include "flight_plan.h"
 #include "transit.h"   // lib/model
 
 // What the two transit views keep while one of them is on the screen (docs/adr/0010-one-model-clean-architecture.md
@@ -18,6 +19,7 @@ struct TransitState {
   // Map rows y .. y + n - 1 of the near map (zoom 0) or the wide map (1) into out; label id's rows r0 .. r0 + n - 1.
   bool (*rows)(uint8_t zoom, int16_t y, int16_t n, uint8_t* out);
   bool (*label)(uint8_t id, uint8_t r0, uint8_t n, uint8_t* out);
+  const FlightPlan* plan;    // the takeover's aircraft, for the board's rows; nullptr: none
   uint16_t v, ageS;          // the pack's version; the bundle's age when it came
   uint32_t atMs;             // millis() when the bundle was true (arrival minus age)
   uint8_t err, polls;        // polls: bundles taken since entry (0: "waiting" in the band)

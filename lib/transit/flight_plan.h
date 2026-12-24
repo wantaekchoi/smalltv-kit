@@ -31,15 +31,17 @@ enum class FlightMode : uint8_t { Clock, Preview, Flight };
 struct FlightPlan {
   // Calibration knobs, chosen from a recording of real approaches; candidates for Settings fields.
   // On the path: within kHalfWidthM of the line, at or below kAltMaxFt, track within kTrkTolDeg of hdg.
-  // Along the path (s, metres past the abeam point): Preview from -kPreviewM, Flight from -kEnterM. kExitM: Clock
-  // and Preview drop a target this far past, and none is taken past it; Flight itself lasts while it is on screen.
+  // Along the path (s, metres past the abeam point): Preview from -kPreviewM. Flight while it is high enough above
+  // the horizon to be worth looking up for (kInTan). Past abeam and not seen it only gets lower: dropped, never taken.
   static constexpr int32_t kNoPathCrossM = 3000;   // pathless: closest pass to home
   static constexpr int32_t kHalfWidthM = 1500, kAltMaxFt = 5000, kTrkTolDeg = 25;
   static constexpr int32_t kFarM = 34000;   // candidates are kept from this far back (the relay's whole map range)
-  static constexpr int32_t kPreviewM = 16000, kEnterM = 7000, kExitM = 5000;
+  static constexpr int32_t kPreviewM = 16000;
   // The map window round home (flight_render.h: 240 x 190 px at 150 m/px, home at its centre), half width and half
-  // height in metres, plus kViewMarginM (the icon's half size, 12 px): Flight stays while the drawn point is inside.
+  // height in metres, plus kViewMarginM (the icon's half size, 12 px): Flight ends when the drawn point leaves it.
   static constexpr int32_t kViewMarginM = 1800, kViewEM = 18000 + kViewMarginM, kViewNM = 14250 + kViewMarginM;
+  // Seen from home: this many metres up per 1,000 m of ground distance. In from tan 6 deg, out under tan 5 deg.
+  static constexpr int32_t kInTan = 105, kOutTan = 87;
   static constexpr uint32_t kMinShowMs = 30000;   // Flight stays at least this long (night aside)
   static constexpr uint32_t kStaleMs = 390000;    // no fix arrived for this long = gone: one missed 180 s poll (next fix at 360 s) + 30 s
   static constexpr uint32_t kCooldownMs = 15000;  // after Flight, Clock holds this long
@@ -72,8 +74,8 @@ struct FlightPlan {
   int16_t trailE[kTrailN] = {}, trailN[kTrailN] = {};   // decametres, ring; trailHead = next slot
 
   // A poll came back with these n aircraft (0 is fine). Same target: matched by id, else by distance to
-  // its prediction. No target (or Clock/Preview lost it): takes the on-path aircraft furthest along
-  // that is not past kExitM and not further back than kPreviewM. In Flight the target, matched by id, is updated
+  // its prediction. No target (or Clock/Preview lost it): takes the on-path aircraft with the highest rank().
+  // In Flight the target, matched by id, is updated
   // even off the path; anything else that loses it sets 'gone'.
   // ageMs: how old the positions already were when they came (the relay's cache); they are dead-reckoned from
   // nowMs - ageMs, while stale and blending count from nowMs.
@@ -81,8 +83,9 @@ struct FlightPlan {
   void onFix(const FlightFix* ac, uint8_t n, uint32_t nowMs, const FlightPath& p, uint32_t ageMs = 0);
   // Every frame. night: inside the night hours (settingsBacklight). Returns true when mode changed.
   // Clock -> Preview | Flight (not at night, kCooldownMs after the last Flight)
-  // Preview -> Flight (s >= -kEnterM) | Clock (lost, stale, night)
-  // Flight -> Clock (night at once; once kMinShowMs is up: past abeam or off the path, and drawn off the screen
+  // Preview -> Flight (seen) | Clock (past abeam and not seen, lost, stale, night)
+  // In both, a candidate that is seen replaces a target that is not.
+  // Flight -> Clock (night at once; once kMinShowMs is up: under kOutTan, drawn off the screen
   //   (onScreen), lost or stale); drops the target. Lost: a fresh poll without it (landed, or out of the relay's
   //   rows). Stale: no fix arrived for kStaleMs, so a target whose data stopped is not dead-reckoned on the screen
   //   for ever.
@@ -95,6 +98,11 @@ struct FlightPlan {
   int32_t alongTrk(int32_t e, int32_t n, int16_t trk) const;   // same, for an aircraft with this track (pathless)
   // (e, n) is drawn inside the map window, give or take kViewMarginM.
   static bool onScreen(int32_t e, int32_t n);
+  // An aircraft over (e, n) at altFt is at least that high above the horizon, seen from home.
+  static bool seen(int32_t e, int32_t n, int32_t altFt, int32_t tan = kInTan);
+  // Aircraft i (0 the target, then the candidates) while it is still coming: *s = seconds until it is abeam home.
+  // nullptr when there is none, it is lost or stale, past abeam, or has no speed.
+  const FlightFix* coming(uint8_t i, uint32_t nowMs, int32_t* s) const;
   // f is low, on the line and flying along it.
   static bool onPath(const FlightFix& f, const FlightPath& p);
   // Trail point i, 0 = oldest, in metres.
@@ -103,6 +111,10 @@ struct FlightPlan {
   void track(const FlightFix* ac, uint8_t n, uint32_t nowMs, const FlightPath& p, uint32_t ageMs);
   void collect(const FlightFix* ac, uint8_t n, uint32_t nowMs, const FlightPath& p, uint32_t ageMs);
   void promote(uint32_t nowMs);
+  // Which aircraft first: the seen ones (> 0), then those still coming (< 0), each the furthest along first.
+  // kNever: further back than kFarM, or past abeam and not seen.
+  static constexpr int32_t kNever = INT32_MIN;
+  int32_t rank(const FlightFix& f, int32_t e, int32_t n) const;
 
   FlightPath path{};   // copied by onFix; along() uses it
 };
