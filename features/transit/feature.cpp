@@ -164,7 +164,7 @@ void upChunk() {
     case UPLOAD_FILE_START:
       if (a.part) { a.part = 2; break; }   // a second part keeps the first decision
       a.part = 1;
-      core::server().client().keepAlive(5, 2, 3);
+      keepAlive(core::server().client());
       a.err = !headerOk(core::server()) ? "header" : !hostOk(core::server()) ? "host" : !core::fsWritable() ? "fs" : nullptr;
       if (!a.err) { a.f = LittleFS.open(path(kTmpPath, p), "w"); if (!a.f) a.err = "fs"; }
       break;

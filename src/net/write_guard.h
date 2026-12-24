@@ -19,6 +19,8 @@ inline bool hostOk(ESP8266WebServer& s) {
   localName(name);
   return hostIsDevice(s.header("Host").c_str(), s.client().localIP().toString().c_str(), name);
 }
+// An upload whose client vanishes is dropped after 5 + 3 x 2 s; the call differs by chip (screen_api.cpp).
+void keepAlive(WiFiClient& c);
 // Answers 403 {"error":"header"|"host"} and returns true when the request may not write.
 inline bool denyWrite(ESP8266WebServer& s) {
   const char* e = !headerOk(s) ? "header" : !hostOk(s) ? "host" : nullptr;

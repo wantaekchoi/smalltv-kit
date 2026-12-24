@@ -143,7 +143,7 @@ uint16_t pixel(const uint8_t* g, const int32_t* cam, int32_t lx, int32_t ly) {
 void leniaDraw(const Item& it, const Frame& f, uint16_t, Rect area, uint16_t* buf) {
   int32_t cam[2];
   const uint8_t* g = leniaCells(it, f.ms, cam);
-  if (!g) { fillRect(area, buf, clipRect(genBox(), area), pgm_read_word(kPal)); return; }
+  if (!g) { fillRect(area, buf, clipRect(genBox(), area), pgm_read_word(&kPal[0])); return; }
   genScaled<2>({0, 0, kScreenW, kLeniaBoxH}, area, buf, [g, &cam](int32_t lx, int32_t ly) { return pixel(g, cam, lx, ly); });
 }
 
