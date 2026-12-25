@@ -30,7 +30,7 @@ flowchart TD
 | 펌웨어 빌드하기 | [start/build.ko.md](start/build.ko.md) |
 | 처음 올리기 | [start/flash.ko.md](start/flash.ko.md) |
 | 내 와이파이에 붙이기 | [start/wifi.ko.md](start/wifi.ko.md) |
-| 페이스 고르기, 밝기 맞추기, 페이스 자동 전환 | [use/settings.ko.md](use/settings.ko.md) |
+| 화면 고르기, 밝기 맞추기, 화면 자동으로 넘기기 | [use/settings.ko.md](use/settings.ko.md) |
 | 장소를 정하고 근처를 오가는 것(지하철, 버스, 비행기) 보기 | [use/transit.ko.md](use/transit.ko.md) |
 | 와이파이로 펌웨어 업데이트하기 | [use/update.ko.md](use/update.ko.md) |
 | 고장 난 기기 되살리기 | [use/recovery.ko.md](use/recovery.ko.md) |

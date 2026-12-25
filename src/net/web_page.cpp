@@ -33,7 +33,7 @@ void sendPage(ESP8266WebServer& s, const char* page, const char* then) {
 // Brightness is shown as a percent in 5% steps on a log scale, as the eye sees it: L[p/5] is 0, then 1 (5%) to 255
 // (100%): one level a step up to 40%, about a third brighter a step above (a stored level reads as the nearest step)
 // and night hours as HH:00 times; the API keeps its 0-255 and 0-23 integers.
-// 페이스 자동 전환 (rotate_min) and its face checkboxes (rotate_faces: all checked is sent as "" = every face, the last
+// 화면 자동 전환 (rotate_min) and its face checkboxes (rotate_faces: all checked is sent as "" = every face, the last
 // one cannot be unchecked; they come checked and disabled until /api/state fills them, so a tap while it loads or after
 // it failed cannot save a smaller set), 시각 표시 (h12), 테마 (theme) and the brightness sliders save on change; the rest with 저장.
 // Only fields whose value differs from what /api/state gave are sent; an error from the API is shown
@@ -41,17 +41,17 @@ void sendPage(ESP8266WebServer& s, const char* page, const char* then) {
 const char kSettingsPage[] PROGMEM =
 R"HTML(<title>SmallTV 설정</title>
 <h1>SmallTV 설정</h1>
-<h2>페이스</h2>
-<small>지금: <strong id=f></strong></small>)HTML" FACES_BUTTONS FACES_NOTES R"HTML(
-<label for=rotate_min>페이스 자동 전환</label><select id=rotate_min><option value=0>끔<option value=255>30초마다<option value=1>1분마다<option value=5>5분마다<option value=10>10분마다<option value=30>30분마다</select><b id=e_rotate_min></b>
-<div class=c role=group aria-label='자동 전환에 넣을 페이스'>)HTML" FACES_CHECKS R"HTML(</div><input type=hidden id=rotate_faces><b id=e_rotate_faces></b>
-<small>켜면 고른 페이스가 이 순서로 바뀌어요. 하나만 고르면 그 페이스에 머물러요. 비행기 화면이 떠 있을 때와 밤 시간에는 멈추고, 끄면 위에서 고른 페이스로 돌아가요.</small>
+<h2>보여 줄 화면</h2>
+<small>지금 화면: <strong id=f></strong></small>)HTML" FACES_BUTTONS FACES_NOTES R"HTML(
+<label for=rotate_min>화면 자동으로 넘기기</label><select id=rotate_min><option value=0>끔<option value=255>30초마다<option value=1>1분마다<option value=5>5분마다<option value=10>10분마다<option value=30>30분마다</select><b id=e_rotate_min></b>
+<div class=c role=group aria-label='자동으로 넘길 화면'>)HTML" FACES_CHECKS R"HTML(</div><input type=hidden id=rotate_faces><b id=e_rotate_faces></b>
+<small>체크한 화면이 이 순서로 나와요. 하나만 체크하면 그 화면만 나와요. 비행기 화면이 떠 있을 때와 밤 시간에는 넘어가지 않아요. 끄면 위에서 고른 화면만 나와요.</small>
 <label for=h12>시각 표시</label><select id=h12><option value=0>24시간 (13:05)<option value=1>12시간 (1:05)</select><b id=e_h12></b>
-<label for=theme>테마</label><select id=theme><option value=0>자동 (해 뜨고 지는 시각)<option value=1>어두움<option value=2>밝음</select><b id=e_theme></b>
-<small>자동은 해가 떠 있는 동안 밝게 그려요. 해파리·오로라·불꽃·레니아처럼 밤 그림인 페이스는 늘 어두워요.</small>
+<label for=theme>화면 색</label><select id=theme><option value=0>자동 (낮에는 밝게, 밤에는 어둡게)<option value=1>어두움<option value=2>밝음</select><b id=e_theme></b>
+<small>해파리·오로라·불꽃·레니아는 늘 어둡게 나와요.</small>
 <form onsubmit="return save()">
 <h2>밝기</h2>
-<label for=bri>밝기 <output id=o_bri></output></label><input type=range id=bri min=0 max=100 step=5><b id=e_bri></b>
+<label for=bri>평소 밝기 <output id=o_bri></output></label><input type=range id=bri min=0 max=100 step=5><b id=e_bri></b>
 <label for=night_bri>밤 밝기 <output id=o_night_bri></output></label><input type=range id=night_bri min=0 max=100 step=5><b id=e_night_bri></b>
 <label for=night_from>밤 시간</label>
 <div class=r><input type=time id=night_from step=3600 required> 부터 <input type=time id=night_to step=3600 required aria-label='밤 시간 끝'> 까지</div><b id=e_night></b>
@@ -91,16 +91,16 @@ else{var e=$('e_'+j.error);if(e){e.textContent='값을 확인해 주세요';say(
 function one(k){clearTimeout(T[k]);T[k]=setTimeout(function(){var v=$(k).value;if(v===O[k])return;
 var p=new URLSearchParams;p.set(k,val(k));api('POST','/api/settings',p).then(function(j){
 if(j.ok){O[k]=v;say('저장했어요')}else say('저장하지 못했어요')}).catch(function(){say('기기가 답하지 않아요')})},400)}
-function now(k){$('f').textContent=N[k]||'직접 만든 페이스';document.querySelectorAll('button[onclick]').forEach(function(b){
+function now(k){$('f').textContent=N[k]||'직접 만든 화면';document.querySelectorAll('button[onclick]').forEach(function(b){
 b.setAttribute('aria-pressed',b.getAttribute('onclick')=="face('"+k+"')")})}
-function face(k){api('PUT','/api/screen',F[k]).then(function(j){if(j.ok)now(k);say(j.ok?'페이스를 바꿨어요':'페이스를 바꾸지 못했어요')})
+function face(k){api('PUT','/api/screen',F[k]).then(function(j){if(j.ok)now(k);say(j.ok?'화면을 바꿨어요':'화면을 바꾸지 못했어요')})
 .catch(function(){say('기기가 답하지 않아요')})}
 fetch('/api/screen').then(function(r){return r.text()}).then(function(t){t=t.trim();var m='';
 for(var k in F)if(F[k]===t)m=k;now(m)}).catch(function(){});
 ['bri','night_bri'].forEach(function(k){$(k).oninput=function(){out(k)};$(k).onchange=function(){one(k)}});
 $('rotate_min').onchange=function(){one('rotate_min')};
 for(var k in F)$('rf_'+k).onchange=function(){var v=[];for(var k in F)if($('rf_'+k).checked)v.push(k);
-if(!v.length){this.checked=true;say('페이스를 하나는 남겨 두세요');return}
+if(!v.length){this.checked=true;say('화면을 하나는 남겨 두세요');return}
 $('rotate_faces').value=v.length==Object.keys(F).length?'':v.join(',');one('rotate_faces')};$('h12').onchange=function(){one('h12')};$('theme').onchange=function(){one('theme')};
 fetch('/api/state').then(function(r){return r.json()}).then(fill).catch(function(){say('기기가 답하지 않아요')});
 $('tzs').onchange=function(){if(this.value!='x')$('tz').value=this.value;$('tz').hidden=this.value!='x'};
@@ -117,15 +117,15 @@ $('tzs').onchange=function(){if(this.value!='x')$('tz').value=this.value;$('tz')
 // An inline onsubmit sees the form's controls by id as names (test/page/form_scope.mjs): a button id=go
 // made `go` the button there, so the handler threw and the browser sent the form as a GET.
 const char kUpdatePage[] PROGMEM =
-R"HTML(<p class=n>지금 펌웨어 fw_seq <span id=s>?</span> · 이 기기 보드 <strong id=b>?</strong> · 파일 보드 <strong id=fb>-</strong>
+R"HTML(<p class=n>지금 펌웨어 번호 <span id=s>?</span> · 이 기기 종류 <strong id=b>?</strong> · 고른 파일의 기기 종류 <strong id=fb>-</strong>
 <form onsubmit="return go()">
 <label for=bin>firmware.bin</label><input type=file id=bin accept=.bin required>
 <label for=man>firmware.manifest</label><input type=file id=man accept=.manifest required>
 <div class=bar><button id=send class=p>올리기</button><span id=m role=status></span></div></form>
 <p><small id=r></small>
 <script>
-var S0,B0,E={seq:'기기에 같거나 더 새 펌웨어가 있어요',hash:'파일이 매니페스트와 달라요',size:'크기가 매니페스트와 달라요',
-host:'기기 IP 나 smalltv-xxxx.local 주소로 이 페이지를 여세요',header:'헤더가 없어요',board:'다른 보드의 펌웨어예요'};
+var S0,B0,E={seq:'기기에 같거나 더 새 펌웨어가 있어요',hash:'firmware.bin 이 firmware.manifest 와 짝이 아니에요',size:'firmware.bin 의 크기가 firmware.manifest 와 달라요',
+host:'기기 IP 나 smalltv-xxxx.local 주소로 이 페이지를 여세요',header:'헤더가 없어요',board:'다른 기기의 펌웨어예요'};
 function $(i){return document.getElementById(i)}
 function say(t){$('m').textContent=t}
 function diag(){return fetch('/api/diag',{signal:AbortSignal.timeout(3000)}).then(function(r){return r.json()})}
@@ -133,9 +133,9 @@ function show(d){$('s').textContent=d.fw_seq+' (마지막 결과 '+d.upd_last+')
 function mseq(m){var b=atob(m);if(b.length!=52)throw 0;
 return(b.charCodeAt(8)|b.charCodeAt(9)<<8|b.charCodeAt(10)<<16|b.charCodeAt(11)<<24)>>>0}
 function go(){var f=$('bin').files[0],g=$('man').files[0];if(!f||!g){say('두 파일을 모두 고르세요');return false}
-g.text().then(function(t){var l=t.trim().split(/\s+/),m=l[0],fb=l[1]||'',n;try{n=mseq(m)}catch(e){say('매니페스트 파일이 아니에요');return}
-$('fb').textContent=fb||'없음';if(fb!==B0){say('보드가 달라요: 이 기기는 '+(B0||'?')+', 파일은 '+(fb||'보드 줄 없음')+'. 이 기기 env 로 다시 만드세요');return}
-$('send').disabled=true;$('r').textContent='';say('올리는 중 (seq '+S0+' → '+n+'). 전원을 끄지 마세요');
+g.text().then(function(t){var l=t.trim().split(/\s+/),m=l[0],fb=l[1]||'',n;try{n=mseq(m)}catch(e){say('firmware.manifest 파일이 아니에요');return}
+$('fb').textContent=fb||'없음';if(fb!==B0){say('다른 기기의 펌웨어예요: 이 기기는 '+(B0||'?')+', 파일은 '+(fb||'기기 종류 없음')+'. 이 기기 env 로 다시 만드세요');return}
+$('send').disabled=true;$('r').textContent='';say('올리는 중 (번호 '+S0+' → '+n+'). 전원을 끄지 마세요');
 var b=new FormData;b.append('firmware',f,'firmware.bin');
 return fetch('/update',{method:'POST',headers:{'X-SmallTV':'1','X-Manifest':m,'X-Board':fb},body:b}).then(function(r){
 return r.text().then(function(t){$('r').textContent='기기 답: '+r.status+' '+t;var j={};try{j=JSON.parse(t)}catch(e){}
@@ -143,7 +143,7 @@ if(r.status>=400&&r.status<500){say('거절: '+(E[j.error]||j.error||r.status));
 wait(n)})}).catch(function(){wait(n)})});return false}
 function wait(n){var t=0;say('설치 중일 수 있어요. 전원을 끄지 마세요 (최대 90초 기다림)');
 (function p(){setTimeout(function(){t+=3;diag().then(function(d){show(d);$('send').disabled=false;
-say(d.fw_seq==n?'설치했어요 (fw_seq '+n+')':d.fw_seq==S0?'설치되지 않았어요. 예전 펌웨어가 돌고 있어요':'예상 밖 fw_seq '+d.fw_seq)},
+say(d.fw_seq==n?'설치했어요 (펌웨어 번호 '+n+')':d.fw_seq==S0?'설치되지 않았어요. 예전 펌웨어가 돌고 있어요':'예상하지 못한 펌웨어 번호 '+d.fw_seq)},
 function(){if(t<90)p();else say('90초 동안 답이 없어요. 아직 복사 중일 수 있으니 몇 분 더 전원을 두고 /api/diag 를 확인하세요')})},3000)})()}
 diag().then(function(d){S0=d.fw_seq;B0=d.board;show(d)},function(){say('기기가 답하지 않아요')});
 </script>

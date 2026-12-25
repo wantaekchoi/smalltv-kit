@@ -16,6 +16,6 @@
 
 화면 파일에 쓸 수 있는 컴포넌트(`{"t":"<name>"}`): 코어의 `rect`, `clock`, `picture`. `weather`의 `datetemp`, `rainmsg`, `rainbars`, `status`, `forecast`. `transit`의 `transit_map`, `board`. `feeds`의 `series`, `grid`, `radial`, `text`. 그리고 `companion`과, 기능 이름이 곧 컴포넌트 이름인 움직이는 배경들.
 
-페이스는 설정 페이지의 페이스 버튼이나 페이스 자동 전환으로 고릅니다([설정](../use/settings.ko.md)). 예시 화면 파일: [docs/screens/](../screens/). 형식: [screen.schema.json](screen.schema.json).
+페이스는 설정 페이지의 화면 버튼이나 "화면 자동으로 넘기기"로 고릅니다([설정](../use/settings.ko.md)). 예시 화면 파일: [docs/screens/](../screens/). 형식: [screen.schema.json](screen.schema.json).
 
 문서의 모든 그림은 이 저장소의 그리기 코드가 그렸습니다(`tools/readme_shots.py`: 시뮬레이터, 받아 둔 예보, 지어낸 비행기, 지어낸 영역).

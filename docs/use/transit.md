@@ -50,13 +50,13 @@ Copy `area.json` into relay.py's directory on the relay host, set `RELAY_AREA=<i
 
 ## 4. Check the device
 
-Pick the face 근처 (the map) or 도착 (the departure board) on the settings page, or upload a screen with `{"t":"transit_map"}` or `{"t":"board"}` ([make a face](../make/face.md)). The band at the bottom says what is missing:
+Pick the face 지하철·기차 지도 (the map) or 버스·지하철 도착 (the departure board) on the settings page, or upload a screen with `{"t":"transit_map"}` or `{"t":"board"}` ([make a face](../make/face.md)). The band at the bottom says what is missing:
 
 | Text | Meaning |
 |---|---|
 | `NO MAP` | no area pack: upload one |
 | `BAD MAP` | the pack failed its check: make it again |
-| `NO STOP` | on the board only: the pack has no board stop. Add `stops`, or uncheck 도착 in the face rotation |
+| `NO STOP` | on the board only: the pack has no board stop. Add `stops`, or uncheck 버스·지하철 도착 in the face rotation |
 | `MAP VER` | the relay's area is another version than the pack: build the pack again from the area file the relay reads, and upload it |
 | `와이파이 끊김` | the device is offline |
 

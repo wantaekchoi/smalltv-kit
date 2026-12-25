@@ -80,7 +80,7 @@ test('a hash refusal (400) is shown as one', async () => {
   p.pick(manifest(200));
   p.ctx.go();
   await p.flush(); await p.flush();
-  assert.match(p.$('m').textContent, /거절: 파일이 매니페스트와 달라요/);
+  assert.match(p.$('m').textContent, /거절: firmware\.bin 이 firmware\.manifest 와 짝이 아니에요/);
   assert.equal(p.timers.length, 0);
 });
 
@@ -92,7 +92,7 @@ test('after a 200 it polls /api/diag through the restart until fw_seq is the man
   await p.flush(); await p.flush();
   assert.match(p.$('m').textContent, /전원을 끄지 마세요/);
   for (let i = 0; i < 3; i++) await p.tick();
-  assert.match(p.$('m').textContent, /설치했어요 \(fw_seq 200\)/);
+  assert.match(p.$('m').textContent, /설치했어요 \(펌웨어 번호 200\)/);
 });
 
 test('no answer to the POST also polls; the old fw_seq means not installed', async () => {
@@ -112,7 +112,7 @@ test('a file that is not a manifest sends nothing', async () => {
   p.ctx.go();
   await p.flush();
   assert.equal(p.posts.length, 0);
-  assert.equal(p.$('m').textContent, '매니페스트 파일이 아니에요');
+  assert.equal(p.$('m').textContent, 'firmware.manifest 파일이 아니에요');
 });
 
 test('a manifest for another board is not sent and both boards are shown', async () => {
@@ -124,7 +124,7 @@ test('a manifest for another board is not sent and both boards are shown', async
   assert.equal(p.posts.length, 0);
   assert.equal(p.$('b').textContent, BOARD);
   assert.equal(p.$('fb').textContent, 'zz_board_b');
-  assert.match(p.$('m').textContent, /보드가 달라요: 이 기기는 zz_board_a, 파일은 zz_board_b/);
+  assert.match(p.$('m').textContent, /다른 기기의 펌웨어예요: 이 기기는 zz_board_a, 파일은 zz_board_b/);
 });
 
 test('a manifest without the board line (older make_manifest.py) is not sent', async () => {
@@ -135,7 +135,7 @@ test('a manifest without the board line (older make_manifest.py) is not sent', a
   await p.flush();
   assert.equal(p.posts.length, 0);
   assert.equal(p.$('fb').textContent, '없음');
-  assert.match(p.$('m').textContent, /보드가 달라요: .*보드 줄 없음/);
+  assert.match(p.$('m').textContent, /다른 기기의 펌웨어예요: .*기기 종류 없음/);
 });
 
 test('a board refusal from the device (400 board) is shown as one', async () => {
@@ -144,7 +144,7 @@ test('a board refusal from the device (400 board) is shown as one', async () => 
   p.pick(manifest(200));
   p.ctx.go();
   await p.flush(); await p.flush();
-  assert.match(p.$('m').textContent, /거절: 다른 보드의 펌웨어예요/);
+  assert.match(p.$('m').textContent, /거절: 다른 기기의 펌웨어예요/);
 });
 
 test('pressing 올리기 runs the page go() and keeps the form from submitting itself (form scope)', async () => {

@@ -139,8 +139,8 @@ def faces(root, feats):
         js = open(path, encoding="utf-8").read().rstrip("\r\n")
         if len(js) >= 2048 or "'" in js or "\\" in js or "\n" in js:
             fail("face %s: %s must be one line under 2048 bytes without ' or \\ (the page quotes it)" % (n, path))
-        if len(label.encode()) > 15 or "'" in label or "<" in label:
-            fail("face %s: label %r must be under 16 bytes, no ' or <" % (n, label))
+        if len(label.encode()) > 31 or "'" in label or "<" in label:
+            fail("face %s: label %r must be under 32 bytes, no ' or <" % (n, label))
         out.append((n, label, js))
     return out
 

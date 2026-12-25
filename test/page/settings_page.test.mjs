@@ -101,7 +101,7 @@ test('face rotation is one select, off by default in the list, saved on change',
   assert.equal(String($('rotate_min').value), '0');
   const opts = [...src.split('<select id=rotate_min>')[1].split('</select>')[0].matchAll(/value=(\d+)>([^<]*)/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(opts, [['0', '끔'], ['255', '30초마다'], ['1', '1분마다'], ['5', '5분마다'], ['10', '10분마다'], ['30', '30분마다']]);
-  assert.match(src, /<label for=rotate_min>페이스 자동 전환<\/label>/);
+  assert.match(src, /<label for=rotate_min>화면 자동으로 넘기기<\/label>/);
   $('rotate_min').value = '5'; $('rotate_min').onchange(); p.tick();
   assert.deepEqual(p.posts, ['rotate_min=5']);
   await p.answer();
@@ -114,9 +114,9 @@ test('rotation faces are checkboxes in kFaces order, all checked for "" and post
   const names = [...gen.FACES_CHECKS.matchAll(/id=rf_(\w+) /g)].map((m) => m[1]);
   assert.deepEqual(names, [...gen.FACES_NAMES.matchAll(/(\w+):'/g)].map((m) => m[1]));
   assert.ok(names.length >= 3 && names[1] === 'clock');
-  const group = src.split("<div class=c role=group aria-label='자동 전환에 넣을 페이스'>")[1].split('</div>')[0];
+  const group = src.split("<div class=c role=group aria-label='자동으로 넘길 화면'>")[1].split('</div>')[0];
   assert.equal(group, gen.FACES_CHECKS);
-  assert.ok(src.indexOf('<select id=rotate_min>') < src.indexOf('id=rf_clock'));   // under 페이스 자동 전환
+  assert.ok(src.indexOf('<select id=rotate_min>') < src.indexOf('id=rf_clock'));   // under 화면 자동으로 넘기기
   const p = page();
   const $ = p.ctx.document.getElementById;
   p.ctx.fill({ bri: 50, night_bri: 5, night_from: 22, night_to: 7, tz: 'KST-9', city: 'x', lat: 0, lon: 0, rotate_min: 5, h12: 0, theme: 0, rotate_faces: '' });
@@ -135,7 +135,7 @@ test('rotation faces are checkboxes in kFaces order, all checked for "" and post
   last.checked = false; last.onchange.call(last); p.tick();   // the last one stays
   assert.equal(last.checked, true);
   assert.equal(p.posts.length, 2);
-  assert.equal($('m').textContent, '페이스를 하나는 남겨 두세요');
+  assert.equal($('m').textContent, '화면을 하나는 남겨 두세요');
 });
 
 test('rotation boxes come checked and disabled until /api/state fills them; all checked again saves ""', async () => {
@@ -205,7 +205,7 @@ test('the page names the current face from GET /api/screen, else custom', async 
     assert.equal(p.ctx.document.getElementById('f').textContent, name);
   }
   const p = page(Promise.resolve('{"v":1,"items":[]}')); await settle();
-  assert.equal(p.ctx.document.getElementById('f').textContent, '직접 만든 페이스');
+  assert.equal(p.ctx.document.getElementById('f').textContent, '직접 만든 화면');
 });
 
 test('a set face updates the name; a refused one says so and keeps it', async () => {
@@ -215,7 +215,7 @@ test('a set face updates the name; a refused one says so and keeps it', async ()
   const bad = page(Promise.resolve(doc('clock')), 400); await settle();
   bad.ctx.face('jelly'); await settle();
   assert.equal(bad.ctx.document.getElementById('f').textContent, '시계');
-  assert.equal(bad.ctx.document.getElementById('m').textContent, '페이스를 바꾸지 못했어요');
+  assert.equal(bad.ctx.document.getElementById('m').textContent, '화면을 바꾸지 못했어요');
 });
 
 test('time zone: a listed zone selects its name, an unlisted one opens the typing box, and picking a name fills the box', () => {
@@ -237,7 +237,7 @@ test('the area pack form posts part "pack" to /api/area-pack with the write head
   const m = gen.FACES_NOTES.match(/<form action=\/api\/area-pack onsubmit="([^"]*)">/);
   assert.ok(m, 'the transit note has the pack form');
   assert.match(gen.FACES_NOTES, /<input type=file id=apack name=pack accept=\.pack required>/);
-  for (const [status, reply, shown] of [[400, { error: 'crc' }, '올리지 못했어요 (crc) · 지금 영역: 7'], [200, { saved: true }, '올렸어요 · 지금 영역: 7']]) {
+  for (const [status, reply, shown] of [[400, { error: 'crc' }, '올리지 못했어요 (crc) · 지금 파일 번호: 7'], [200, { saved: true }, '올렸어요 · 지금 파일 번호: 7']]) {
     const p = page();
     const sent = [];
     p.ctx.FormData = function (f) { this.form = f; };
@@ -261,7 +261,7 @@ test('the area pack form posts part "pack" to /api/area-pack with the write head
 test('the transit feature has two faces, the map and the board next to it, each with a button', async () => {
   const names = [...gen.FACES_NAMES.matchAll(/(\w+):'([^']*)'/g)].map((m) => [m[1], m[2]]);
   const i = names.findIndex(([n]) => n === 'transit');
-  assert.deepEqual(names.slice(i, i + 2), [['transit', '근처'], ['board', '도착']]);
+  assert.deepEqual(names.slice(i, i + 2), [['transit', '지하철·기차 지도'], ['board', '버스·지하철 도착']]);
   const p = page(); p.ctx.face('board'); await settle();
   assert.deepEqual(JSON.parse(p.puts[0].body).items, [{ t: 'board' }]);
 });
