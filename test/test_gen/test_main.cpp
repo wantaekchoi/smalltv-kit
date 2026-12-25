@@ -137,7 +137,7 @@ void gen_dirty_rects_cover_every_change() {
 // bring down).
 struct Cost { const char* name; uint32_t stepUs, bandUs, drawNs; uint8_t cap; };
 static const Cost kCosts[] = {
-    {"aurora", 450, 0, 612, 50}, {"fire", 4900, 0, 343, 81}, {"sand", 320, 2, 188, 50}, {"birds", 710, 1050, 325, 50},
+    {"aurora", 450, 0, 612, 50}, {"fire", 4900, 0, 343, 81}, {"sand", 700, 2, 188, 50}, {"birds", 710, 1050, 325, 50},
     {"fish", 760, 0, 534, 75}, {"jelly", 280, 0, 81, 50}, {"lenia", 14200, 0, 689, 64}, {"ridges", 400, 0, 1057, 50},
     {"companion", 200, 0, 1060, 50}, {"rail", 0, 600, 300, 50}, {"transit_map", 0, 600, 300, 50}, {"board", 0, 400, 300, 50}};
 static constexpr uint32_t kPushNs = 690, kBandUs = 10, kBaseBusy = 4, kBudget = 50;
@@ -338,7 +338,7 @@ void sand_pours_then_drains() {
   frameCrc(ss, 0);
   const uint8_t* g = nullptr;
   int last = 0;
-  for (uint32_t t = 1; t < kSandEpoch; t++) {
+  for (uint32_t t = 1; t < kSandCycle; t++) {
     g = sandCells(ss.items[0], t * kSandTickMs);
     if (t % 100 || t >= kSandDrain - 60) continue;
     int n = 0;
@@ -364,6 +364,63 @@ void sand_falls_as_a_shower() {
     if (x1 - x0 < narrow) narrow = x1 - x0;
   }
   TEST_ASSERT_GREATER_OR_EQUAL_INT(20, narrow);
+}
+
+// Whenever the face comes up (the rotation is a multiple of 30 s), it pours from the start: 25 s in there is a pile.
+void sand_pours_on_every_entry() {
+  Screen ss = genScreen("sand");
+  for (uint32_t at = 0; at < 1200; at += 100) {
+    leave();
+    frameCrc(ss, at * kSandTickMs);
+    const uint8_t* g = nullptr;
+    for (uint32_t t = 1; t <= 250; t++) g = sandCells(ss.items[0], (at + t) * kSandTickMs);
+    int n = 0;
+    for (int i = kSandW * (kSandH - 6); i < kSandW * kSandH; i++) n += g[i] != 0;
+    TEST_ASSERT_GREATER_THAN_INT(150, n);
+  }
+}
+
+// The colours come from the time: whatever the turn (1..14 faces, 30 s to 30 min each), 17 visits show every palette and
+// repeat the last one at most twice.
+void sand_palette_never_locks() {
+  static const uint32_t kSlots[] = {1, 2, 10, 20, 60};
+  for (uint32_t faces = 1; faces <= 14; faces++)
+    for (uint32_t r : kSlots) {
+      uint32_t seen = 0;
+      int same = 0;
+      for (uint32_t v = 0; v < 17; v++) {
+        uint8_t p = sandPalette(v * faces * r * 30000);
+        TEST_ASSERT_LESS_THAN_UINT8(kSandPalettes, p);
+        seen |= 1U << p;
+        same += p == sandPalette((v + 1) * faces * r * 30000);
+      }
+      TEST_ASSERT_EQUAL_HEX32((1U << kSandPalettes) - 1, seen);
+      TEST_ASSERT_LESS_OR_EQUAL_INT(2, same);
+    }
+}
+
+// Three layers: when the pour ends the far pile stands above the middle one, and that above the near one.
+void sand_layers_stand_behind_each_other() {
+  Screen ss = genScreen("sand");
+  leave();
+  frameCrc(ss, 0);
+  const uint8_t* g = nullptr;
+  for (uint32_t t = 1; t < kSandDrain; t++) g = sandCells(ss.items[0], t * kSandTickMs);
+  int n[3] = {0, 0, 0};
+  for (int i = 0; i < kSandW * kSandH; i++)
+    for (int l = 0; l < 3; l++) n[l] += (g[i] >> (l * 2) & 3) != 0;
+  TEST_ASSERT_GREATER_THAN_INT(n[1] * 5 / 4, n[0]);
+  TEST_ASSERT_GREATER_THAN_INT(n[2] * 5 / 4, n[1]);
+  TEST_ASSERT_LESS_THAN_INT(kSandW * kSandH * 3 / 4, n[0]);   // the sky is not full
+}
+
+// A grain is a flat 4 x 4 px square: nothing blurs into the background round it.
+void sand_grains_are_sharp() {
+  Screen ss = genScreen("sand");
+  leave();
+  for (uint32_t t = 0; t <= 100; t++) frameCrc(ss, t * kSandTickMs, false);
+  for (int y = 0; y < kSandH * 4; y++)
+    for (int x = 0; x < 240; x++) TEST_ASSERT_EQUAL_HEX16(full[(y & ~3) * 240 + (x & ~3)], full[y * 240 + x]);
 }
 
 // Ridges: the plan never fills its table (nothing on the screen is dropped), and over an hour of scrolling it puts
@@ -399,8 +456,8 @@ void operator delete(void* p, size_t) noexcept { free(p); }
 
 static const char* const kSim[] = {"fish", "birds", "lenia", "sand", "fire"};
 static const uint32_t kSimTick[] = {kFishTickMs, kBirdsTickMs, kLeniaTickMs, kSandTickMs, kFireTickMs};
-static const uint32_t kSimEpoch[] = {kFishEpoch, kBirdsEpoch, kLeniaEpoch, kSandEpoch, 0xFFFFFFFFU};
-static const uint32_t kCostUs[] = {120, 540, 8800, 530, 8300};   // device us per step (estimate; lenia: host 196 us x 45, 11-23)
+static const uint32_t kSimEpoch[] = {kFishEpoch, kBirdsEpoch, kLeniaEpoch, 0xFFFFFFFFU, 0xFFFFFFFFU};
+static const uint32_t kCostUs[] = {120, 540, 8800, 1150, 8300};   // device us per step (estimate; lenia: host 196 us x 45, 11-23)
 static uint32_t g_worstUs;
 // One frame; its steps from the state before and after (an epoch seam is one step: init of the next).
 static uint32_t frameSteps(uint8_t g, const Screen& s, uint32_t ms) {
@@ -533,6 +590,10 @@ int main() {
   RUN_TEST(lenia_view_follows_the_creature);
   RUN_TEST(sand_pours_then_drains);
   RUN_TEST(sand_falls_as_a_shower);
+  RUN_TEST(sand_pours_on_every_entry);
+  RUN_TEST(sand_grains_are_sharp);
+  RUN_TEST(sand_palette_never_locks);
+  RUN_TEST(sand_layers_stand_behind_each_other);
   RUN_TEST(ridges_plan_fits_and_grows);
   RUN_TEST(gen_switches_take_and_give_one_block);
   return UNITY_END();

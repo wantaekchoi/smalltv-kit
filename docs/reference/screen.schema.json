@@ -150,7 +150,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["t"],
-      "description": "Falling sand, no position: a 60 x 57 grid of 4 x 4 px cells over rows 0..227 (bg shows in rows 228..239). A loose shower of grains, 100 px wide, wanders along the top and its colour changes every 12 s; a grain falls, else slides down a diagonal, so the pile builds in coloured bands. Every 2 min the floor opens at 1:40 and the pile runs out before the next pour. One step every 100 ms, also before the clock is set. Items listed after it draw over it. One generated background a screen: a second one draws its plain background. Theme (settings): a dark glass when dark, a pale sky (the pale grain a shade deeper) when light; auto follows the sun. A clock on this face draws in the light theme's fg while light.",
+      "description": "Falling sand, no position: a 60 x 57 grid of 4 x 4 px cells over rows 0..227 (bg shows in rows 228..239), three layers deep. A loose shower of grains, 100 px wide, wanders along the top of each layer; a grain falls, else slides down a diagonal, the far layer slowest, so three piles stand behind each other. A pour starts when the face comes up; at 1:40 the floor opens and the piles run out, and at 2:00 the next pour starts. Each pour takes one of seven colour sets from the time. One step every 100 ms, also before the clock is set. Items listed after it draw over it. One generated background a screen: a second one draws its plain background. Theme (settings): a dark glass when dark, a pale sky with the near layer darkest when light; auto follows the sun. A clock on this face draws in the light theme's fg while light.",
       "properties": { "t": { "const": "sand" } }
     },
     "fire": {

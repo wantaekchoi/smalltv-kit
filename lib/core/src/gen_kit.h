@@ -104,7 +104,7 @@ template <int S, class F> inline void genScaled(Rect box, Rect area, uint16_t* b
 // No memory: the generator draws its plain background and genNoMem() counts it (/api/diag gen_nomem).
 // ponytail: one size for every generator (the largest grid); size it per component if the heap gets short.
 struct GenHead { uint32_t e, k, last, ready; };   // epoch, tick in it, the frame tick last stepped on, initialised
-static constexpr uint32_t kGenStateMax = 3424;    // the largest state, a 60 x 57 byte grid, rounded up
+static constexpr uint32_t kGenStateMax = 3432;    // the largest state (sand): a 60 x 57 byte grid and 11 bytes, rounded up
 static constexpr uint32_t kGenBlock = sizeof(GenHead) + kGenStateMax;
 struct GenMem { void* (*take)(uint32_t n); void (*give)(void* p); };
 inline GenMem& genMem() { static GenMem m{nullptr, nullptr}; return m; }
