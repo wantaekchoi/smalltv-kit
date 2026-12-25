@@ -3,6 +3,8 @@
 \* src/hal/esp32/app_main.cpp, src/hal/esp32/lan_update.cpp, src/net/screen_api.cpp).
 \* The question: which documented procedure can leave a device that no network action and no power cycle brings back?
 \* Run (in this folder): java -cp tla2tools.jar tlc2.TLC -noGenerateSpecTE -config <A..F>.cfg Sdc2Update.tla   (2026-12-22, 3-85 states)
+\* Re-run 2026-12-25 (3-159 states): same six results. The one modelled file whose code changed since,
+\* screen_api.cpp, changed how a picture upload ends and feeds the watchdog: no slot, otadata or volume step.
 \*   A old README ("through the seller once more"), kit ccb18c5, volume stock, no stray cuts   violated
 \*   B new README (3e6bce4: the seller step only while fs is stock), same device               holds
 \*   C new README, kit ccb18c5, volume shared, power cuts and crashes at any time              violated
