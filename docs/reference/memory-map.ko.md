@@ -35,7 +35,7 @@ ESP8266(ESP-12F) 두 보드의 플래시 4 MB와 칩 내부 RAM 배치입니다.
 - 섹션 크기는 한 빌드의 내역입니다. 지금 합계는 [budgets.ko.md](budgets.ko.md) 「지금 크기」에 있습니다.
 - 출처: SDK `eagle.app.v6.common.ld.h:10`(iram1_0_seg, MMU_IRAM_SIZE), 보드 ld `dram0_0_seg org = 0x3FFE8000, len = 0x14000`, ELF 섹션은 위 `size -A`. RTC 사용자 메모리 512 B는 ESP8266 기술 레퍼런스 값(기기 실측 아님).
 - 게이트 한도(`scripts/gate.sh`): IRAM 32,768, data+rodata+bss 49,152.
-- 힙: 기기 실측 남은 힙 28,576 B, 부팅 뒤 최저 26,416 B(`/api/diag` `heap`·`heap_min`, 시계·날씨 페이스). 와이파이·lwIP 버퍼가 힙에서 씁니다. 계산형 배경(fish·birds·lenia·sand·fire)이 보이는 동안은 상태 블록 `kGenBlock` 3,440 B(`gen_kit.h`)가 힙에서 나갑니다. 페이스 진입 때 한 번 받고 떠날 때 돌려줍니다.
+- 힙: 기기 실측 남은 힙 28,576 B, 부팅 뒤 최저 26,416 B(`/api/diag` `heap`·`heap_min`, 시계·날씨 페이스). 와이파이·lwIP 버퍼가 힙에서 씁니다. 계산형 배경(fish·birds·lenia·sand·fire)이 보이는 동안은 상태 블록 `kGenBlock` 3,448 B(`gen_kit.h`)가 힙에서 나갑니다. 페이스 진입 때 한 번 받고 떠날 때 돌려줍니다.
 
 ### DRAM 정적 영역의 큰 덩어리 (이 펌웨어의 코드)
 

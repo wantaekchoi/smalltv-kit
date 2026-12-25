@@ -31,7 +31,7 @@ void init(State* s, uint32_t, uint32_t k) {
   s->seed = genHash(k); s->age = 0; s->pal = sandPalette(k * kSandTickMs);
 }
 
-// The middle of layer l's shower: it stays 12 cells (the half width) from either wall.
+// The middle of layer l's shower: 12 to 48, so the 25 cells round it reach both walls.
 int32_t showerX(uint32_t seed, uint32_t age, int32_t l) { return 30 + (14 * genSin(age + seed + l * 85)) / 127 + (4 * genSin(age * 3 + 20)) / 127; }
 // A cell holds the three layers, two bits each (0 empty, else a shade): layer 0 is the farthest.
 void fall(State* s, int32_t l) {

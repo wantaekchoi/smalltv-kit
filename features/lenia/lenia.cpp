@@ -2,7 +2,7 @@
 
 namespace {
 constexpr int32_t kReach = 7, kN = kLeniaW * kLeniaH;   // radius 9, but the weights at |dx| or |dy| 8..9 round to 0
-struct State { uint8_t cur, pad[3]; int32_t cam[2]; uint8_t g[2][kN]; };   // 3,372 B of the 3,424 B block
+struct State { uint8_t cur, pad[3]; int32_t cam[2]; uint8_t g[2][kN]; };   // 3,372 B of the 3,432 B block
 
 // exp(4 - 1 / (r (1 - r))), r = distance / 9, scaled so the whole disc sums to 4104 (each weight rounded, the sum
 // left as it falls so the kernel stays symmetric; made with numpy). One quadrant, [|dy|][|dx|].

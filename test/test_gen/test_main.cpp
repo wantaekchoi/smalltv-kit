@@ -85,7 +85,7 @@ void gen_progress_follows_the_entry() {
 
 // What the device does (normal.cpp displayLoop): the glass gets one full draw on entry, then only each frame's dirty
 // rects in bands. Every component with a tick (the generators and the rest, e.g. jelly), by day and at night, over
-// 800 ticks (sand drains and pours again): the glass equals a full draw of the same frame (same ms: no step).
+// 800 ticks (sand 1300: it drains and pours again): the glass equals a full draw of the same frame (same ms: no step).
 static uint16_t glass[240 * 240];
 static void drawInto(uint16_t* dst, const Screen& s, const Frame& f, Rect r) {
   r = clipRect(r, {0, 0, 240, 240});
@@ -108,7 +108,8 @@ void gen_dirty_rects_cover_every_change() {
       Frame prev = frameAt(kT);
       prev.hh = hh;
       drawInto(glass, s, prev, {0, 0, 240, 240});
-      for (uint32_t i = 1; i <= 800; i++) {
+      const uint32_t ticks = strcmp(name, "sand") ? 800 : 1300;
+      for (uint32_t i = 1; i <= ticks; i++) {
         Frame cur = prev;
         cur.ms = kT + i * componentTickMs(c);
         Rect r[8];
@@ -349,7 +350,8 @@ void sand_pours_then_drains() {
   for (int i = 0; i < kSandW * kSandH; i++) TEST_ASSERT_EQUAL_UINT8(0, g[i]);
 }
 
-// Grains fall as a shower, not a thin stream: at any time the air above the pile holds grains 20 cells (80 px) apart.
+// Each layer falls as a shower, not a thin stream: once it reaches 24 rows down, the air there holds its grains at least
+// 12 cells (48 px) apart.
 void sand_falls_as_a_shower() {
   Screen ss = genScreen("sand");
   leave();
@@ -357,13 +359,38 @@ void sand_falls_as_a_shower() {
   int narrow = kSandW;
   for (uint32_t t = 1; t <= 200; t++) {
     const uint8_t* g = sandCells(ss.items[0], t * kSandTickMs);
-    if (t < 30) continue;
-    int x0 = kSandW, x1 = -1;
-    for (int i = 0; i < kSandW * 24; i++)
-      if (g[i]) { if (i % kSandW < x0) x0 = i % kSandW; if (i % kSandW > x1) x1 = i % kSandW; }
-    if (x1 - x0 < narrow) narrow = x1 - x0;
+    if (t < 60) continue;
+    for (int l = 0; l < 3; l++) {
+      int x0 = kSandW, x1 = -1;
+      for (int i = 0; i < kSandW * 24; i++)
+        if (g[i] >> (l * 2) & 3) { if (i % kSandW < x0) x0 = i % kSandW; if (i % kSandW > x1) x1 = i % kSandW; }
+      if (x1 - x0 < narrow) narrow = x1 - x0;
+    }
   }
-  TEST_ASSERT_GREATER_OR_EQUAL_INT(20, narrow);
+  printf("sand: a layer's shower at least %d cells wide\n", narrow + 1);
+  TEST_ASSERT_GREATER_OR_EQUAL_INT(12, narrow);
+}
+
+// A cell shows its nearest grain, whatever lies behind it, in the colours of its pour: two pours of other palettes differ.
+void sand_shows_the_nearest_grain_in_its_palette() {
+  Screen ss = genScreen("sand");
+  uint16_t of[2][3][4] = {};
+  TEST_ASSERT_NOT_EQUAL_UINT8(sandPalette(0), sandPalette(30000));
+  for (uint32_t p = 0; p < 2; p++) {
+    leave();
+    for (uint32_t t = 0; t <= 600; t++) frameCrc(ss, p * 30000 + t * kSandTickMs, false);
+    const uint8_t* g = sandCells(ss.items[0], p * 30000 + 600 * kSandTickMs);
+    for (int i = 0; i < kSandW * kSandH; i++) {
+      int l = 2;
+      while (l >= 0 && !(g[i] >> (l * 2) & 3)) l--;
+      if (l < 0) continue;
+      uint16_t& c = of[p][l][g[i] >> (l * 2) & 3];
+      uint16_t px = full[i / kSandW * 4 * 240 + i % kSandW * 4];
+      if (!c) c = px;
+      TEST_ASSERT_EQUAL_HEX16(c, px);
+    }
+  }
+  for (int l = 0; l < 3; l++) TEST_ASSERT_NOT_EQUAL(of[0][l][1], of[1][l][1]);
 }
 
 // Whenever the face comes up (the rotation is a multiple of 30 s), it pours from the start: 25 s in there is a pile.
@@ -592,6 +619,7 @@ int main() {
   RUN_TEST(sand_falls_as_a_shower);
   RUN_TEST(sand_pours_on_every_entry);
   RUN_TEST(sand_grains_are_sharp);
+  RUN_TEST(sand_shows_the_nearest_grain_in_its_palette);
   RUN_TEST(sand_palette_never_locks);
   RUN_TEST(sand_layers_stand_behind_each_other);
   RUN_TEST(ridges_plan_fits_and_grows);

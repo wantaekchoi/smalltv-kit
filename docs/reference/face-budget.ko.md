@@ -33,7 +33,7 @@ busy % ≈ base + (step + bands × (window + band) + px × (draw + push)) ÷ tic
 | 페이스 | tick | px | 실측 busy | 기기 계산/프레임 | step µs | draw ns/px | 호스트 µs | 기기 ÷ 호스트 |
 |---|---|---|---|---|---|---|---|---|
 | 해파리 jelly | 100 | 55,200 | 39–55 | 4.9 ms | 280 | 84 | 66 | 75 |
-| 모래 sand | 100 | 54,720 | 51–54 | 10.7 ms | 535 | 187 | 50 | 214 |
+| 모래 sand(한 겹) | 100 | 54,720 | 51–54 | 10.7 ms | 535 | 187 | 50 | 214 |
 | 산수화 ridges | 200 | 55,200 | 51–54 | 58.9 ms | 400 | 1060 | 74 | 797 |
 | Lenia | 150 | 53,760 | 62–64 | 51.4 ms | 14,200 | 692 | 174 | 296 |
 | 물고기 fish | 100 | 55,200 | 72–73 | 30.4 ms | 760 | 537 | 191 | 159 |
@@ -47,7 +47,7 @@ busy % ≈ base + (step + bands × (window + band) + px × (draw + push)) ÷ tic
 | 페이스 | push 항만 | 호스트 × 241 예측 | 실측 | 오차 |
 |---|---|---|---|---|
 | jelly | 42 | 58 | 47 | +11 |
-| sand | 42 | 54 | 52.5 | +1 |
+| sand(한 겹) | 42 | 54 | 52.5 | +1 |
 | ridges | 23 | 32 | 52.5 | −21 |
 | lenia | 29 | 57 | 63 | −6 |
 | fish | 42 | 88 | 72.5 | +16 |
@@ -65,13 +65,13 @@ busy % ≈ base + (step + bands × (window + band) + px × (draw + push)) ÷ tic
 | 페이스 | step µs | band µs | draw ns/px | 09시 전체(실측) | 15시 실측 | 보정 전 예측 | 보정 후 예측 |
 |---|---|---|---|---|---|---|---|
 | 새 떼 birds(낮) | 1,780 → 710 | 0 → 1,050 | 591 → 325 | 76.5 | 45 | 18 | 21 |
-| 모래 sand | 535 → 320 | 0 → 2 | 187 → 188 | 52.5 | 38–46 | 16 | 16 |
+| 모래 sand(한 겹) | 535 → 320 | 0 → 2 | 187 → 188 | 52.5 | 38–46 | 16 | 16 |
 | 산수화 ridges | 400 | 0 | 1,060 → 1,057 | — | 27 | 28 | 28 |
 | 물고기 fish | 760 | 0 | 537 → 534 | 72.5 | 70–75 | 72 | 72 |
 | Lenia | 14,200 | 0 | 692 → 689 | 63 | 60–66 | 62 | 62 |
 | 해파리 jelly | 280 | 0 | 84 → 81 | 47 | 44–60 | 47 | 46 |
 
-모래는 이 측정 뒤 세 겹으로 바뀌었습니다. `step`은 세 겹의 스캔 횟수(틱마다 2.17번)로 어림해 700 µs이고 예측은 39 %입니다. 기기에서는 아직 재지 않았습니다.
+모래는 지금 세 겹입니다. 겹마다 격자를 훑는 횟수가 틱마다 1/2 + 2/3 + 1 = 2.17번이라 `step`을 700 µs로 어림했고, 예측은 39 %입니다. 기기에서 잰 `busy_pct`는 40–41 %, 프레임당 약 40,400 px로 예측과 맞습니다(`/api/measure?face=sand`, 2분). 이 문서의 다른 모래 수치는 모두 한 겹이던 모래의 값입니다.
 
 전체를 그리는 페이스는 띠가 늘 15입니다. 그래서 `window` 15 번(150 µs)을 `draw`에서 뺐을 뿐 예측은 그대로입니다(해파리 47 → 46은 정수 버림).
 
@@ -81,7 +81,7 @@ busy % ≈ base + (step + bands × (window + band) + px × (draw + push)) ÷ tic
 
 | `/api/diag` | 식이 맞으면 | 다른 경우 |
 |---|---|---|
-| `draw_ms_last`(그 페이스에서 여러 번) | 새 떼 약 17 ms, 모래 약 13 ms | 새 떼 약 41 ms, 모래 약 38 ms면 프레임이 정말 큼 |
+| `draw_ms_last`(그 페이스에서 여러 번) | 새 떼 약 17 ms | 새 떼 약 41 ms면 프레임이 정말 큼 |
 | `gen_nomem` | 그 페이스에 들어가도 그대로 | 늘면 상태 블록을 못 받은 것. 그러면 상자 전체를 틱마다 맨 배경으로 그림(`sandDirty`·`birdsDirty`의 `!h`). 모래는 4 + 54,720 × 0.69 µs ÷ 100 ms ≈ 42 %로 실측과 맞음 |
 
 그 전까지 두 페이스의 표 값은 09시 전체 그리기에 맞춘 것입니다. 바뀐 곳만 그릴 때의 예측은 아직 실측과 다릅니다.
@@ -122,8 +122,8 @@ pio run -e geekmagic_ultra && python3 scripts/hotloop_ops.py --all --loops-only 
 | birds | `boidsStep` | 729 | 2 | · | 7/0 | · | · | · | · | · | · | 7/2 | genHash×1 |
 | birds | `birdsDirty` | 401 | 7 | 2/2 | · | · | · | · | · | · | · | · | skyAt×1 |
 | birds | `init` | 187 | 1 | · | · | 4/0 | · | · | · | · | · | 0/1 | genHash×1 |
-| sand | `sandDraw` | 742 | 3 | · | 1/0 | · | · | · | · | · | 3/1 | 0/1 | genMix×3 |
-| sand | `step` | 583 | 6 | 0/1 | 2/0 | 2/1 | · | · | · | · | · | · | mark×5, genHash×2, genSin×2 |
+| sand(한 겹) | `sandDraw` | 742 | 3 | · | 1/0 | · | · | · | · | · | 3/1 | 0/1 | genMix×3 |
+| sand(한 겹) | `step` | 583 | 6 | 0/1 | 2/0 | 2/1 | · | · | · | · | · | · | mark×5, genHash×2, genSin×2 |
 | ridges | `ridgesDraw` | 3106 | 20 | 0/1 | 22/2 | 7/0 | · | · | · | · | · | 16/4 | genNoise1×6, genSin×5, at×4, hsh×3, paper×2, genMix×2, vspan×2, tree×2, crest×2, gx×2, put×1, paperSpan×1, line×1 |
 | ridges | `plan` | 2554 | 18 | · | 8/3 | 16/0 | · | · | · | · | · | 10/0 | hsh×5, genNoise2×5, grow×5, genNoise1×4, plan::{lambda}×3, plan::{lambda}×2, genSin×1 |
 | ridges | `tree` | 679 | 3 | · | 3/0 | 0/1 | · | · | · | · | · | · | dot×2, genHash×1, storey×1 |
@@ -151,7 +151,7 @@ pio run -e geekmagic_ultra && python3 scripts/hotloop_ops.py --all --loops-only 
 | 페이스 | 띠마다 한 번 | 논리 픽셀마다 | 화면 px 당 |
 |---|---|---|---|
 | 새 떼 birds(`birdsDraw`) | `genPeaks` 120 열 × 봉우리 5 × umod 3(`h % 24`, `(h >> 8) % 15`, `(h >> 16) % 3`) = **umod 1,800**, 열마다 sdiv 2(`x / 24`, `× 3 / 255`) = sdiv 240, `genNoise1` 120. `skyAt`·`birdsSun` sdiv 약 12 | 하늘: sdiv 1(`ly × 256 / 100`) + `genMix` 1, 해 가까이 sdiv·`genMix` 하나씩 더. 땅: `genNoise1` 1 + sdiv 1 | sdiv 0.25, `genMix` ≤ 0.5 |
-| 모래 sand(`sandDraw`) | 없음 | sdiv 1(`cy × 255 / kSandH`), 플래시 2(`genRamp`), `genMix` 1. 모래 칸이면 플래시 1, `genMix` 2 더 | sdiv 0.25, 플래시 0.5–0.75, `genMix` 0.25–0.75 |
+| 모래 sand(한 겹)(`sandDraw`) | 없음 | sdiv 1(`cy × 255 / kSandH`), 플래시 2(`genRamp`), `genMix` 1. 모래 칸이면 플래시 1, `genMix` 2 더 | sdiv 0.25, 플래시 0.5–0.75, `genMix` 0.25–0.75 |
 | 산수화 ridges(`ridgesDraw`, 2 × 2 아님) | 줄마다 `paper(y)`(sdiv 1 + `genMix` 1). 먼 산: 그 띠에 걸친 열마다 sdiv 약 10, umod 2, `genNoise1` 3. 산마다 열마다 `crest` 2(sdiv 2 씩) | — | 먼 산 칠: sdiv 2 + `genMix` 2. 산 몸통(`paperSpan`·옅은 칠): sdiv 1–2 + `genMix` 1–2, 획(`vspan`)은 `genMix` 1 더 |
 
 - 새 떼 15시 프레임(띠 6.2, 9,333 px)이면 프레임당 umod 약 11,200, sdiv 약 1,600(띠) + 2,300(px)입니다. 띠마다 하는 `genPeaks`의 나머지 연산이 픽셀 쪽 나눗셈의 약 5 배나 됩니다. 연산 벤치가 umod 하나의 사이클을 주면 이 몫이 「보정 2」의 띠 비용(1.05 ms)과 맞는지 바로 셀 수 있습니다.
