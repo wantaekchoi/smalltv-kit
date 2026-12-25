@@ -24,7 +24,8 @@ void init(State* s, uint32_t, uint32_t) {
   s->x0 = 0; s->y0 = 0; s->x1 = kSandW - 1; s->y1 = kSandH - 1;
 }
 
-int32_t streamX(uint32_t e, uint32_t k) { return 30 + (24 * genSin(k + e * 90)) / 127 + (6 * genSin(k * 3 + 20)) / 127; }
+// The middle of the shower: it stays 12 cells (its half width) from either wall.
+int32_t streamX(uint32_t e, uint32_t k) { return 30 + (14 * genSin(k + e * 90)) / 127 + (4 * genSin(k * 3 + 20)) / 127; }
 
 void step(State* s, uint32_t e, uint32_t k) {
   uint8_t* g = s->g;
@@ -50,11 +51,11 @@ void step(State* s, uint32_t e, uint32_t k) {
         break;
       }
     }
-  if (k < kSandDrain - 60) {   // pour: two grains a tick under the stream
+  if (k < kSandDrain - 60) {   // pour: two grains a tick anywhere in a shower 25 cells wide (a thin stream looked like a tap)
     uint8_t hue = (uint8_t)((k / 120 + e) % 6);
     for (uint32_t j = 0; j < 2; j++) {
       uint32_t h = genHash(seed ^ (j + 1) * 0x2545F491U);
-      int32_t x = streamX(e, k) + (int32_t)(h % 3) - 1;
+      int32_t x = streamX(e, k) + (int32_t)(h % 25) - 12;
       if (x >= 0 && x < kSandW && !g[x]) { g[x] = (uint8_t)(hue << 4 | (1 + (h >> 8) % 15)); mark(s, x, 0); }
     }
   }

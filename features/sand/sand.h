@@ -1,8 +1,8 @@
 #pragma once
 #include "gen_kit.h"
 
-// Sand feature: {"t":"sand"}, falling sand: a 60 x 57 grid of 4 x 4 px cells. A pouring stream wanders along the
-// top, its colour changing every 12 s (sand-art bands); a grain falls, else slides down a diagonal. Every kSandEpoch
+// Sand feature: {"t":"sand"}, falling sand: a 60 x 57 grid of 4 x 4 px cells. A loose shower of grains wanders along
+// the top, its colour changing every 12 s (sand-art bands); a grain falls, else slides down a diagonal. Every kSandEpoch
 // ticks (2 min) the floor opens at kSandDrain and the pile runs out before the next pour. Drawn in 2 x 2 px quarters
 // whose edge blends with the empty neighbours, so the pile has no hard 4 px steps. No keys; fills rows
 // 0..227 at kSandTickMs.

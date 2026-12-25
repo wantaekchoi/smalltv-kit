@@ -349,6 +349,23 @@ void sand_pours_then_drains() {
   for (int i = 0; i < kSandW * kSandH; i++) TEST_ASSERT_EQUAL_UINT8(0, g[i]);
 }
 
+// Grains fall as a shower, not a thin stream: at any time the air above the pile holds grains 20 cells (80 px) apart.
+void sand_falls_as_a_shower() {
+  Screen ss = genScreen("sand");
+  leave();
+  frameCrc(ss, 0);
+  int narrow = kSandW;
+  for (uint32_t t = 1; t <= 200; t++) {
+    const uint8_t* g = sandCells(ss.items[0], t * kSandTickMs);
+    if (t < 30) continue;
+    int x0 = kSandW, x1 = -1;
+    for (int i = 0; i < kSandW * 24; i++)
+      if (g[i]) { if (i % kSandW < x0) x0 = i % kSandW; if (i % kSandW > x1) x1 = i % kSandW; }
+    if (x1 - x0 < narrow) narrow = x1 - x0;
+  }
+  TEST_ASSERT_GREATER_OR_EQUAL_INT(20, narrow);
+}
+
 // Ridges: the plan never fills its table (nothing on the screen is dropped), and over an hour of scrolling it puts
 // up mountains, flat hills, boats, trees, houses and a pagoda (shan-shui-inf's planner and vegetate rules).
 void ridges_plan_fits_and_grows() {
@@ -515,6 +532,7 @@ int main() {
   RUN_TEST(lenia_orbium_lives_and_glides);
   RUN_TEST(lenia_view_follows_the_creature);
   RUN_TEST(sand_pours_then_drains);
+  RUN_TEST(sand_falls_as_a_shower);
   RUN_TEST(ridges_plan_fits_and_grows);
   RUN_TEST(gen_switches_take_and_give_one_block);
   return UNITY_END();
