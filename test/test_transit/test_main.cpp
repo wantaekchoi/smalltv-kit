@@ -384,6 +384,33 @@ static void six_board_stops() {
   leave();
 }
 
+// One stop with one or two departures: the route and the time at twice the size, in rows of 72 px; a third departure, or
+// a second stop, brings the 24 px rows back.
+static void one_stop_big_rows() {
+  loadPack();
+  Screen bd = face("board");
+  TransitState& s = *enter(bd);
+  char b[400];
+  int n = snprintf(b, sizeof b, "{\"v\":%u,\"age\":0,\"next\":300,\"dep\":[[0,0,0,360,0,1],[0,0,0,1020,0,1],[0,0,0,1600,0,1]]}", g_head.v);
+  BundleOut o{};
+  TEST_ASSERT_EQUAL_INT(3, bundleParse(b, (uint32_t)n, g_head.v, 0, &s, nullptr, 0, &o));
+  const uint16_t c = s.route[0].dark;
+  s.nBoard = 1;
+  draw(bd, frameAt(0));
+  TEST_ASSERT_EQUAL_UINT32(4 * 16 * 3, count(c, {6, 20, 4, 190}));   // three bars of 16 px
+  const uint32_t small = count(c, {14, 22, 226, 24}), t1 = count(kUiFg, {120, 22, 120, 24});
+  s.nDep = 2;
+  draw(bd, frameAt(0));
+  ppm("board_big");
+  TEST_ASSERT_EQUAL_UINT32(4 * 64 * 2, count(c, {6, 20, 4, 190}));   // two bars of 64 px
+  TEST_ASSERT_EQUAL_UINT32(4 * small, count(c, {14, 22, 226, 36}));   // the route's label, every pixel four
+  TEST_ASSERT_TRUE(t1 > 0 && count(kUiFg, {120, 58, 120, 36}) >= 4 * t1);   // the time
+  s.nBoard = 2;
+  draw(bd, frameAt(0));
+  TEST_ASSERT_EQUAL_UINT32(4 * 16 * 2, count(c, {6, 20, 4, 190}));
+  leave();
+}
+
 // The board's aircraft rows: the takeover's aircraft (the state's plan), at most two, in their place by the time left
 // among the departures, gone once past; nothing without one. The line runs north, 2 km east of the origin.
 static void aircraft_on_the_board() {
@@ -509,6 +536,7 @@ int main() {
   RUN_TEST(aircraft_on_the_map);
   RUN_TEST(both_views_are_faces);
   RUN_TEST(six_board_stops);
+  RUN_TEST(one_stop_big_rows);
   RUN_TEST(aircraft_on_the_board);
   RUN_TEST(board_polls_ask_for_aircraft_too);
   RUN_TEST(poll_end_by_view);

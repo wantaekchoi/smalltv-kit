@@ -10,7 +10,7 @@ namespace {
 const uint16_t kPal[2][4] PROGMEM = {{0x0000, 0x1189, 0x39E8, 0x6BB0}, {0xEF5C, 0xAE7C, 0xC618, 0x8C51}};
 constexpr int16_t kBandH = 20, kTop = kBandH, kW = 240, kH = 190, kCx = 120, kCy = kTop + kH / 2;
 constexpr int16_t kX0 = kMapW / 2 - kCx, kY0 = kMapH / 2 - kH / 2;   // the map pixel under the window's top-left
-constexpr int16_t kBandX = 6, kDotR = 4, kRowH = 24;
+constexpr int16_t kBandX = 6, kDotR = 4, kRowH = 24, kBigRowH = 72;   // kBigRowH: the route over the time, both at 2x
 constexpr uint8_t kBoardAir = 2;     // the board: at most this many aircraft rows
 constexpr uint32_t kPageMs = 5000;   // the board: one stop a page while it has two or more
 static_assert(kBoardMax * kPageMs <= 30000, "the rotation's shortest turn (face_rotate.h kRotate30s) shows every page");
@@ -42,22 +42,25 @@ uint16_t routeColor(const TransitState& s, uint8_t r, bool light) {
   return r < s.nRoute ? (light ? s.route[r].light : s.route[r].dark) : role(light, kUiFg);
 }
 
-// A label at (x, y) (top-left): a pack bitmap read for the rows of area it meets, or a bundle text in the device font.
+// A label at (x, y) (top-left), z times its size (1, 2): a pack bitmap read for the rows of area it meets, or a bundle
+// text in the device font.
 int16_t labelW(const TransitState& s, uint8_t id) {
   if (const char* t = transitText(s, id)) return textWidth(kText16, t);
   return id < s.nLabel ? s.labelW[id] : 0;
 }
-void drawLabel(const TransitState& s, uint8_t id, int16_t x, int16_t y, uint16_t c, Rect clip, Rect area, uint16_t* buf) {
-  if (const char* t = transitText(s, id)) { drawTextIn(kText16, x, y, t, c, clip, area, buf); return; }
+void drawLabel(const TransitState& s, uint8_t id, int16_t x, int16_t y, uint16_t c, Rect clip, Rect area, uint16_t* buf, uint8_t z = 1) {
+  if (const char* t = transitText(s, id)) { drawTextIn(z > 1 ? kText32 : kText16, x, y, t, c, clip, area, buf); return; }
   if (id >= s.nLabel || !s.label) return;
-  int32_t r0 = area.y > y ? area.y - y : 0, r1 = area.y + area.h - y < kLabelH ? area.y + area.h - y : kLabelH;
+  int32_t r0 = area.y > y ? (area.y - y) / z : 0, r1 = (area.y + area.h - y + z - 1) / z;
+  if (r1 > kLabelH) r1 = kLabelH;
   if (r1 <= r0) return;
   const uint8_t w = s.labelW[id], stride = (uint8_t)((w + 7) / 8);
   uint8_t rows[kLabelH * (kLabelW / 8)];
   if (!s.label(id, (uint8_t)r0, (uint8_t)(r1 - r0), rows)) return;
   for (int32_t r = r0; r < r1; r++)
     for (int32_t k = 0; k < w; k++)
-      if (rows[(r - r0) * stride + k / 8] >> (7 - k % 8) & 1) put(area, buf, x + k, y + r, c, clip);
+      if (rows[(r - r0) * stride + k / 8] >> (7 - k % 8) & 1)
+        for (int32_t j = 0; j < z * z; j++) put(area, buf, x + k * z + j % z, y + r * z + j / z, c, clip);
 }
 
 // A real-time vehicle: a dot ringed by the land; an estimated one: a dashed ring faded halfway to the land.
@@ -282,6 +285,9 @@ void boardDraw(const Item&, const Frame& f, uint16_t, Rect area, uint16_t* buf) 
     if (meets(row, area)) drawLabel(*s, s->board[page], kBandX, (int16_t)(y + (kRowH - kLabelH) / 2), fg, row, area, buf);
     y = (int16_t)(y + kRowH);
   }
+  // One stop with at most two departures leaves the room to read them from across a room.
+  const bool big = s->nBoard == 1 && s->nDep <= 2;
+  const int16_t rowH = big ? kBigRowH : kRowH;
   const FlightFix* air[kBoardAir];   // the soonest of the takeover's aircraft
   int32_t airS[kBoardAir];
   uint8_t nAir = 0, a = 0;
@@ -305,26 +311,30 @@ void boardDraw(const Item&, const Frame& f, uint16_t, Rect area, uint16_t* buf) 
     int32_t sec = transitLeftS(*s, d, now);
     if (sec < -30) continue;   // gone: the next bundle drops it
     airUntil(sec);
-    if (y + kRowH > bottom) break;
-    Rect row = {0, y, kScreenW, kRowH};
+    if (y + rowH > bottom) break;
+    Rect row = {0, y, kScreenW, rowH};
     if (meets(row, area)) {
       const uint16_t c = routeColor(*s, d.route, light), ink = d.flags & kFlagCancel ? muted : fg;
-      const int16_t ly = (int16_t)(y + (kRowH - kLabelH) / 2);
-      fillRect(area, buf, clipRect(area, {kBandX, (int16_t)(y + 4), 4, (int16_t)(kRowH - 8)}), c);
+      const FontU& tf = big ? kText32 : kText16;
+      int16_t ly = (int16_t)(y + (kRowH - kLabelH) / 2);
+      fillRect(area, buf, clipRect(area, {kBandX, (int16_t)(y + 4), 4, (int16_t)(rowH - 8)}), c);
       int16_t x = kBandX + 8;
       if (d.route < s->nRoute) {
-        drawLabel(*s, s->route[d.route].label, x, ly, c, row, area, buf);
-        x = (int16_t)(x + labelW(*s, s->route[d.route].label) + 6);
+        const uint8_t id = s->route[d.route].label;
+        const int16_t w = labelW(*s, id);
+        drawLabel(*s, id, x, ly, c, row, area, buf, big && x + 2 * w <= kScreenW ? 2 : 1);
+        if (!big) x = (int16_t)(x + w + 6);
       }
+      if (big) ly = (int16_t)(y + rowH - 4 - kLabelH);   // the headsign beside the time
       char t[16];
       left(sec, t);
       if (d.flags & kFlagCancel) t[0] = 'X', t[1] = 0;
-      const int16_t tw = textWidth(kText16, t), tx = (int16_t)(kScreenW - kBandX - tw);
-      Rect head = {x, y, (int16_t)(tx - 6 - x), kRowH};
+      const int16_t tw = textWidth(tf, t), tx = (int16_t)(kScreenW - kBandX - tw);
+      Rect head = {x, y, (int16_t)(tx - 6 - x), rowH};
       if (d.head != kLabelNone && head.w > 0) drawLabel(*s, d.head, x, ly, ink, head, area, buf);
-      drawText(kText16, tx, (int16_t)(y + (kRowH - kText16.h) / 2), t, d.flags & kFlagLive ? ink : muted, area, buf);
+      drawText(tf, tx, (int16_t)(big ? y + rowH - 4 - tf.h : y + (kRowH - tf.h) / 2), t, d.flags & kFlagLive ? ink : muted, area, buf);
     }
-    y = (int16_t)(y + kRowH);
+    y = (int16_t)(y + rowH);
   }
   airUntil(INT32_MAX);
 }
